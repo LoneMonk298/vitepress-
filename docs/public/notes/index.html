@@ -94,6 +94,23 @@ html.dark .ol-tag[data-t="易错"]{background:rgba(219,234,254,.16);color:#93c5f
 .more-menu.hidden{display:none}
 .more-menu button{border:none;background:transparent;text-align:left;padding:7px 10px;border-radius:7px;font-size:12.5px;white-space:nowrap}
 .more-menu button:hover{background:rgba(102,126,234,.12);color:var(--pri);border-color:transparent}
+/* 使用说明弹窗：语法速查表 */
+.modal .help-box{max-width:820px;width:min(820px,94vw)}
+.help-sub{font-size:12px;font-weight:400;color:var(--text2);margin-left:6px}
+.help-body{max-height:66vh;overflow:auto;border:1px solid var(--bd);border-radius:10px;padding:4px 14px 10px;background:var(--bg);margin:10px 0 4px}
+.help-sec{font-size:13px;font-weight:700;color:var(--pri);margin:14px 0 6px;position:sticky;top:-4px;background:var(--bg);padding:6px 0 2px}
+.help-tb{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.55;margin-bottom:6px}
+.help-tb th,.help-tb td{border:1px solid var(--bd);padding:5px 8px;vertical-align:top;text-align:left}
+.help-tb th{background:var(--card);font-weight:600;color:var(--text2);white-space:nowrap}
+.help-tb.syn td:first-child{white-space:nowrap;font-family:ui-monospace,Consolas,Menlo,monospace;font-size:12px;color:#5b6ee1}
+html.dark .help-tb.syn td:first-child,body.dark .help-tb.syn td:first-child{color:#a5b4fc}
+.help-note{font-size:12px;color:var(--text2);line-height:1.6;margin:2px 0 10px;padding:6px 8px;border-radius:7px;background:rgba(102,126,234,.07)}
+.help-note b{color:var(--text)}
+.help-find{display:flex;align-items:center;gap:10px;margin:12px 0 0}
+.help-find input{flex:1;min-width:0}
+.help-count{font-size:12px;color:var(--text2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.help-tip{font-size:11.5px;color:var(--text2);margin:6px 2px 0}
+.help-empty{display:none;font-size:12.5px;color:var(--text2);padding:14px 2px}
 .zoom-ic{font-size:14px;font-weight:600;line-height:1}
 .zoom-val{font-size:11px;color:var(--text2);min-width:38px;text-align:center;font-variant-numeric:tabular-nums}
 .focus-badge{font-size:11px;padding:2px 7px;border-radius:4px;background:#f59e0b;color:#fff;font-weight:600;animation:none}
@@ -421,6 +438,7 @@ html.dark .s-badge.run{color:#fbbf24}
       <div class="more-wrap">
         <button id="btnMore" class="ico" title="更多操作：合并 / 导出文本 / 云同步 / 编辑源 / 重置">⋯</button>
         <div id="moreMenu" class="more-menu hidden">
+          <button id="btnHelp">使用说明</button>
           <button id="btnMerge">合并笔记</button>
           <button id="btnRaw">导出文本</button>
           <button id="btnSync">云同步</button>
@@ -586,6 +604,139 @@ html.dark .s-badge.run{color:#fbbf24}
     <p>其他笔记里用 <code>[[笔记名]]</code> 或 <code>(note:笔记名)</code> 引用了当前笔记，会列在这里，点击可跳转。</p>
     <div id="backlinks-body"></div>
     <div class="row"><button id="btnCloseBacklinks">关闭</button></div>
+  </div>
+</div>
+
+<div class="modal" id="modalHelp">
+  <div class="mbox help-box">
+    <h3>使用说明 <span class="help-sub">语法速查 · 快捷键 · 常用操作 · 常见问题</span></h3>
+
+    <div class="help-find">
+      <input id="helpFind" placeholder="搜写法或功能，如：跳转 / 表格 / Ctrl+P / 云同步">
+      <span class="help-count" id="helpCount"></span>
+    </div>
+    <div class="help-tip">共 9 节 · 上下滚动查看全部；输入关键词可只看相关条目</div>
+
+    <div class="help-body" id="helpBody">
+      <div class="help-sec">一、节点里能写什么（保存后保留原文，编辑不丢）</div>
+      <table class="help-tb syn">
+        <tr class="hd"><th>写法</th><th>效果</th></tr>
+        <tr><td>**粗体**　*斜体*　~~删除线~~</td><td>行内样式，可以和公式、链接混用；编辑框里框选文字按 Ctrl+B / I / D 只改选中的部分</td></tr>
+        <tr><td>$a^2+b^2=c^2$</td><td>行内公式（KaTeX 渲染，缩放、放大都不糊）</td></tr>
+        <tr><td>$$ … $$</td><td>块级公式，适合整段推导、矩阵</td></tr>
+        <tr><td>![说明](https://…)</td><td>图片；后面加 <code>=300x200</code> 可指定尺寸；点一下弹放大预览</td></tr>
+        <tr><td>| 表头1 | 表头2 |<br>|---|---|<br>| 值 | 值 |</td><td>真表格（第一行表头，第二行 |---| 分隔）；节点里是缩略版，双击或「放大编辑」看全表</td></tr>
+        <tr><td>[文字](https://…)</td><td>外链，点开在右侧抽屉里预览；网站禁止内嵌会白屏，点「新标签打开」</td></tr>
+        <tr><td>[[#关键词]]</td><td>本篇内跳到含该关键词的节点（<b>一定带 #</b>，不带会被当成笔记名）</td></tr>
+        <tr><td>[[笔记名]]</td><td>跳到另一篇笔记</td></tr>
+        <tr><td>[[笔记名#关键词]]</td><td>跨笔记跳 + 定位到里面那个节点</td></tr>
+        <tr><td>[文字](note:笔记名#关键词)</td><td>同上，可自定义显示文字</td></tr>
+      </table>
+      <div class="help-note">正文里的 <b>#</b> 只是普通文字，不再当标签解析。标签用工具栏「标签」按钮或「重点 / 易错」一键打；含公式、图片、表格的富文本节点也会正常显示标签。</div>
+
+      <div class="help-sec">二、跳转与返回</div>
+      <table class="help-tb">
+        <tr class="hd"><th>动作</th><th>做法与结果</th></tr>
+        <tr><td>本篇内跳节点</td><td>节点里写 <code>[[#关键词]]</code>，点橙色链接：自动展开父链 → 选中目标 → 镜头居中 → 闪烁标出</td></tr>
+        <tr><td>跳到别的笔记</td><td><code>[[笔记名]]</code> 或 <code>[文字](note:笔记名)</code></td></tr>
+        <tr><td>跨笔记再定位</td><td><code>[[笔记名#关键词]]</code>：打开那篇笔记后直接落到节点上</td></tr>
+        <tr><td>返回来处</td><td>顶部「返回」：本篇跳节点、跨笔记跳都会记（节点级历史，最多 50 条），可连续退回；悬停显示还能返回几次，栈空变灰</td></tr>
+        <tr><td>谁引用了我</td><td>侧栏 <b>⇄</b>：列出所有 <code>[[…]]</code> / <code>(note:…)</code> 引用位置，点条目跳过去并关闭窗口</td></tr>
+      </table>
+      <div class="help-note">写成 <code>[[某个节点全名]]</code>（漏了 #）时：先当笔记名找，找不到再在本篇按节点文字找一次，状态栏会提示规范写法；两边都没有才报错。</div>
+
+      <div class="help-sec">三、快捷键（按之前先点一下画布，让焦点在导图上）</div>
+      <table class="help-tb syn">
+        <tr class="hd"><th>按键</th><th>作用</th></tr>
+        <tr><td>Tab</td><td>给选中节点加子节点，并直接进入编辑</td></tr>
+        <tr><td>Enter / Shift+Enter</td><td>新建同级节点（后面 / 前面）</td></tr>
+        <tr><td>E</td><td>打开选中节点的编辑弹窗（公式 / 表格 / 图文节点用这个，别双击——双击图片会被放大预览抢走）</td></tr>
+        <tr><td>Delete / Backspace</td><td>删除选中节点</td></tr>
+        <tr><td>Ctrl+Z / Ctrl+Y</td><td>撤销 / 重做</td></tr>
+        <tr><td>Ctrl+B / Ctrl+I / Ctrl+D</td><td>整行加粗 / 斜体 / 删除线；编辑框内框选了文字则只作用于选中部分</td></tr>
+        <tr><td>Ctrl+E / Ctrl+Shift+E</td><td>全部展开 / 全部折叠（聚焦状态下只作用于当前子树）</td></tr>
+        <tr><td>Ctrl+0 / Ctrl+= / Ctrl+-</td><td>适配视图 / 放大 / 缩小；Ctrl+滚轮也能缩放</td></tr>
+        <tr><td>Ctrl+F / Esc</td><td>聚焦选中节点（再按一次或 Esc 退出）</td></tr>
+        <tr><td>Ctrl+Shift+F</td><td>全局搜索（跨所有笔记，侧栏搜索框同功能）</td></tr>
+        <tr><td>Ctrl+P</td><td>进入演示复习（选中节点则从它开始，否则续上次进度）</td></tr>
+        <tr><td>← / → / 空格 / Home / End</td><td>演示中：上一张 / 下一张 / 下一张 / 第一张 / 最后一张，Esc 退出</td></tr>
+        <tr><td>Ctrl+J</td><td>下一标注：在所有打标签的节点间循环跳转</td></tr>
+        <tr><td>Ctrl+O</td><td>大纲模式：导图 ↔ 列表一键切换</td></tr>
+        <tr><td>Ctrl+M / Ctrl+Shift+M</td><td>给选中节点打 / 取消「重点」「易错」标签</td></tr>
+      </table>
+      <div class="help-note">按了没反应？通常是焦点不在画布：点一下节点或空白处即可（页面在画布内点击后会自动把焦点还给它，侧栏和弹窗里的点击不会抢焦点）。</div>
+
+      <div class="help-sec">四、编辑与粘贴</div>
+      <table class="help-tb">
+        <tr class="hd"><th>场景</th><th>怎么做</th></tr>
+        <tr><td>粘整段 Markdown</td><td>选中节点直接 Ctrl+V：<code>###</code> 成标题节点、<code>&gt;</code> 引用去掉符号成本段、列表各自成节点、表格整块成一个节点、<code>---</code> 丢弃；粘完立刻渲染，不用刷新</td></tr>
+        <tr><td>贴截图 / 拖图片</td><td>Ctrl+V 或把图片拖进画布，自动压缩后存进本地图片库；节点里只留 <code>mmimg://</code> 引用，不占笔记体积</td></tr>
+        <tr><td>只粘一个表格</td><td>选中节点粘 Markdown 表格，自动生成表格节点并展开父链；表格节点上方有「放大编辑」</td></tr>
+        <tr><td>编辑公式 / 表格 / 图文节点</td><td>选中按 <b>E</b> 打开编辑弹窗：左边源码、右边实时预览，「＋ 表格」插入空白表模板</td></tr>
+        <tr><td>改整篇源文本</td><td>更多 → 编辑源：直接改当前笔记的 Markdown 源，覆盖导图</td></tr>
+        <tr><td>看大图</td><td>点节点里的图片：滚轮缩放（0.5–6x）、拖拽移动、双击重置，Esc 或点遮罩关闭；底部操作提示 2.6 秒后自动淡出</td></tr>
+      </table>
+
+      <div class="help-sec">五、视图与复习</div>
+      <table class="help-tb">
+        <tr class="hd"><th>功能</th><th>说明</th></tr>
+        <tr><td>演示（Ctrl+P）</td><td>XMind 漫游式复习：一张幻灯片聚焦一个节点，祖先路径和子节点做上下文、其余淡化；460ms 平滑运镜；底部控制条 ⏮ ◀ 1/N ▶ ⏭ 自动 + 速度 0.5x/1x/1.5x/2x；进度按笔记记忆，看到最后自动标记完成，下次从头开始</td></tr>
+        <tr><td>大纲（Ctrl+O）</td><td>导图 ↔ 大纲列表切换，前两层默认展开；点条目回到导图并定位居中；带标签条目后跟彩色小 chips</td></tr>
+        <tr><td>聚焦（Ctrl+F）</td><td>只显示选中节点子树，工具栏出现「焦点模式」徽标；Esc 或再点「聚焦」退出</td></tr>
+        <tr><td>下一标注（Ctrl+J）</td><td>在当前笔记的标注节点间循环，复用演示的平滑镜头；聚焦时只在子树内循环，状态栏会注明</td></tr>
+        <tr><td>笔记内搜索</td><td>工具栏搜索框：Enter 下一个匹配、Shift+Enter 上一个，所有匹配框选高亮，当前匹配紫色</td></tr>
+        <tr><td>全局搜索（Ctrl+Shift+F）</td><td>搜所有笔记的节点，结果显示所属笔记 + 祖先路径，点击打开笔记并定位；支持模糊拆分（输「泰勒」能命中「泰勒公式」）</td></tr>
+        <tr><td>统计</td><td>笔记数 / 节点数 + 每篇复习进度（未开始 / 复习到 x/y / 已完成）+「标签总览」，点标签展开节点清单，点条目直接跳转定位</td></tr>
+        <tr><td>适配视图（Ctrl+0）</td><td>计算所有节点包围盒，缩放刚好放进屏幕并居中</td></tr>
+      </table>
+
+      <div class="help-sec">六、侧栏与整理</div>
+      <table class="help-tb">
+        <tr class="hd"><th>操作</th><th>说明</th></tr>
+        <tr><td>新建 / 导入</td><td>侧栏底部；新建和导入都能指定文件夹（输入或选已有）。导入支持 Markdown 和 <code>.xmind</code>（本地解析，XMind 2024 及以前，多画布 → 多篇笔记，图片全部内嵌）</td></tr>
+        <tr><td>移动笔记</td><td>笔记右侧 <b>📁</b> 按钮，选文件夹或新建；删除文件夹时笔记自动移到「未分类」</td></tr>
+        <tr><td>折叠 / 展开</td><td>点文件夹标题；或侧栏「▼ 全部折叠 / ▶ 全部展开」，状态会记住</td></tr>
+        <tr><td>排序</td><td>默认 / 按名称 / 最近编辑 / 创建时间 / <b>自定义（可拖拽）</b>；切到自定义后直接拖动笔记，松手即存，按文件夹分别记忆</td></tr>
+        <tr><td>标签管理</td><td>工具栏「标签」面板：点 chip 给选中节点加/去标签；下方可多选「按标签过滤」（只留标注节点 + 父链，只读）；每个 chip 后 <b>✕</b> 可从本篇所有节点移除该标签</td></tr>
+        <tr><td>改名 / 重置</td><td>工具栏「改名」；更多 →「重置」清空当前笔记所有编辑</td></tr>
+      </table>
+
+      <div class="help-sec">七、更多菜单：合并 / 导出 / 同步</div>
+      <table class="help-tb">
+        <tr class="hd"><th>入口</th><th>说明</th></tr>
+        <tr><td>合并笔记</td><td>勾选各章笔记合成一篇总图：每篇的中心主题成为总图下一个并列分支，默认折叠；节点 id 全部重生成，原笔记完全不受影响；合并后可用 <code>[[#关键词]]</code> 在总图里互跳</td></tr>
+        <tr><td>导出文本</td><td>导出缩进大纲（每层两个空格），保留 <code>$公式$</code>、<code>[[链接]]</code>、<code>**粗体**</code>、表格原文，图片折叠成 <code>[图片]</code>；范围可选当前笔记 / 全部笔记（按笔记分节）；支持复制全文和下载 .md，直接粘给 AI 重排，回来再「导入」成图</td></tr>
+        <tr><td>云同步</td><td>逐篇推送 + 图片逐张上传，失败自动重试并在后台继续；可勾「打开页面静默同步」「只推修改过的笔记」（本地删掉的会从云端一并删除）</td></tr>
+        <tr><td>内嵌网页</td><td>点外链打开：可在「全屏 / 右侧抽屉」间切换；抽屉左边缘 18px 热区拖动调宽（显示「420px · 92%」读数，双击复位），「收起 ›」变右侧窄条「‹ 网页」，再点展开；抽屉宽记忆在 <code>mm_webview_w</code></td></tr>
+        <tr><td>使用说明</td><td>就是本页；上方搜索框输入关键词可只保留相关条目</td></tr>
+      </table>
+
+      <div class="help-sec">八、数据存在哪</div>
+      <table class="help-tb">
+        <tr class="hd"><th>位置</th><th>内容</th></tr>
+        <tr><td>localStorage</td><td>笔记索引 <code>mm_notes_list</code>、排序、标签、同步配置、演示进度（<code>mm_present_pos</code>）、抽屉宽度等偏好</td></tr>
+        <tr><td>IndexedDB <code>mm-notes-db</code></td><td>每篇笔记的节点树，节点 <code>topic</code> 永远是纯文本（公式、链接、表格原文、<code>mmimg://</code> 引用）</td></tr>
+        <tr><td>IndexedDB <code>mm-imgs</code></td><td>截图字节（WebP）；节点里只存引用，所以合并整本书也不会把内存撑爆</td></tr>
+        <tr><td>换设备</td><td>更多 → 云同步；同步只传文字结构和图片库内容，本地缓存不会自动跟过去</td></tr>
+      </table>
+      <div class="help-note">浏览器清站点数据会把笔记一起删掉，重要内容先「导出文本」或云同步备份。</div>
+
+      <div class="help-sec">九、常见问题</div>
+      <table class="help-tb">
+        <tr class="hd"><th>现象</th><th>原因 / 解决</th></tr>
+        <tr><td>快捷键全部没反应</td><td>焦点不在画布：点一下节点或空白处。侧栏、弹窗里的点击不会抢焦点，但浏览器切标签页回来后需要再点一下导图</td></tr>
+        <tr><td>点跳转链接没反应</td><td>本篇内必须写 <code>[[#关键词]]</code>；写成 <code>[[节点名]]</code> 会先找同名笔记。目标不存在时状态栏会报错并提示写法</td></tr>
+        <tr><td>「返回」按钮是灰的</td><td>本次没有跳转历史；只有点过跳转链接才会压栈</td></tr>
+        <tr><td>表格看不清 / 被截断</td><td>导图里只是缩略对照（上限 520px，可横向滚），双击表格节点或点「放大编辑」看整张</td></tr>
+        <tr><td>编辑图片节点双击没反应</td><td>双击图片会被放大预览接管：选中节点按 <b>E</b></td></tr>
+        <tr><td>合并后卡 / 崩溃</td><td>截图已移出导图数据（存图片库，节点只留引用），但仍建议单篇控制在 200 节点内；笔记太杂就先「导出文本」交给 AI 重排，再导入成新图</td></tr>
+        <tr><td>内嵌网页白屏</td><td>该站点禁止被 iframe 内嵌（X-Frame-Options / CSP），点「新标签打开」</td></tr>
+        <tr><td>图片刷新后不见</td><td>图片在本地图片库，同一浏览器同一站点才会显示；换设备 / 清缓存用云同步找回</td></tr>
+      </table>
+      <div class="help-empty" id="helpEmpty">没有匹配的条目，换个关键词试试（如：跳转、表格、同步）。</div>
+    </div>
+
+    <div class="row"><button class="pri" id="btnHelpClose">知道了</button></div>
   </div>
 </div>
 
@@ -4923,6 +5074,57 @@ function saveSyncConfig(){}
 
 /* ===== 初始化 ===== */
 document.addEventListener('DOMContentLoaded', function(){
+  /* 使用说明：静态面板，不依赖是否打开笔记，进页面即可查看 */
+  (function(){
+    var hModal = $('modalHelp');
+    if(!hModal) return;
+    var fi = $('helpFind'), cnt = $('helpCount'), empty = $('helpEmpty');
+    function openHelp(){
+      var mm = document.getElementById('moreMenu'); if(mm) mm.classList.add('hidden');
+      var body = $('helpBody'); if(body) body.scrollTop = 0;
+      hModal.classList.add('show');
+      if(fi){
+        fi.value = '';
+        fi.dispatchEvent(new Event('input'));
+        setTimeout(function(){ try{ fi.focus(); }catch(e){} }, 60);
+      }
+    }
+    var hb = $('btnHelp'); if(hb) hb.onclick = function(e){ e.stopPropagation(); openHelp(); };
+    var hbc = $('btnHelpClose'); if(hbc) hbc.onclick = function(){ hModal.classList.remove('show'); };
+    hModal.onclick = function(e){ if(e.target === this) hModal.classList.remove('show'); };
+    if(!fi) return;
+    fi.addEventListener('input', function(){
+      var q = fi.value.trim().toLowerCase();
+      var secs = hModal.querySelectorAll('.help-sec');
+      var shownRow = 0;
+      for(var i=0;i<secs.length;i++){
+        var sec = secs[i], sib = sec.nextElementSibling, any = false;
+        while(sib && !sib.classList.contains('help-sec')){
+          if(sib.classList.contains('help-tb')){
+            var trs = sib.querySelectorAll('tr'), tShow = 0;
+            for(var j=0;j<trs.length;j++){
+              var tr = trs[j];
+              if(tr.classList.contains('hd')) continue;          /* 表头不参与过滤 */
+              var show = !q || tr.textContent.toLowerCase().indexOf(q) >= 0;
+              tr.style.display = show ? '' : 'none';
+              if(show) tShow++;
+            }
+            sib.style.display = (tShow || !q) ? '' : 'none';
+            if(tShow){ any = true; shownRow += tShow; }
+          } else if(sib.classList.contains('help-note')){
+            var nshow = !q || sib.textContent.toLowerCase().indexOf(q) >= 0;
+            sib.style.display = nshow ? '' : 'none';
+            if(nshow) any = true;
+          }
+          sib = sib.nextElementSibling;
+        }
+        sec.style.display = any ? '' : 'none';
+      }
+      if(cnt) cnt.textContent = q ? ('匹配 ' + shownRow + ' 条') : '';
+      if(empty) empty.style.display = (q && !shownRow) ? 'block' : 'none';
+    });
+  })();
+
   $('btnSide').onclick = function(){
     $('sidebar').classList.toggle('hide');
   };
