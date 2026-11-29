@@ -1864,11 +1864,29 @@ function applyInlineHtml(data){
     if(!n) return;
     var raw = stripBadgeHtml(String(n.topic||''));
     if(raw !== String(n.topic||'')){ n.topic = raw; _badgeFixCount++; changed = true; }
+    var plain = raw.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    /* 标签徽标必须和正文一起拼进 dangerouslySetInnerHTML：库的 ge() 遇到 innerHTML
+       直接 return、不建 .tags，之后再由 decorateNodeTags 追加会让节点高度在布局测量
+       之后才变化 —— 连线（SVG 按旧高度算）就会穿过文字，必须折叠再展开才恢复。
+       放进 HTML 里，测量时高度已正确，链接线自然对齐。 */
+    var tags = (n.tags && n.tags.length) ? n.tags : null;
+    var sig = tags ? tags.join('\u0001') : '';
+    var key = raw + '\u0002' + sig;
     var hit = _inhCache[n.id], h;
     /* 带图片引用的节点不缓存：图片 src 取决于图片库缓存是否就绪，缓存 HTML 会把占位固化 */
-    if(hit && hit.src === raw && raw.indexOf(IMG_PREFIX) < 0) h = hit.html;
-    else { h = inlineHtml(raw); if(raw.indexOf(IMG_PREFIX) < 0) _inhCache[n.id] = { src:raw, html:h }; }
-    var plain = raw.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    if(hit && hit.src === key && raw.indexOf(IMG_PREFIX) < 0) h = hit.html;
+    else {
+      h = inlineHtml(raw);
+      if(h && h !== plain && tags){
+        var tHtml = '';
+        for(var ti=0;ti<tags.length;ti++){
+          var cls = tags[ti] === '重点' ? ' class="nt-key"' : (tags[ti] === '易错' ? ' class="nt-err"' : '');
+          tHtml += '<span'+cls+'>'+escapeHtml(tags[ti])+'</span>';
+        }
+        h += '<div class="tags">' + tHtml + '</div>';
+      }
+      if(raw.indexOf(IMG_PREFIX) < 0) _inhCache[n.id] = { src:key, html:h };
+    }
     if(h && h !== plain){
       if(n.dangerouslySetInnerHTML !== h){ n.dangerouslySetInnerHTML = h; changed = true; }
     } else if(n.dangerouslySetInnerHTML){ delete n.dangerouslySetInnerHTML; changed = true; }
@@ -3178,6 +3196,20 @@ function pickTargetNode(){
 }
 /* 固定标签分类（重点/易错一键标记，颜色区分；其他标签走面板） */
 var TAG_COLORS = { '重点':['#fef3c7','#92400e'], '易错':['#dbeafe','#1e3a8a'] };
+/* 改完标签后重建视图：先把 tags 并进 dangerouslySetInnerHTML 再 refresh，
+   这样节点高度在布局测量时就已包含标签行（否则标签是布局后追加的，
+   连线会停在旧高度、穿过文字）；refresh 重建 DOM 会丢选中，按 id 恢复 */
+function refreshWithTags(selId){
+  if(!mind || !mind.refresh) return;
+  try{ applyInlineHtml(mind); }catch(e){}
+  try{ mind.refresh(); }catch(e){ return; }
+  if(selId){
+    setTimeout(function(){
+      var el = document.querySelector('#map [data-nodeid="'+selId+'"]');
+      if(el && mind.selectNode){ try{ mind.selectNode(el); }catch(e){} }
+    }, 60);
+  }
+}
 function toggleTagQuick(nodeObj, t){
   if(filterActive()){ setStatus('过滤视图中不能改标签，点顶部「过滤」徽标取消后再操作', true); return; }
   var arr = (nodeObj.tags || []).slice();
@@ -3194,15 +3226,7 @@ function toggleTagQuick(nodeObj, t){
     }
   }
   queueSave();
-  if(mind && mind.refresh){
-    var selId = 'me' + nodeObj.id;
-    mind.refresh();
-    /* refresh 重建 DOM 会丢选中，延迟到新元素挂载后按 id 恢复 */
-    setTimeout(function(){
-      var el = document.querySelector('#map [data-nodeid="'+selId+'"]');
-      if(el && mind.selectNode){ try{ mind.selectNode(el); }catch(e){} }
-    }, 60);
-  }
+  refreshWithTags('me' + nodeObj.id);
   setStatus(has ? '已标记「'+t+'」' : '已取消「'+t+'」', true);
 }
 function toggleMark(){
@@ -3278,6 +3302,7 @@ function deleteTagEverywhere(t){
   removeCustomTag(t);
   hideTag(t);            /* 预设标签是常量，删不掉，只能隐藏起来不再出现在选项里 */
   queueSave();
+  try{ applyInlineHtml(mind); }catch(e){}
   try{ mind.refresh(); }catch(e){}
   scheduleTagDeco();
   return n;
@@ -3347,6 +3372,7 @@ function toggleNodeTag(nodeObj, t){
   queueSave();
   if(mind && mind.refresh){
     var selId = 'me' + nodeObj.id;
+    applyInlineHtml(mind);
     mind.refresh();
     setTimeout(function(){
       var el = document.querySelector('#map [data-nodeid="'+selId+'"]');
@@ -3358,10 +3384,47 @@ function toggleNodeTag(nodeObj, t){
 /* 节点标签徽标注入：监听 me-nodes 重建，refresh/展开/初始化后自动补徽标
    标签不再显示在导图节点上（改到大纲 / 统计面板里查看），此处只负责清理旧徽标 */
 var tagObs = null, tagDecoTimer = null, TAG_MAP_BADGE = false;
+/* 连线重绘：库的连线是 SVG，按绘制那一刻的节点盒尺寸算好坐标；
+   之后节点尺寸再变（补标签、字体/KateX 字形换挡、图片解码）连线就停在旧位置，
+   表现为线穿过文字、必须折叠再展开才恢复。这里只在尺寸真变了时调库的 linkDiv()
+   重画连线——不重建 DOM，不动选中态，不跳镜头。 */
+var _linkTimer = null;
+function scheduleLinkRedraw(){
+  if(_linkTimer) return;
+  _linkTimer = setTimeout(function(){
+    _linkTimer = null;
+    try{ if(mind && typeof mind.linkDiv === 'function') mind.linkDiv(); }catch(e){}
+  }, 60);
+}
+/* 尺寸监听：任何 me-tpc 尺寸变化（标签补上、公式字形换挡）→ 重画连线。
+   注意两点，否则会和「连线重绘 → DOM 变动 → 装饰 → 重挂观察器」形成死循环：
+   ① 观察器建一次复用，只有节点元素换了才重挂；
+   ② observe() 会立刻回调一次，这一轮跳过。 */
+var _tpcRO = null, _tpcROSkip = 0, _tpcObserved = [];
+function attachSizeObserver(){
+  try{
+    if(typeof ResizeObserver !== 'function') return;
+    var tps = document.querySelectorAll('#map me-tpc');
+    var same = tps.length === _tpcObserved.length;
+    for(var i=0; same && i<tps.length; i++) if(tps[i] !== _tpcObserved[i]) same = false;
+    if(same && _tpcRO) return;
+    if(!_tpcRO){
+      _tpcRO = new ResizeObserver(function(){
+        if(_tpcROSkip > 0){ _tpcROSkip--; return; }
+        scheduleLinkRedraw();
+      });
+    }
+    _tpcRO.disconnect();
+    _tpcROSkip = 1;
+    for(var j=0;j<tps.length;j++) _tpcRO.observe(tps[j]);
+    _tpcObserved = [].slice.call(tps);
+  }catch(e){}
+}
 function attachTagDeco(){
   try{
     if(tagObs){ try{ tagObs.disconnect(); }catch(e){} tagObs = null; }
     decorateNodeTags();
+    attachSizeObserver();
     var nodesEl = document.querySelector('#map me-nodes');
     if(!nodesEl) return;
     tagObs = new MutationObserver(function(){ scheduleTagDeco(); });
@@ -3375,6 +3438,7 @@ function scheduleTagDeco(){
 function decorateNodeTags(){
   if(tagDecoTimer){ clearTimeout(tagDecoTimer); tagDecoTimer = null; }
   if(tagObs){ try{ tagObs.disconnect(); }catch(e){} }
+  var _tagsAppended = false;
   try{
     if(!mind || !mind.nodeData) return;
     var mapEl = document.getElementById('map'); if(!mapEl) return;
@@ -3406,6 +3470,7 @@ function decorateNodeTags(){
         for(var ti=0;ti<noTags.length;ti++) tHtml += '<span>'+escapeHtml(noTags[ti])+'</span>';
         tagsBox.innerHTML = tHtml;
         tps[i].appendChild(tagsBox);
+        _tagsAppended = true;      /* 高度变了 → 结束前重画连线，否则连线穿过文字 */
       }
       if(tagsBox && tagsBox.style.display) tagsBox.style.display = '';
       /* 库原生 tags 的 span 无 class，这里按标签名补配色 class（重点黄 / 易错蓝 / 其余灰） */
@@ -3433,10 +3498,14 @@ function decorateNodeTags(){
       }
     }
   }catch(e){}
+  if(_tagsAppended) scheduleLinkRedraw();   /* 补标签让节点变高 → 连线必须跟着重画 */
   try{
     var n2 = document.querySelector('#map me-nodes');
     if(tagObs && n2) tagObs.observe(n2, { childList:true, subtree:true });
   }catch(e){}
+  /* refresh / 展开都会重建节点 DOM，旧的 ResizeObserver 盯的是已脱离文档的旧元素
+     → 每次装饰后重新挂一遍，尺寸变化才收得到 */
+  attachSizeObserver();
 }
 /* 找从根开始第一个含指定标签的节点（仅 nodeObj.tags，正文 #标签 不再识别） */
 function findTaggedNode(root, t){
@@ -3596,6 +3665,7 @@ function applyTagFilter(tags){
   mind.nodeData = pruned;
   mind.arrows = [];
   mind.summaries = [];
+  try{ applyInlineHtml(mind); }catch(e){}   /* 徽标跟着正文一起进 innerHTML，尺寸测量才准 */
   try{ mind.refresh(); }catch(e){ setStatus('过滤渲染失败：'+e.message); return; }
   try{ if(mind.toCenter) mind.toCenter(); }catch(e){}   /* 剪枝后节点变少，回到视图中心 */
   decorateNodeTags();       /* 立即给父链节点加淡化样式 */
@@ -3618,6 +3688,7 @@ function cancelFilter(){
   mind.nodeData = bk.nodeData;
   mind.arrows = bk.arrows || [];
   mind.summaries = bk.summaries || [];
+  try{ applyInlineHtml(mind); }catch(e){}
   try{ if(mind.enableEdit) mind.enableEdit(); }catch(e){}
   try{ mind.refresh(); }catch(e){}
   try{ if(mind.toCenter) mind.toCenter(); }catch(e){}
@@ -3738,10 +3809,9 @@ function saveRichTextEdit(){
   modal.classList.remove('show');
   if(!rtEditTarget) return;
   rtEditTarget.topic = val;
-  var h = inlineHtml(val);
-  var plain = escapeHtml(val);
-  if(h && h !== plain) rtEditTarget.dangerouslySetInnerHTML = h;
-  else delete rtEditTarget.dangerouslySetInnerHTML;
+  /* 统一走 applyInlineHtml：节点可能带标签，徽标必须和正文一起拼进 innerHTML，
+     否则保存后徽标消失、且重新追加会让高度在布局之后变化（连线穿字） */
+  try{ applyInlineHtml({ nodeData: rtEditTarget }); }catch(e){}
   rtEditTarget = null;
   try{ mind.refresh(); }catch(e){}
   scheduleLayoutRefresh();
@@ -3844,6 +3914,12 @@ function initMind(data){
   mind.init(data);
   if(mind.toCenter) mind.toCenter();
   attachTagDeco();
+  /* 字体（含 KaTeX 字体）晚到时字形宽度会变 → 连线坐标失效；字体就绪后补一次重画 */
+  try{
+    if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ scheduleLinkRedraw(); });
+  }catch(e){}
+  setTimeout(function(){ scheduleLinkRedraw(); }, 400);
+  setTimeout(function(){ scheduleLinkRedraw(); }, 1200);
   /* 历史数据里的徽标残留已清洗：立即回写一次，避免导出/编辑源带上垃圾 HTML */
   if(_badgeFixCount){ _badgeFixCount = 0; try{ queueSave(); }catch(e){} }
   mind.bus.addListener('operation', function(){ queueSave(); });
