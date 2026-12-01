@@ -293,6 +293,61 @@ html.dark .md-tb tr:nth-child(even) td{background:#232331}
 .wv-btn:hover{border-color:var(--text2)}
 #wvFrame{flex:1;width:100%;border:none;background:#fff;min-height:0}
 .wv-tip{padding:6px 14px;font-size:11.5px;color:var(--text2);background:var(--card);text-align:center}
+/* 卡片复习抽屉（Anki 模式）：贴右边缘滑出，左侧导图保持可操作。
+   与网页抽屉同一套手感：18px 透明拖拽热区 + 宽度记忆 + 收起 */
+.srs{position:fixed;top:0;right:0;bottom:0;width:clamp(340px,38vw,560px);max-width:92vw;background:var(--card);border-left:1px solid var(--bd);box-shadow:-12px 0 36px rgba(0,0,0,.22);display:flex;flex-direction:column;z-index:70;transform:translateX(103%);transition:transform .26s cubic-bezier(.4,0,.2,1)}
+.srs.open{transform:none}
+/* 本面板内部用 .hidden 统一控制显隐（页面里没有通用 .hidden 规则，必须自己提权） */
+.srs .hidden{display:none!important}
+.srs.resizing{transition:none;cursor:col-resize}
+.srs-resizer{position:absolute;left:0;top:0;bottom:0;width:18px;cursor:col-resize;z-index:9;background:transparent}
+.srs-resizer::after{content:'';position:absolute;left:7px;top:0;bottom:0;width:3px;border-radius:2px;background:var(--pri);opacity:0;transition:opacity .18s}
+.srs-resizer::before{content:'⋮';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:14px;line-height:1;color:var(--pri);opacity:0;transition:opacity .18s;pointer-events:none}
+.srs-resizer:hover::after{opacity:.5}
+.srs-resizer:hover::before{opacity:.8}
+.srs.resizing .srs-resizer::after{opacity:1}
+.srs-wbadge{position:absolute;left:16px;top:52px;padding:3px 9px;border-radius:7px;background:rgba(17,24,39,.88);color:#fff;font-size:12px;font-variant-numeric:tabular-nums;opacity:0;transition:opacity .12s;pointer-events:none;z-index:10}
+.srs-wbadge.show{opacity:1}
+.srs-bar{display:flex;align-items:center;gap:8px;padding:12px 14px 10px;border-bottom:1px solid var(--bd);flex:none}
+.srs-title{font-size:14px;font-weight:600;color:var(--text);white-space:nowrap}
+.srs-sub{flex:1;min-width:0;font-size:11.5px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srs-btn{padding:5px 11px;border:1px solid var(--bd);border-radius:7px;background:var(--bg);color:var(--text);font-size:12px;cursor:pointer;white-space:nowrap}
+.srs-btn:hover{border-color:var(--text2)}
+.srs-prog{height:3px;background:var(--bd);flex:none;overflow:hidden}
+.srs-prog i{display:block;height:100%;width:0;background:var(--pri);transition:width .25s}
+.srs-meta{display:flex;align-items:center;gap:8px;padding:8px 14px;font-size:12px;color:var(--text2);border-bottom:1px solid var(--bd);flex:none;flex-wrap:wrap}
+.srs-meta .srs-sp{flex:1}
+.srs-meta select{padding:3px 6px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--text);font-size:12px}
+.srs-meta b{color:var(--text);font-variant-numeric:tabular-nums}
+.srs-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:20px 18px;overflow:auto}
+.srs-card{width:100%;max-width:460px;text-align:center}
+.srs-tag{font-size:11.5px;color:var(--text2);margin-bottom:12px;line-height:1.6}
+.srs-front{font-size:26px;line-height:1.45;font-weight:600;color:var(--text);word-break:break-word}
+.srs-hint{margin:14px auto 0;font-size:12.5px;color:var(--text2);background:var(--bg);border:1px dashed var(--bd);border-radius:8px;padding:7px 12px;display:table;max-width:100%}
+.srs-ans{margin-top:20px;padding-top:16px;border-top:1px dashed var(--bd);font-size:23px;line-height:1.5;font-weight:600;color:#0d9488;word-break:break-word}
+.srs-ans .srs-ph{font-size:12.5px;font-weight:400;color:var(--text2);display:block;margin-top:8px}
+.srs-input{width:100%;margin-top:20px;padding:12px 14px;font-size:18px;border:1.5px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--text);text-align:center;font-family:inherit}
+.srs-input:focus{outline:none;border-color:var(--pri)}
+.srs-diff{margin-top:12px;font-size:15px;line-height:1.95;word-break:break-word;color:var(--text2)}
+.srs-diff .w-ok{color:#0d9488}
+.srs-diff .w-bad{color:#dc2626;background:rgba(220,38,38,.08);border-radius:4px;padding:0 2px}
+.srs-diff .w-ans{margin-bottom:3px}
+.srs-diff .w-you{margin-top:6px;font-size:12.5px;color:var(--text2)}
+.srs-foot{padding:12px 14px 16px;border-top:1px solid var(--bd);flex:none;display:flex;flex-direction:column;gap:8px}
+.srs-show{width:100%;padding:12px;font-size:14px;border-radius:10px;border:none;background:var(--pri);color:#fff;cursor:pointer;font-family:inherit}
+.srs-show:hover{filter:brightness(1.05)}
+.srs-tip{font-size:12px;color:var(--text2);text-align:center;line-height:1.9}
+.srs-tip kbd{font-family:inherit;font-size:11px;border:1px solid var(--bd);border-radius:4px;padding:0 4px}
+.srs-grades{display:flex;gap:8px}
+.srs-grades button{flex:1;padding:11px 4px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);font-size:13px;cursor:pointer;color:var(--text);font-family:inherit;line-height:1.5}
+.srs-grades button:hover{filter:brightness(.97)}
+.srs-grades button.g-again{border-color:#fca5a5;color:#b91c1c}
+.srs-grades button.g-good{border-color:#5eead4;color:#0f766e}
+.srs-grades button.srs-rec{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.14)}
+.srs-grades kbd,.srs-show kbd{font-family:inherit;font-size:11px;opacity:.7;border:1px solid currentColor;border-radius:4px;padding:0 4px;margin-left:2px}
+.srs-done{text-align:center;color:var(--text2);font-size:13.5px;line-height:2}
+.srs-done b{display:block;font-size:32px;color:var(--pri);margin-bottom:6px}
+.srs-loading{text-align:center;color:var(--text2);font-size:13px;padding:30px 0}
 /* 合并笔记弹窗（注意：.mbox label 有 display:block/margin，这里用 .mbox .mg-row 提高优先级覆盖） */
 .mg-list{max-height:46vh;overflow-y:auto;border:1px solid var(--bd);border-radius:8px;margin-top:6px}
 .mbox .mg-row{display:flex;align-items:center;gap:12px;padding:11px 13px;margin:0;border-bottom:1px solid var(--bd);font-size:13px;color:var(--text);cursor:pointer}
@@ -434,6 +489,7 @@ html.dark .s-badge.run{color:#fbbf24}
       <button id="btnNextTag" title="跳到下一个标注知识点 (Ctrl+J)：复用演示模式的平滑镜头动画">下一标注</button>
       <button id="btnTag" title="节点标签：定义 / 不熟 / 重点…">标签</button>
       <button id="btnStats" title="统计与复习进度（含标签总览）">统计</button>
+      <button id="btnSrs" title="卡片复习（Anki 模式）：右侧滑出，空格翻面，1/2/3 评分">卡片</button>
       <button id="btnRename">改名</button>
       <div class="more-wrap">
         <button id="btnMore" class="ico" title="更多操作：合并 / 导出文本 / 云同步 / 编辑源 / 重置">⋯</button>
@@ -663,6 +719,7 @@ html.dark .s-badge.run{color:#fbbf24}
         <tr><td>Ctrl+J</td><td>下一标注：在所有打标签的节点间循环跳转</td></tr>
         <tr><td>Ctrl+O</td><td>大纲模式：导图 ↔ 列表一键切换</td></tr>
         <tr><td>Ctrl+M / Ctrl+Shift+M</td><td>给选中节点打 / 取消「重点」「易错」标签</td></tr>
+        <tr><td>空格 / 1 / 2 / 3 / Esc</td><td>卡片抽屉内：空格翻面、1 忘了 2 模糊 3 记住、Esc 收起；拼写卡里回车提交答案（空提交 = 看答案）</td></tr>
       </table>
       <div class="help-note">按了没反应？通常是焦点不在画布：点一下节点或空白处即可（页面在画布内点击后会自动把焦点还给它，侧栏和弹窗里的点击不会抢焦点）。</div>
 
@@ -681,6 +738,7 @@ html.dark .s-badge.run{color:#fbbf24}
       <table class="help-tb">
         <tr class="hd"><th>功能</th><th>说明</th></tr>
         <tr><td>演示（Ctrl+P）</td><td>XMind 漫游式复习：一张幻灯片聚焦一个节点，祖先路径和子节点做上下文、其余淡化；460ms 平滑运镜；底部控制条 ⏮ ◀ 1/N ▶ ⏭ 自动 + 速度 0.5x/1x/1.5x/2x；进度按笔记记忆，看到最后自动标记完成，下次从头开始</td></tr>
+        <tr><td>卡片（Anki 模式）</td><td>工具栏「卡片」→ 右侧滑出复习抽屉，左侧导图照样能操作。三档自评：<b>忘了</b>（今天再来、ease 降）/<b>模糊</b>（间隔 ×1.2）/<b>记住</b>（间隔 ×ease，新卡次日再考）。排期按天算，存 localStorage，跨天累积；拼写卡给中文敲英文，逐词标对错。左边缘可拖动调宽（记忆在 <code>mm_srs_w</code>），「收起 ›」或 Esc 关闭</td></tr>
         <tr><td>大纲（Ctrl+O）</td><td>导图 ↔ 大纲列表切换，前两层默认展开；点条目回到导图并定位居中；带标签条目后跟彩色小 chips</td></tr>
         <tr><td>聚焦（Ctrl+F）</td><td>只显示选中节点子树，工具栏出现「焦点模式」徽标；Esc 或再点「聚焦」退出</td></tr>
         <tr><td>下一标注（Ctrl+J）</td><td>在当前笔记的标注节点间循环，复用演示的平滑镜头；聚焦时只在子树内循环，状态栏会注明</td></tr>
@@ -765,6 +823,53 @@ html.dark .s-badge.run{color:#fbbf24}
   </div>
   <button class="wv-reopen" id="wvReopen" title="展开网页抽屉">‹ 网页</button>
 </div>
+
+<aside class="srs" id="srs" tabindex="-1" aria-label="卡片复习">
+  <div class="srs-resizer" id="srsResizer" title="按住左右拖动调整宽度，双击恢复自适应"></div>
+  <div class="srs-wbadge" id="srsWBadge"></div>
+  <div class="srs-bar">
+    <span class="srs-title">卡片复习</span>
+    <span class="srs-sub" id="srsSub">英语二主题词 · 3天冲刺</span>
+    <button class="srs-btn" id="srsClose" title="收起（Esc）">收起 ›</button>
+  </div>
+  <div class="srs-prog"><i id="srsProgBar"></i></div>
+  <div class="srs-meta">
+    <span id="srsCounter">—</span>
+    <span class="srs-sp"></span>
+    <select id="srsMode" title="选择卡型">
+      <option value="mem">记忆卡</option>
+      <option value="spell">拼写卡</option>
+      <option value="all">混合</option>
+    </select>
+    <select id="srsLimit" title="每天最多学多少张新卡">
+      <option value="10">新卡 10</option>
+      <option value="20">新卡 20</option>
+      <option value="40">新卡 40</option>
+      <option value="999">新卡不限</option>
+    </select>
+  </div>
+  <div class="srs-stage">
+    <div class="srs-loading hidden" id="srsLoading"></div>
+    <div class="srs-card" id="srsCard">
+      <div class="srs-tag" id="srsTag"></div>
+      <div class="srs-front" id="srsFront"></div>
+      <div class="srs-hint hidden" id="srsHint"></div>
+      <input class="srs-input hidden" id="srsInput" placeholder="敲英文，回车提交" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="srs-ans hidden" id="srsAns"></div>
+      <div class="srs-diff hidden" id="srsDiff"></div>
+    </div>
+    <div class="srs-done hidden" id="srsDone"></div>
+  </div>
+  <div class="srs-foot" id="srsFoot">
+    <div class="srs-tip hidden" id="srsTip">输入英文后按 <kbd>回车</kbd> 提交 · 直接回车 = 看答案</div>
+    <button class="srs-show" id="srsShow">显示答案 <kbd>空格</kbd></button>
+    <div class="srs-grades hidden" id="srsGrades">
+      <button class="g-again" data-g="again">忘了 <kbd>1</kbd></button>
+      <button data-g="hard">模糊 <kbd>2</kbd></button>
+      <button class="g-good" data-g="good">记住 <kbd>3</kbd></button>
+    </div>
+  </div>
+</aside>
 
 <div class="modal" id="modalMerge">
   <div class="mbox" style="max-width:560px">
@@ -3077,6 +3182,406 @@ function closeWebview(){
   /* 关闭即置空 src，释放外部页面的内存与进程 */
   if(f){ f.src = 'about:blank'; }
 }
+
+/* ===== 卡片复习（Anki 模式）=====
+   数据：./cards/yy2-english2.json —— apkg 预先转好的静态 JSON（同源取，不碰笔记库）
+   排期：日粒度 SM-2 简化版。每张卡记 due(YYYY-MM-DD) / ivl(天) / ease / reps / lapses，
+         状态写 localStorage：mm_srs_state_v1；卡型与新卡上限写 mm_srs_cfg_v1
+   形态：右侧贴边抽屉（和网页抽屉同一套拖宽手感），左侧导图仍可操作 */
+var SRS_URL = 'cards/yy2-english2.json';
+var SRS_STATE_KEY = 'mm_srs_state_v1';
+var SRS_CFG_KEY = 'mm_srs_cfg_v1';
+var SRS_W_KEY = 'mm_srs_w';
+var srsDeck = null, srsQueue = [], srsCur = null, srsRevealed = false;
+var srsState = null, srsCfg = null, srsToday = '', srsStartN = 0;
+var _srsSaveTimer = 0;
+
+function srsTodayStr(){
+  var d = new Date(), m = d.getMonth() + 1, dd = d.getDate();
+  return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd;
+}
+function srsDayShift(n){
+  var d = new Date();
+  d.setHours(12, 0, 0, 0);       /* 用正午做基准，避开换日与夏令时的边界 */
+  d.setDate(d.getDate() + n);
+  var m = d.getMonth() + 1, dd = d.getDate();
+  return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd;
+}
+function srsStateLoad(){
+  var s = null;
+  try{ s = JSON.parse(localStorage.getItem(SRS_STATE_KEY) || 'null'); }catch(e){}
+  if(!s || !s.cards) s = { v:1, cards:{}, day:'', cnt:{ new:0, rev:0 } };
+  if(!s.cnt) s.cnt = { new:0, rev:0 };
+  srsState = s;
+  srsToday = srsTodayStr();
+  if(s.day !== srsToday){ s.day = srsToday; s.cnt = { new:0, rev:0 }; }   /* 跨天重置今日计数 */
+}
+function srsStateSave(){
+  if(_srsSaveTimer) clearTimeout(_srsSaveTimer);
+  _srsSaveTimer = setTimeout(function(){
+    _srsSaveTimer = 0;
+    try{ localStorage.setItem(SRS_STATE_KEY, JSON.stringify(srsState)); }catch(e){}
+  }, 240);
+}
+function srsCfgLoad(){
+  var d = { mode:'mem', limit:20 };
+  try{
+    var r = JSON.parse(localStorage.getItem(SRS_CFG_KEY) || 'null');
+    if(r){ if(r.mode) d.mode = r.mode; if(r.limit) d.limit = r.limit; }
+  }catch(e){}
+  srsCfg = d;
+}
+function srsCfgSave(){ try{ localStorage.setItem(SRS_CFG_KEY, JSON.stringify(srsCfg)); }catch(e){} }
+
+function srsLoadDeck(cb){
+  if(srsDeck){ cb(); return; }
+  srsLoadingShow('正在加载卡组…');
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', SRS_URL + '?v=1', true);
+  xhr.onload = function(){
+    var d = null;
+    if(xhr.status >= 200 && xhr.status < 300){ try{ d = JSON.parse(xhr.responseText); }catch(e){} }
+    if(!d || !d.cards || !d.cards.length){
+      srsLoadingShow('卡组加载失败：cards/yy2-english2.json 没取到或格式不对');
+      return;
+    }
+    srsDeck = d;
+    srsLoadingShow('');
+    if(d.name) $('srsSub').textContent = d.name;
+    cb();
+  };
+  xhr.onerror = function(){ srsLoadingShow('卡组加载失败（网络 / 部署里缺文件）'); };
+  xhr.send();
+}
+/* 加载态单独一个元素，不能覆盖 #srsCard —— 卡面那几个 id 都在它里面 */
+function srsLoadingShow(msg){
+  var l = $('srsLoading'), box = $('srsCard');
+  if(!l) return;
+  if(msg){
+    l.textContent = msg;
+    l.classList.remove('hidden');
+    if(box) box.classList.add('hidden');
+    $('srsShow').classList.add('hidden');
+    $('srsTip').classList.add('hidden');
+    $('srsGrades').classList.add('hidden');
+  } else {
+    l.classList.add('hidden');
+    l.textContent = '';
+  }
+}
+
+/* 队列：到期复习卡在前（按 due 早的优先），再补今天的新卡（按 Day1→Day3 顺序，受上限约束） */
+function srsQueueBuild(){
+  var mode = srsCfg.mode, rev = [], fresh = [], cards = (srsDeck && srsDeck.cards) || [];
+  for(var i = 0; i < cards.length; i++){
+    var c = cards[i];
+    if(mode === 'mem' && c.t !== 'mem') continue;
+    if(mode === 'spell' && c.t !== 'spell') continue;
+    var st = srsState.cards[c.id];
+    if(!st || !st.s || st.s === 'new' || !st.d) fresh.push(c);
+    else if(st.d <= srsToday) rev.push(c);
+  }
+  rev.sort(function(a, b){
+    var A = srsState.cards[a.id], BB = srsState.cards[b.id];
+    if(A.d !== BB.d) return A.d < BB.d ? -1 : 1;
+    return (a.day || 0) - (b.day || 0);
+  });
+  fresh.sort(function(a, b){ return (a.day || 0) - (b.day || 0) || (a.id < b.id ? -1 : 1); });
+  var lim = parseInt(srsCfg.limit, 10) || 20;
+  srsQueue = rev.concat(fresh.slice(0, lim));
+  srsStartN = srsQueue.length;
+  srsCur = null;
+  srsRevealed = false;
+  srsNext();
+}
+
+function srsNext(){
+  srsRevealed = false;
+  srsCur = srsQueue.length ? srsQueue.shift() : null;
+  if(!srsCur){ srsPaintDone(); return; }
+  srsPaintCard();
+}
+
+function srsPaintCard(){
+  var c = srsCur;
+  $('srsDone').classList.add('hidden');
+  $('srsCard').classList.remove('hidden');
+  var tag = [c.meta || '', c.cat || ''].filter(function(x){ return !!x; }).join(' · ');
+  $('srsTag').textContent = (c.t === 'spell' ? '拼写 · ' : '') + (tag || '');
+  $('srsFront').textContent = c.zh || c.en || '';
+  var hint = $('srsHint');
+  if(c.hint){ hint.textContent = '提示：' + c.hint; hint.classList.remove('hidden'); }
+  else hint.classList.add('hidden');
+  var ans = $('srsAns'), diff = $('srsDiff'), inp = $('srsInput');
+  ans.classList.add('hidden'); ans.innerHTML = '';
+  diff.classList.add('hidden'); diff.innerHTML = '';
+  inp.classList.toggle('hidden', c.t !== 'spell');
+  if(c.t === 'spell'){ inp.value = ''; setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 40); }
+  $('srsShow').classList.toggle('hidden', c.t === 'spell');
+  $('srsTip').classList.toggle('hidden', c.t !== 'spell');
+  $('srsGrades').classList.add('hidden');
+  var gs = $('srsGrades').children;
+  for(var i = 0; i < gs.length; i++) gs[i].classList.remove('srs-rec');
+  srsPaintMeta();
+}
+
+function srsReveal(){
+  if(!srsCur || srsRevealed) return;
+  srsRevealed = true;
+  var c = srsCur, ans = $('srsAns');
+  ans.textContent = c.en || '';
+  if(c.t === 'spell' && c.zh){
+    var ph = document.createElement('span');
+    ph.className = 'srs-ph';
+    ph.textContent = '中文：' + c.zh;
+    ans.appendChild(ph);
+  }
+  ans.classList.remove('hidden');
+  $('srsShow').classList.add('hidden');
+  $('srsTip').classList.add('hidden');
+  $('srsInput').classList.add('hidden');
+  $('srsGrades').classList.remove('hidden');
+  var g = $('srsGrades').querySelector('.g-good');
+  if(g) g.classList.add('srs-rec');
+  srsPaintMeta();
+}
+
+/* 拼写校验：只比字母/数字/连字符/撇号，忽略大小写与多余空格，逐词对齐判对错 */
+function srsNorm(s){
+  return String(s || '').toLowerCase()
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[^a-z0-9'\- ]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+function srsSubmitSpell(){
+  if(!srsCur || srsRevealed) return;
+  var c = srsCur, val = $('srsInput').value;
+  if(!String(val).trim()){ srsReveal(); return; }     /* 空提交 = 看答案 */
+  var at = srsNorm(c.en || '').split(' '), it = srsNorm(val).split(' ');
+  var html = '', okAll = true;
+  for(var i = 0; i < at.length; i++){
+    var same = (i < it.length) && it[i] === at[i];
+    if(!same) okAll = false;
+    html += '<span class="' + (same ? 'w-ok' : 'w-bad') + '">' + escapeHtml(at[i]) + '</span> ';
+  }
+  if(it.length > at.length) okAll = false;
+  var diff = $('srsDiff');
+  diff.innerHTML = '<div class="w-ans">正确：' + html + '</div><div class="w-you">你的：' + escapeHtml(String(val)) + '</div>';
+  diff.classList.remove('hidden');
+  $('srsInput').classList.add('hidden');
+  $('srsShow').classList.add('hidden');
+  $('srsTip').classList.add('hidden');
+  $('srsGrades').classList.remove('hidden');
+  srsRevealed = true;
+  var g = $('srsGrades').querySelector(okAll ? '.g-good' : '.g-again');
+  if(g) g.classList.add('srs-rec');
+  srsPaintMeta();
+}
+
+function srsGrade(g){
+  if(!srsCur || !srsRevealed) return;
+  var c = srsCur, id = c.id;
+  var st = srsState.cards[id];
+  if(!st) st = srsState.cards[id] = { i:0, e:2.5, r:0, l:0, s:'new', d:srsToday };
+  var wasNew = (st.s === 'new') || !st.r;
+  st.r = (st.r || 0) + 1;
+  if(g === 'again'){
+    /* 忘了：今天再来（本轮队列第 3 张后再出现），ease 降 0.2 */
+    st.l = (st.l || 0) + 1;
+    st.i = 0;
+    st.d = srsToday;
+    st.e = Math.max(1.3, (st.e || 2.5) - 0.2);
+    st.s = 'rev';
+    st.ag = (st.ag || 0) + 1;
+    if(st.ag <= 2) srsQueue.splice(Math.min(3, srsQueue.length), 0, c);
+    srsState.cnt[wasNew ? 'new' : 'rev'] = (srsState.cnt[wasNew ? 'new' : 'rev'] || 0) + 1;
+  } else if(g === 'hard'){
+    st.i = wasNew ? 1 : Math.max(1, Math.round((st.i || 1) * 1.2));
+    st.e = Math.max(1.3, (st.e || 2.5) - 0.15);
+    st.s = 'rev'; st.d = srsDayShift(st.i); st.ag = 0;
+    srsState.cnt[wasNew ? 'new' : 'rev'] = (srsState.cnt[wasNew ? 'new' : 'rev'] || 0) + 1;
+  } else {
+    st.i = wasNew ? 1 : Math.max(1, Math.round((st.i || 1) * (st.e || 2.5)));
+    st.e = Math.min(2.8, (st.e || 2.5) + 0.05);
+    st.s = 'rev'; st.d = srsDayShift(st.i); st.ag = 0;
+    srsState.cnt[wasNew ? 'new' : 'rev'] = (srsState.cnt[wasNew ? 'new' : 'rev'] || 0) + 1;
+  }
+  srsStateSave();
+  srsNext();
+}
+
+function srsPaintMeta(){
+  var cnt = srsState.cnt || { new:0, rev:0 };
+  var lim = parseInt(srsCfg.limit, 10) || 20;
+  var left = srsQueue.length + (srsCur ? 1 : 0);
+  $('srsCounter').innerHTML = '今日 <b>' + (cnt.new + cnt.rev) + '</b> · 新卡 <b>' + cnt.new + '</b>' +
+    (lim < 999 ? '/' + lim : '') + ' · 复习 <b>' + cnt.rev + '</b> · 剩 <b>' + left + '</b>';
+  var pct = srsStartN ? Math.round((srsStartN - left) / srsStartN * 100) : 0;
+  $('srsProgBar').style.width = Math.max(0, Math.min(100, pct)) + '%';
+}
+
+function srsPaintDone(){
+  $('srsCard').classList.add('hidden');
+  $('srsShow').classList.add('hidden');
+  $('srsTip').classList.add('hidden');
+  $('srsGrades').classList.add('hidden');
+  var tmr = srsDayShift(1), dueTmr = 0, total = 0, seen = 0;
+  var cards = (srsDeck && srsDeck.cards) || [];
+  for(var i = 0; i < cards.length; i++){
+    var c = cards[i];
+    if(srsCfg.mode === 'mem' && c.t !== 'mem') continue;
+    if(srsCfg.mode === 'spell' && c.t !== 'spell') continue;
+    total++;
+    var st = srsState.cards[c.id];
+    if(st && st.s && st.s !== 'new'){ seen++; if(st.d === tmr) dueTmr++; }
+  }
+  var d = $('srsDone');
+  d.innerHTML = '<b>✓</b>这一轮刷完了<br><span style="font-size:12.6px">明天到期 <b style="display:inline;font-size:13px;color:var(--pri)">' +
+    dueTmr + '</b> 张 · 已进排期 ' + seen + ' / ' + total + ' 张<br>明天再点「卡片」接着来，忘了的会自动重排</span>';
+  d.classList.remove('hidden');
+  srsPaintMeta();
+}
+
+function srsGetW(){
+  var v = 0;
+  try{ v = parseInt(localStorage.getItem(SRS_W_KEY) || '', 10); }catch(e){}
+  return v > 260 ? v : 0;
+}
+function srsApplyWidth(){
+  var el = $('srs'); if(!el) return;
+  var w = srsGetW();
+  if(w){
+    el.style.width = Math.min(w, Math.round(window.innerWidth * 0.92)) + 'px';
+    el.style.maxWidth = '92vw';
+  } else {
+    el.style.width = '';
+    el.style.maxWidth = '';
+  }
+}
+function srsShowBadge(w){
+  var b = $('srsWBadge'); if(!b) return;
+  b.textContent = Math.round(w) + 'px · ' + Math.round(w / window.innerWidth * 100) + '%';
+  b.classList.add('show');
+}
+function srsBindResize(){
+  var r = $('srsResizer');
+  if(!r || r._bound) return;
+  r._bound = true;
+  r.addEventListener('mousedown', function(e){
+    if(e.button !== 0) return;
+    e.preventDefault(); e.stopPropagation();
+    var el = $('srs');
+    var sx = e.clientX, sw = el.getBoundingClientRect().width;
+    el.classList.add('resizing');
+    document.body.style.userSelect = 'none';
+    srsShowBadge(sw);
+    function mv(ev){
+      var w = Math.round(sw + (sx - ev.clientX));
+      var min = 280, max = Math.round(window.innerWidth * 0.92);
+      w = Math.max(min, Math.min(max, w));
+      el.style.width = w + 'px';
+      el.style.maxWidth = '92vw';
+      srsShowBadge(w);
+    }
+    function up(){
+      document.removeEventListener('mousemove', mv, true);
+      document.removeEventListener('mouseup', up, true);
+      el.classList.remove('resizing');
+      document.body.style.userSelect = '';
+      var b = $('srsWBadge'); if(b) b.classList.remove('show');
+      try{ localStorage.setItem(SRS_W_KEY, String(Math.round(el.getBoundingClientRect().width))); }catch(err){}
+    }
+    document.addEventListener('mousemove', mv, true);
+    document.addEventListener('mouseup', up, true);
+  });
+  r.addEventListener('dblclick', function(e){
+    e.preventDefault(); e.stopPropagation();
+    try{ localStorage.removeItem(SRS_W_KEY); }catch(err){}
+    var el = $('srs'); if(el){ el.style.width = ''; el.style.maxWidth = ''; }
+    var b = $('srsWBadge'); if(b) b.classList.remove('show');
+  });
+}
+
+function srsIsOpen(){ var el = $('srs'); return !!(el && el.classList.contains('open')); }
+/* 面板打开且焦点在面板里（或焦点已丢到 body）时，快捷键归面板所有 */
+function srsOwnsKey(){
+  if(!srsIsOpen()) return false;
+  var el = $('srs'), a = document.activeElement;
+  return !a || a === document.body || el.contains(a);
+}
+function srsOpen(){
+  var el = $('srs'); if(!el) return;
+  if(el.classList.contains('open')) return;
+  el.classList.add('open');
+  srsApplyWidth();
+  srsBindResize();
+  srsStateLoad();
+  srsCfgLoad();
+  $('srsMode').value = srsCfg.mode;
+  $('srsLimit').value = String(srsCfg.limit);
+  srsLoadDeck(function(){ srsQueueBuild(); });
+  setTimeout(function(){ try{ el.focus(); }catch(e){} }, 60);
+}
+function srsClose(){
+  var el = $('srs'); if(!el) return;
+  el.classList.remove('open');
+  try{ el.blur(); }catch(e){}
+  setStatus('卡片抽屉已收起（工具栏「卡片」再打开）', true);
+}
+
+/* 面板内的键盘：空格翻面、1/2/3 评分、Esc 收起；输入框里回车提交拼写 */
+function srsOnKey(e){
+  if(!srsOwnsKey()) return;
+  var t = e.target || {};
+  var inInput = t.tagName === 'INPUT';
+  if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); srsClose(); return; }
+  if(inInput){
+    if(e.key === 'Enter'){
+      e.preventDefault(); e.stopPropagation();
+      if(srsCur && !srsRevealed) srsSubmitSpell();
+      else if(srsCur && srsRevealed) srsGrade('good');
+    }
+    return;
+  }
+  if(e.key === ' ' || e.key === 'Spacebar' || e.key === 'Enter'){
+    if(!srsCur) return;
+    e.preventDefault(); e.stopPropagation();
+    if(!srsRevealed) srsReveal();
+    else if(e.key === 'Enter') srsGrade('good');
+    return;
+  }
+  if(srsCur && srsRevealed && (e.key === '1' || e.key === '2' || e.key === '3')){
+    e.preventDefault(); e.stopPropagation();
+    srsGrade(e.key === '1' ? 'again' : (e.key === '2' ? 'hard' : 'good'));
+  }
+}
+document.addEventListener('keydown', srsOnKey, true);
+
+(function srsBindUI(){
+  var b = $('btnSrs');
+  if(b) b.addEventListener('click', function(){ if(srsIsOpen()) srsClose(); else srsOpen(); });
+  var c = $('srsClose');
+  if(c) c.addEventListener('click', srsClose);
+  var sh = $('srsShow');
+  if(sh) sh.addEventListener('click', function(){ srsReveal(); });
+  var gs = $('srsGrades');
+  if(gs) gs.addEventListener('click', function(e){
+    var t = e.target;
+    while(t && t !== gs && !(t.getAttribute && t.getAttribute('data-g'))) t = t.parentElement;
+    if(t && t.getAttribute){ var g = t.getAttribute('data-g'); if(g) srsGrade(g); }
+  });
+  var md = $('srsMode');
+  if(md) md.addEventListener('change', function(){
+    srsCfg.mode = md.value; srsCfgSave();
+    if(srsDeck && srsState) srsQueueBuild();
+  });
+  var lm = $('srsLimit');
+  if(lm) lm.addEventListener('change', function(){
+    srsCfg.limit = parseInt(lm.value, 10) || 20; srsCfgSave();
+    if(srsDeck && srsState) srsQueueBuild();
+  });
+})();
 /* 点击导图里的图片 → 放大（pointerdown 捕获阶段拦截：MindElixir 在 mousedown/pointerdown 就处理节点选中，
    click 阶段拦截太晚；preventDefault 同时阻止兼容鼠标事件与节点操作） */
 document.addEventListener('pointerdown', function(e){
@@ -3845,6 +4350,7 @@ function installDblClickInterceptor(){  try{
       document.addEventListener('keydown', function(e){
         if(e.key !== 'e' && e.key !== 'E') return;
         if(e.ctrlKey || e.metaKey || e.altKey) return;
+        if(srsOwnsKey()) return;      /* 卡片抽屉打开时，键盘归面板（避免复习时误开编辑弹窗） */
         var t = e.target;
         if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
         if(!mind || !mind.editable) return;
