@@ -246,6 +246,7 @@ https://www.example.com → 裸 URL（自动转链接）
 | 导出 raw 大纲 | 更多菜单 ⋯ | 缩进列表保留原文语法，可复制或下载 .md 交给 AI 重排 |
 | 使用说明 | 更多菜单 ⋯ | 内置语法速查 / 快捷键 / 常用操作 / 常见问题，可输入关键词过滤，不依赖是否打开笔记 |
 | 内嵌网页 | 点击外链 | 全屏预览 / 右侧贴边抽屉，抽屉可收起成右边缘窄条 |
+| B 站视频 | 点击节点里的 B 站链接 | 自动转 `player.bilibili.com` 播放器进抽屉播放，不必另存一份播放器地址 |
 | 返回上一笔记 | 工具栏 | 跳转栈，A→B→C 可逐层返回 |
 | 改名 | 工具栏 | 重命名笔记 |
 | 移动文件夹 | 笔记右侧 📁 | 移到其他文件夹或新建 |
@@ -435,6 +436,13 @@ setLocale / install
 ---
 
 ## 十、更新日志
+
+### 2026-12-03 · 外链内嵌支持 B 站视频
+- **视频页放不进 iframe**：`www.bilibili.com/video/BV…` 带 `X-Frame-Options`，直接塞进 `#wvFrame` 会白屏。新增 `toBiliPlayer()`，在 `openWebview()` 入口把 B 站链接统一改写成官方播放器地址 `player.bilibili.com/player.html?bvid=…&page=…`
+- **认得的写法**：`/video/BVxxx`、`m.bilibili.com/video/BVxxx?p=3`、裸 `BVxxx`、`?bvid=BVxxx`、`/video/av123`；已带参数的播放器链接原样放行，站外链接不受影响
+- **选集保留**：链接里的 `?p=3` 会带进 `page=3`，点开直接定位那一 P
+- **iframe 补权限**：`allow="autoplay; fullscreen; picture-in-picture"` + `allowfullscreen` + `allow-presentation`，播放器控制条和全屏按钮可用
+- **用法**：节点里写 B 站视频链接（裸 URL 或 `[标题](链接)`），点一下就在右侧抽屉播放，抽屉可拖宽 / 「⇱」全屏，左侧导图仍可操作；要留原始视频页走「新标签打开」
 
 ### 2026-12-01 · 新增「卡片」：Anki 式复习抽屉
 - **入口**：工具栏「卡片」→ 右侧贴边滑出抽屉，**左侧导图保持可见可点**（覆盖式，不挤压画布）；左边缘 18px 透明热区拖动调宽、双击自适应、宽度记在 `mm_srs_w`；「收起 ›」或 Esc 关闭
