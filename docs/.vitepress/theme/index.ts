@@ -1,6 +1,8 @@
 import DefaultTheme from 'vitepress/theme'
 import MyLayout from './MyLayout.vue';
 import VizEmbed from './components/VizEmbed.vue';
+import VideoDrawer from './components/VideoDrawer.vue';
+import MermaidChart from './components/MermaidChart.vue';
 import './styles/vars.css';
 import './styles/custom.css';
 import axios from 'axios';
@@ -70,9 +72,23 @@ export default {
       });
 
       window.setTimeout(() => restoreReadingPosition(), 0);
+
+      // mermaid 节点内 #v-<key> 链接：不跳转，改为唤起视频抽屉
+      window.addEventListener('click', (e) => {
+        const el = e.target as Element | null;
+        const anchor = el && el.closest ? el.closest('a') : null;
+        if (!anchor) return;
+        const href = anchor.getAttribute('xlink:href') || anchor.getAttribute('href') || '';
+        if (!href.startsWith('#v-')) return;
+        e.preventDefault();
+        e.stopPropagation();
+        window.dispatchEvent(new CustomEvent('os-video', { detail: { key: href.slice(3) } }));
+      }, true);
     }
 
     // register your custom global components
     ctx.app.component('VizEmbed', VizEmbed)
+    ctx.app.component('VideoDrawer', VideoDrawer)
+    ctx.app.component('MermaidChart', MermaidChart)
   }
 }
