@@ -416,6 +416,24 @@ html.dark .s-badge.run{color:#fbbf24}
 .fold-bar{display:flex;gap:6px;padding:6px 10px;border-bottom:1px solid var(--bd)}
 .fold-bar button{flex:1;font-size:11.5px;padding:3px 4px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--text);cursor:pointer}
 .fold-bar button:hover{background:var(--bd)}
+/* 平板/触摸：画布自己接管手势，不让浏览器把它当页面滚动/缩放抢走 */
+@media (pointer:coarse){
+  #map{touch-action:none}
+  #map .map-container{-webkit-overflow-scrolling:touch}
+  .topbar{height:56px}
+  .topbar button,.topbar .ico{min-height:38px}
+  .wv-btn{padding:9px 10px}
+  /* 抽屉工具栏在窄屏会挤爆：地址单独一行，按钮自动换行 */
+  .wv-bar{flex-wrap:wrap}
+  .wv-url{flex:1 1 100%;order:-1}
+}
+/* 窄屏工具栏横向滚动，避免按钮被挤扁或溢出屏幕 */
+@media (max-width:1100px){
+  .topbar{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  .topbar::-webkit-scrollbar{display:none}
+  .topbar .t{flex:0 0 auto;max-width:34vw}
+  .topbar>*{flex:none}
+}
 @media(max-width:768px){
   .sidebar{position:absolute;z-index:20;height:100%;box-shadow:4px 0 16px #0002}
   .topbar .t{font-size:13px}
@@ -720,6 +738,7 @@ html.dark .s-badge.run{color:#fbbf24}
         <tr><td>Ctrl+O</td><td>大纲模式：导图 ↔ 列表一键切换</td></tr>
         <tr><td>Ctrl+M / Ctrl+Shift+M</td><td>给选中节点打 / 取消「重点」「易错」标签</td></tr>
         <tr><td>Ctrl+Shift+V</td><td>把剪贴板里的链接挂成选中节点的子节点：B 站链接自动转成播放器节点（<code>[▶ 视频]</code>），点一下就在抽屉里播；第一次用会弹一次剪贴板授权</td></tr>
+        <tr><td>平板 / 手机</td><td>单指按住画布拖动 = 平移（不会选中节点、也不会把节点拖走）；轻点节点才是选中，点链接才开抽屉。抽屉里 B 站视频画质低（第三方 cookie），点工具栏 <b>高清 ↗</b> 去 B 站原页，登录态下可手选 1080P</td></tr>
         <tr><td>空格 / 1 / 2 / 3 / Esc</td><td>卡片抽屉内：空格翻面、1 忘了 2 模糊 3 记住、Esc 收起；拼写卡里回车提交答案（空提交 = 看答案）</td></tr>
       </table>
       <div class="help-note">按了没反应？通常是焦点不在画布：点一下节点或空白处即可（页面在画布内点击后会自动把焦点还给它，侧栏和弹窗里的点击不会抢焦点）。</div>
@@ -815,6 +834,7 @@ html.dark .s-badge.run{color:#fbbf24}
     <div class="wv-wbadge" id="wvWBadge"></div>
     <div class="wv-bar">
       <span class="wv-url" id="wvUrl"></span>
+      <button class="wv-btn" id="wvHi" title="B 站第一方页面：登录态完整，可手动切 1080P">高清 ↗</button>
       <button class="wv-btn" id="wvOpen">新标签打开</button>
       <button class="wv-btn" id="wvDock" title="切换为右侧贴边抽屉，导图仍可操作">右侧抽屉</button>
       <button class="wv-btn" id="wvCollapse" title="收起抽屉，只留右侧窄条">收起 ›</button>
@@ -3234,15 +3254,28 @@ function toBiliPlayer(url){
   if(a) return 'https://player.bilibili.com/player.html?aid=' + a[1] + '&high_quality=1&danmaku=1&autoplay=1';
   return u;
 }
+/* B 站链接 → 第一方视频页（带登录态，可手动选 1080P）；非 B 站返回空 */
+function biliPageUrl(url){
+  url = String(url || '');
+  var bv = (url.match(/(BV[0-9A-Za-z]{10})/i) || [])[1];
+  if(!bv) return '';
+  bv = 'BV' + bv.slice(2);
+  var pg = (url.match(/[?&](?:page|p)=(\d+)/i) || [])[1];
+  return 'https://www.bilibili.com/video/' + bv + (pg && pg !== '1' ? ('?p=' + pg) : '');
+}
+var wvPageUrl = '';
 function openWebview(url){
   var m = $('modalWeb'), f = $('wvFrame');
   if(!m || !f) return;
+  wvPageUrl = biliPageUrl(url);
   url = toBiliPlayer(url);
   $('wvUrl').textContent = url;
   f.src = url;
   m.classList.add('show');
   applyWvMode(getWvMode());
   bindWvResize();
+  var hi = $('wvHi');
+  if(hi){ hi.style.display = wvPageUrl ? '' : 'none'; }
   $('wvOpen').onclick = function(){ try{ window.open(url, '_blank','noopener'); }catch(e){} };
 }
 function closeWebview(){
@@ -3657,6 +3690,8 @@ document.addEventListener('keydown', srsOnKey, true);
 document.addEventListener('pointerdown', function(e){
   var t = e.target;
   if(!t || t.tagName !== 'IMG') return;
+  /* 手指按下不算点击：交给后面的 click 兜底（滑动时浏览器不会生成 click，才不会「一滑就弹大图」） */
+  if(e.pointerType === 'touch') return;
   var lb = $('imgLightbox');
   if(lb && lb.classList.contains('show') && lb.contains(t)) return; /* 预览中的大图拖拽不受影响 */
   var src = t.getAttribute('src') || '';
@@ -3698,6 +3733,10 @@ document.addEventListener('click', function(e){
   $('wvClose').onclick = closeWebview;
   var dockBtn = $('wvDock'); if(dockBtn) dockBtn.onclick = function(e){ e.stopPropagation(); toggleWvMode(); };
   var cBtn = $('wvCollapse'); if(cBtn) cBtn.onclick = function(e){ e.stopPropagation(); setWvCollapsed(true); };
+  var hiBtn = $('wvHi'); if(hiBtn) hiBtn.onclick = function(e){
+    e.stopPropagation();
+    if(wvPageUrl) window.open(wvPageUrl, '_blank', 'noopener');
+  };
   var rBtn = $('wvReopen'); if(rBtn) rBtn.onclick = function(e){ e.stopPropagation(); setWvCollapsed(false); };
   bindWvResize();                       /* 拖拽调宽手柄：初始化就绑好，不依赖先打开过一次 */
   window.addEventListener('resize', function(){
@@ -4479,16 +4518,71 @@ function ensureMapFocus(){
 /* Tab/Enter/Delete/Ctrl+Z/方向键全部交给库自己处理：只要焦点落在 .map-canvas 上，
    库的 onkeydown 就会接管（见 ensureMapFocus）。这里只保留点击后回填焦点。 */
 
+/* ===== 触摸手势：单指滑动画布，不误触节点 =====
+   平板上原有的交互问题：
+     ① 手指一滑，库的框选（DragSelect 绑在 document 的 touchstart）当成「拖出选择框」，
+        一滑就把滑过的节点全选中，看起来就是「一碰就选中」；
+     ② 误拖节点会真的改掉父子结构（最危险）。
+   做法：
+     · 单指 touchstart 在 #map 捕获阶段就 stopPropagation —— 框选永远起不来，
+       但合成出来的 click 不受影响，轻点仍走库原生选中；
+     · 触摸设备把 draggable 关掉（节点不再能被手指拖走），编辑/加节点照旧；
+     · 自己接管单指滑动 → 直接滚动 .map-container 的 scrollLeft/Top
+       （这正是 centerElInMap 用的同一套画布坐标系，1 手指 px = 1 滚动 px）；
+     · 超过 8px 才算滑动，滑完 400ms 内吃掉那次 click，避免顺手把链接/抽屉打开；
+     · 链接、按钮、输入框、正在编辑的节点：只挡框选，不接管滑动。 */
+function isTouchUI(){
+  try{ return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); }catch(e){ return false; }
+}
+function initTouchPan(){
+  var map = $('map');
+  if(!map || map._touchPanBound) return;
+  map._touchPanBound = true;
+  var st = null, eatClickUntil = 0;
+  function box(){ return map.querySelector('.map-container') || map; }
+  map.addEventListener('touchstart', function(e){
+    st = null;
+    if(e.touches.length !== 1) return;                /* 多指：不管，留给浏览器 */
+    e.stopPropagation();                             /* 关键：掐掉库的框选，不然一滑就选中一片节点 */
+    var t = e.touches[0], tg = e.target;
+    if(tg && tg.closest && tg.closest('a[href],button,input,textarea,select,iframe,[contenteditable],[contenteditable="true"],#input-box,.me-menu,.mind-elixir-toolbar')) return;
+    var c = box();
+    st = { x:t.clientX, y:t.clientY, l:c.scrollLeft, tp:c.scrollTop, moved:false, c:c };
+  }, {capture:true, passive:true});
+  map.addEventListener('touchmove', function(e){
+    if(!st || e.touches.length !== 1) return;
+    var t = e.touches[0];
+    var dx = t.clientX - st.x, dy = t.clientY - st.y;
+    if(!st.moved && Math.abs(dx) + Math.abs(dy) < 8) return;   /* 手抖不算滑动 */
+    st.moved = true;
+    if(e.cancelable) e.preventDefault();
+    e.stopPropagation();
+    st.c.scrollLeft = st.l - dx;
+    st.c.scrollTop = st.tp - dy;
+  }, {capture:true, passive:false});
+  function endTouch(){
+    if(!st) return;
+    if(st.moved) eatClickUntil = Date.now() + 400;
+    st = null;
+  }
+  map.addEventListener('touchend', endTouch, {capture:true, passive:true});
+  map.addEventListener('touchcancel', endTouch, {capture:true, passive:true});
+  map.addEventListener('click', function(e){
+    if(Date.now() < eatClickUntil){ e.stopPropagation(); e.preventDefault(); }
+  }, true);
+}
+
 function initMind(data){
   if(mind){ try{ mind.destroy(); }catch(e){} }
   applyInlineHtml(data);
   mind = new MindElixir({
-    el:'#map', direction:MindElixir.RIGHT, draggable:true, editable:true,
+    el:'#map', direction:MindElixir.RIGHT, draggable:!isTouchUI(), editable:true,
     contextMenu:true, toolBar:true, keypress:true, overflowHidden:false, allowUndo:true,
     theme: isDark()? MindElixir.DARK_THEME : MindElixir.THEME
   });
   mind.init(data);
   if(mind.toCenter) mind.toCenter();
+  initTouchPan();
   attachTagDeco();
   /* 字体（含 KaTeX 字体）晚到时字形宽度会变 → 连线坐标失效；字体就绪后补一次重画 */
   try{
