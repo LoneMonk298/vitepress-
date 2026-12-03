@@ -766,6 +766,7 @@ html.dark .s-badge.run{color:#fbbf24}
         <tr><td>导出文本</td><td>导出缩进大纲（每层两个空格），保留 <code>$公式$</code>、<code>[[链接]]</code>、<code>**粗体**</code>、表格原文，图片折叠成 <code>[图片]</code>；范围可选当前笔记 / 全部笔记（按笔记分节）；支持复制全文和下载 .md，直接粘给 AI 重排，回来再「导入」成图</td></tr>
         <tr><td>云同步</td><td>逐篇推送 + 图片逐张上传，失败自动重试并在后台继续；可勾「打开页面静默同步」「只推修改过的笔记」（本地删掉的会从云端一并删除）</td></tr>
         <tr><td>内嵌网页</td><td>点外链打开：可在「全屏 / 右侧抽屉」间切换；抽屉左边缘 18px 热区拖动调宽（显示「420px · 92%」读数，双击复位），「收起 ›」变右侧窄条「‹ 网页」，再点展开；抽屉宽记忆在 <code>mm_webview_w</code></td></tr>
+        <tr><td>B 站视频</td><td>节点里写 <code>https://www.bilibili.com/video/BVxxx</code>（或裸 <code>BVxxx</code>），点击自动换成 <code>player.bilibili.com</code> 播放器在抽屉里播；<code>?p=3</code> 会带你到第 3 P；直接写播放器地址则原样播放</td></tr>
         <tr><td>使用说明</td><td>就是本页；上方搜索框输入关键词可只保留相关条目</td></tr>
       </table>
 
@@ -818,7 +819,7 @@ html.dark .s-badge.run{color:#fbbf24}
       <button class="wv-btn" id="wvCollapse" title="收起抽屉，只留右侧窄条">收起 ›</button>
       <button class="wv-btn" id="wvClose">关闭 ×</button>
     </div>
-    <iframe id="wvFrame" title="内嵌网页预览" sandbox="allow-scripts allow-same-origin allow-popups allow-forms"></iframe>
+    <iframe id="wvFrame" title="内嵌网页预览" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation"></iframe>
     <div class="wv-tip">若页面白屏，说明该网站禁止被内嵌，请点「新标签打开」</div>
   </div>
   <button class="wv-reopen" id="wvReopen" title="展开网页抽屉">‹ 网页</button>
@@ -3165,9 +3166,26 @@ function setWvCollapsed(v){
   if(!m.classList.contains('dock')){ m.classList.remove('collapsed'); return; }
   m.classList.toggle('collapsed', !!v);
 }
+/* B 站视频页禁止被 iframe 内嵌（X-Frame-Options），统一换成官方播放器地址；
+   支持 /video/BVxxx、裸 BV 号、?bvid=、av 号，并保留选集 ?p= */
+function toBiliPlayer(url){
+  var u = String(url || '').trim();
+  if(!u) return u;
+  if(/player\.bilibili\.com/i.test(u)) return u;
+  var m = u.match(/[\/=](BV[0-9A-Za-z]{10})(?:[\/?#&]|$)/i) || u.match(/^(BV[0-9A-Za-z]{10})$/i);
+  if(m){
+    var p = (u.match(/[?&]p=(\d+)/i) || [])[1] || 1;
+    return 'https://player.bilibili.com/player.html?bvid=BV' + m[1].slice(2) +
+           '&page=' + p + '&high_quality=1&danmaku=1&autoplay=1';
+  }
+  var a = u.match(/(?:[\/=]|^)av(\d+)/i);
+  if(a) return 'https://player.bilibili.com/player.html?aid=' + a[1] + '&high_quality=1&danmaku=1&autoplay=1';
+  return u;
+}
 function openWebview(url){
   var m = $('modalWeb'), f = $('wvFrame');
   if(!m || !f) return;
+  url = toBiliPlayer(url);
   $('wvUrl').textContent = url;
   f.src = url;
   m.classList.add('show');
