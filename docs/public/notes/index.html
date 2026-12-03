@@ -719,6 +719,7 @@ html.dark .s-badge.run{color:#fbbf24}
         <tr><td>Ctrl+J</td><td>下一标注：在所有打标签的节点间循环跳转</td></tr>
         <tr><td>Ctrl+O</td><td>大纲模式：导图 ↔ 列表一键切换</td></tr>
         <tr><td>Ctrl+M / Ctrl+Shift+M</td><td>给选中节点打 / 取消「重点」「易错」标签</td></tr>
+        <tr><td>Ctrl+Shift+V</td><td>把剪贴板里的链接挂成选中节点的子节点：B 站链接自动转成播放器节点（<code>[▶ 视频]</code>），点一下就在抽屉里播；第一次用会弹一次剪贴板授权</td></tr>
         <tr><td>空格 / 1 / 2 / 3 / Esc</td><td>卡片抽屉内：空格翻面、1 忘了 2 模糊 3 记住、Esc 收起；拼写卡里回车提交答案（空提交 = 看答案）</td></tr>
       </table>
       <div class="help-note">按了没反应？通常是焦点不在画布：点一下节点或空白处即可（页面在画布内点击后会自动把焦点还给它，侧栏和弹窗里的点击不会抢焦点）。</div>
@@ -2484,6 +2485,7 @@ document.addEventListener('keydown', function(e){
   if(k === 'm' && e.shiftKey){ e.preventDefault(); toggleMarkErr(); return; }
   if(k === 'j'){ e.preventDefault(); jumpNextTagged(); return; }
   if(k === 'm'){ e.preventDefault(); toggleMark(); return; }
+  if(k === 'v' && e.shiftKey){ e.preventDefault(); pasteLinkAsChild(); return; }
   if(k === '=' || k === '+'){ e.preventDefault(); setZoom(getZoom() + 0.15); return; }
   if(k === '-'){ e.preventDefault(); setZoom(getZoom() - 0.15); return; }
 });
@@ -2653,6 +2655,56 @@ function insertTableNode(mdText){
   }, 260);
   setStatus('已插入表格节点（双击可改内容）', true);
   return node;
+}
+/* 把剪贴板里的链接挂成选中节点的子节点：B 站链接直接换成播放器地址，
+   节点文字用 [▶ 视频] 兜底，想改标题双击（或选中按 E）改名即可 */
+function pasteLinkAsChild(){
+  if(!mind || !mind.nodeData || !curNote){ setStatus('请先打开一篇笔记', true); return; }
+  if(filterBackup){ setStatus('过滤视图中不能加节点，取消过滤后再操作', true); return; }
+  if(!navigator.clipboard || !navigator.clipboard.readText){
+    setStatus('当前环境读不到剪贴板（需 https 与授权），手动粘进节点即可', true); return;
+  }
+  navigator.clipboard.readText().then(function(txt){
+    var raw = String(txt || '').trim();
+    if(!raw){ setStatus('剪贴板是空的', true); return; }
+    var md = raw.match(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/);
+    var url = md ? md[2] : ((raw.match(/https?:\/\/[^\s<>"']+/) || [])[0] || raw);
+    var bv = (raw.match(/(BV[0-9A-Za-z]{10})/) || [])[1];
+    if(!/^https?:\/\//i.test(url) && !bv){ setStatus('剪贴板里没找到链接', true); return; }
+    var pg = (raw.match(/[?&]p=(\d+)/i) || [])[1];
+    var play = toBiliPlayer(url);
+    var label = md ? md[1].replace(/[\[\]()]/g, '')
+                   : (bv ? ('▶ 视频' + (pg && pg !== '1' ? ' P' + pg : '')) : '链接');
+    var parent = mind.nodeData;
+    var selEl = getSelectedEl();
+    if(selEl && selEl.nodeObj){
+      var found = findNodeData(mind.nodeData, selEl.nodeObj.id);
+      if(found) parent = found;
+    }
+    if(!parent.children) parent.children = [];
+    var id = 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    var topic = '[' + label + '](' + play + ')';
+    var node = { id:id, topic:topic, expanded:true, children:[] };
+    var h = inlineHtml(topic);
+    if(h && h !== escapeHtml(topic)) node.dangerouslySetInnerHTML = h;
+    parent.children.push(node);
+    var up = parent;
+    while(up && up !== mind.nodeData){ up.expanded = true; up = up.parent; }
+    try{ mind.bus.fire('operation', {name:'addChild', obj:node}); }catch(e){}
+    try{ mind.refresh(); }catch(e){}
+    queueSave();
+    setTimeout(function(){
+      var dom = findNodeDom(id);
+      if(dom){
+        try{ mind.selectNode(dom); }catch(e){}
+        try{ centerElInMap(dom); }catch(e2){}
+      }
+    }, 260);
+    setStatus(bv ? ('已挂视频节点：' + bv + (pg && pg !== '1' ? (' · P' + pg) : '') + '（点一下就在抽屉里播）')
+                 : '已挂链接节点（点一下在抽屉里打开）', true);
+  }).catch(function(err){
+    setStatus('读剪贴板失败：' + (err && err.message ? err.message : '未授权'), true);
+  });
 }
 /* 节点 id 与 DOM 上 data-nodeid 的对应（库给 DOM 加了 me 前缀） */
 function findNodeDom(id){
