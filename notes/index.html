@@ -90,7 +90,7 @@ html.dark .ol-tag[data-t="易错"]{background:rgba(219,234,254,.16);color:#93c5f
 .tbar-group{display:flex;gap:3px;align-items:center;padding:0 4px;border-left:1px solid var(--bd);margin-left:2px}
 .tbar-group button{padding:5px 7px;font-size:12px}
 .more-wrap{position:relative;flex:none}
-.more-menu{position:absolute;right:0;top:calc(100% + 6px);min-width:130px;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:5px;display:flex;flex-direction:column;gap:2px;box-shadow:0 10px 26px rgba(0,0,0,.14);z-index:80}
+.more-menu{position:absolute;right:0;top:calc(100% + 6px);min-width:130px;max-height:min(70vh,340px);overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:5px;display:flex;flex-direction:column;gap:2px;box-shadow:0 10px 26px rgba(0,0,0,.14);z-index:90}
 .more-menu.hidden{display:none}
 .more-menu button{border:none;background:transparent;text-align:left;padding:7px 10px;border-radius:7px;font-size:12.5px;white-space:nowrap}
 .more-menu button:hover{background:rgba(102,126,234,.12);color:var(--pri);border-color:transparent}
@@ -140,7 +140,7 @@ body.present-mode .sidebar{margin-left:-260px}
 body.present-mode .status{display:none}
 .empty-tip{padding:20px;text-align:center;color:var(--text2);font-size:13px;line-height:1.8}
 .main{flex:1;display:flex;flex-direction:column;position:relative;min-width:0}
-.topbar{height:52px;background:var(--card);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:8px;padding:0 14px;flex:none}
+.topbar{height:52px;background:var(--card);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:8px;padding:0 14px;flex:none;position:relative;z-index:30}
 .topbar .t{font-weight:600;font-size:14px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 button{font-family:inherit;font-size:12.5px;padding:7px 12px;border-radius:7px;border:1px solid var(--bd);background:var(--card);color:var(--text);cursor:pointer}
 button:hover{border-color:var(--pri);color:var(--pri)}
@@ -427,15 +427,21 @@ html.dark .s-badge.run{color:#fbbf24}
   .wv-bar{flex-wrap:wrap}
   .wv-url{flex:1 1 100%;order:-1}
 }
-/* 窄屏工具栏横向滚动，避免按钮被挤扁或溢出屏幕 */
-@media (max-width:1100px){
-  .topbar{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
-  .topbar::-webkit-scrollbar{display:none}
-  .topbar .t{flex:0 0 auto;max-width:34vw}
-  .topbar>*{flex:none}
+/* 窄屏工具栏：只缩间距，不能给 .topbar 加 overflow —— 会把「⋯」下拉菜单裁掉 */
+@media (max-width:1200px){
+  .topbar{gap:5px;padding:0 10px}
+  .topbar button{padding:6px 8px;font-size:12px}
+  .topbar .t{max-width:170px}
+  #find{width:88px}
+}
+/* 更窄：允许换行成两行，标题独占一行，所有按钮都能点到、下拉也不会被裁 */
+@media (max-width:900px){
+  .topbar{flex-wrap:wrap;height:auto;min-height:52px;padding:6px 8px;gap:4px}
+  .topbar .t{flex:1 1 100%;order:-1;max-width:none}
+  .topbar .tbar-group{border-left:none}
 }
 @media(max-width:768px){
-  .sidebar{position:absolute;z-index:20;height:100%;box-shadow:4px 0 16px #0002}
+  .sidebar{position:absolute;z-index:40;height:100%;box-shadow:4px 0 16px #0002}   /* 40 > topbar(30)：侧栏滑出时仍盖住工具栏 */
   .topbar .t{font-size:13px}
   #find{width:100px}
 }
@@ -4568,7 +4574,11 @@ function initTouchPan(){
   map.addEventListener('touchend', endTouch, {capture:true, passive:true});
   map.addEventListener('touchcancel', endTouch, {capture:true, passive:true});
   map.addEventListener('click', function(e){
-    if(Date.now() < eatClickUntil){ e.stopPropagation(); e.preventDefault(); }
+    /* 只吃掉滑动后紧跟的那一次 click；吃完立刻失效，避免 0.3s 内的正常轻点被连坐 */
+    if(Date.now() < eatClickUntil){
+      eatClickUntil = 0;
+      e.stopPropagation(); e.preventDefault();
+    }
   }, true);
 }
 
@@ -5717,9 +5727,10 @@ async function syncPushAll(silent, selective){
     if(totalFail === 0) _syncToast('同步完成：'+ok+' 篇'+(removed>0?('，云端删 '+removed+' 篇'):''));
     else _syncToast('同步完成：'+ok+' 篇成功，'+totalFail+' 项失败（可重新推送）');
   }
-  var now = new Date().toLocaleString('zh-CN');
+  /* 用 ISO 存时间：new Date(locale 字符串) 在部分浏览器解析失败会让「只推改过的」永远推 0 篇 */
+  var now = new Date().toISOString();
   localStorage.setItem('mm_notes_last_sync', now);
-  var lt=$('sync-last-time'); if(lt) lt.textContent = '上次同步: '+now;
+  var lt=$('sync-last-time'); if(lt) lt.textContent = '上次同步: ' + new Date(now).toLocaleString('zh-CN');
   return {ok: totalFail===0, count: ok, fail: totalFail, failList: failList, removed: removed};
 }async function syncPull(){
   updateSyncStatus('info','正在拉取…');
@@ -5735,7 +5746,7 @@ async function syncPushAll(silent, selective){
       updateSyncStatus('error','服务器没有笔记数据，请先从有数据的设备推送');
       return;
     }
-    if(!confirm('用服务器数据覆盖本地？共 '+pullIds.length+' 篇笔记。此操作不可撤销。')){
+    if(!confirm('用服务器数据覆盖本地？共 '+pullIds.length+' 篇笔记，本地不在云端的笔记会被移出列表（数据仍留在本机库里，可用同步推送找回）。此操作不可撤销。')){
       updateSyncStatus('info','已取消');
       return;
     }
@@ -5763,13 +5774,34 @@ async function syncPushAll(silent, selective){
         noteStorePut(f, d, function(){ n++; nDone++; syncProgressSet(nDone, pullIds.length, '（载入 '+nDone+'/'+pullIds.length+'）'); res(); });
       });
     }));
+    /* 关键：云端只存笔记正文（payload 里没有名字与文件夹），
+       这里必须重建 localStorage 的笔记索引，否则数据进了 IndexedDB 但侧栏一篇都不显示 */
+    var oldList = loadNotes(), oldById = {};
+    for(var oi=0; oi<oldList.length; oi++) oldById[oldList[oi].id] = oldList[oi];
+    var nowMs = Date.now(), newList = [];
+    for(var pi=0; pi<pullIds.length; pi++){
+      var pid = pullIds[pi], prev = oldById[pid] || null, d2 = result.payload[pid] || {};
+      var root = d2.nodeData || {};
+      var name = (prev && prev.name) || d2.name || String(plainTopic(root.topic) || '').trim() || ('云端笔记 ' + (pi+1));
+      newList.push({
+        id: pid,
+        name: name,
+        folder: (prev && prev.folder) || d2.folder || '未分类',
+        created: (prev && prev.created) || nowMs,
+        updated: nowMs
+      });
+    }
+    saveNotes(newList);
+    notes = newList;
     syncProgressHide();
     updateSyncStatus('success','拉取成功！已载入 '+n+' 篇笔记、'+nImg+' 张图片');
     renderList();
-    if(curNote) loadNote(curNote);
-    var now = new Date().toLocaleString('zh-CN');
-    localStorage.setItem('mm_notes_last_sync', now);
-    $('sync-last-time').textContent = '上次同步: '+now;
+    /* 覆盖后当前笔记可能已不在列表里：优先保留同 id，否则打开第一篇 */
+    var keep = curNote ? newList.filter(function(x){ return x.id === curNote.id; })[0] : null;
+    loadNote(keep || newList[0]);
+    var nowIso = new Date().toISOString();
+    localStorage.setItem('mm_notes_last_sync', nowIso);
+    $('sync-last-time').textContent = '上次同步: ' + new Date(nowIso).toLocaleString('zh-CN');
   }catch(e){
     console.error(e);
     updateSyncStatus('error','拉取失败: '+e.message);
@@ -5813,7 +5845,12 @@ function silentSync(){
   var ss = $('sync-selective-toggle');
   if(ss) ss.checked = localStorage.getItem('mm_sync_selective') === '1';
   var lastSync = localStorage.getItem('mm_notes_last_sync');
-  $('sync-last-time').textContent = lastSync ? '上次同步: '+lastSync : '';
+  var lastShow = '';
+  if(lastSync){
+    var tms = new Date(lastSync).getTime();
+    lastShow = isNaN(tms) ? lastSync : new Date(tms).toLocaleString('zh-CN');   /* 兼容旧的本地化时间串 */
+  }
+  $('sync-last-time').textContent = lastShow ? '上次同步: '+lastShow : '';
   $('modalSync').classList.add('show');
 }
 function saveSyncConfig(){}
