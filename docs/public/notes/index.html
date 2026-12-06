@@ -1824,7 +1824,7 @@ function renderList(){
   var list = $('list');
   notes = loadNotes();  $('cnt').textContent = notes.length ? notes.length+' 篇' : '';
   if(!notes.length){
-    list.innerHTML = '<div class="empty-tip">还没有笔记<br><br>点下方「新建」或「导入」开始</div>';
+    list.innerHTML = '<div class="empty-tip">还没有笔记<br><br>点下方「新建」或「导入」开始<br><br><button id="emptyPull" class="pri">从云端拉取</button></div>';
     return;
   }
   var k, q;
@@ -4582,6 +4582,23 @@ function initTouchPan(){
   }, true);
 }
 
+/* 工具栏「⋯ 更多」下拉：必须不依赖「有没有打开笔记」——
+   以前这段绑在 initMind() 里，笔记列表为空时 initMind 根本不会被调用，
+   点 ⋯ 毫无反应（云同步、使用说明这些恰恰是空列表时最需要的入口） */
+function bindMoreMenu(){
+  var mb = $('btnMore'), mm = $('moreMenu');
+  if(!mb || !mm || mb._moreBound) return;
+  mb._moreBound = true;
+  mb.addEventListener('click', function(e){
+    e.stopPropagation();
+    mm.classList.toggle('hidden');
+  });
+  document.addEventListener('click', function(e){
+    if(!mm.classList.contains('hidden') && !mm.contains(e.target) && !mb.contains(e.target)) mm.classList.add('hidden');
+  });
+  mm.addEventListener('click', function(e){ if(e.target.closest('button')) mm.classList.add('hidden'); });
+}
+
 function initMind(data){
   if(mind){ try{ mind.destroy(); }catch(e){} }
   applyInlineHtml(data);
@@ -4792,15 +4809,7 @@ function initMind(data){
   var mb = $('btnMark'); if(mb) mb.onclick = function(e){ e.stopPropagation(); toggleMark(); };
   var eb = $('btnErr'); if(eb) eb.onclick = function(e){ e.stopPropagation(); toggleMarkErr(); };
   var nb = $('btnNextTag'); if(nb) nb.onclick = function(e){ e.stopPropagation(); jumpNextTagged(); };
-  /* 工具栏「⋯ 更多」下拉：收纳低频操作，减少按钮堆叠 */
-  var moreBtn = $('btnMore'), moreMenu = $('moreMenu');
-  if(moreBtn && moreMenu){
-    moreBtn.onclick = function(e){ e.stopPropagation(); moreMenu.classList.toggle('hidden'); };
-    document.addEventListener('click', function(e){
-      if(!moreMenu.classList.contains('hidden') && !moreMenu.contains(e.target) && e.target !== moreBtn){ moreMenu.classList.add('hidden'); }
-    });
-    moreMenu.addEventListener('click', function(e){ if(e.target.closest('button')) moreMenu.classList.add('hidden'); });
-  }
+  bindMoreMenu();
   installDblClickInterceptor();
   var _rtSave = document.getElementById('btnRtSave'); if(_rtSave) _rtSave.onclick = function(e){ e.stopPropagation(); saveRichTextEdit(); };
   var _rtCancel = document.getElementById('btnRtCancel'); if(_rtCancel) _rtCancel.onclick = function(e){ e.stopPropagation(); cancelRichTextEdit(); };
@@ -6164,10 +6173,16 @@ document.addEventListener('DOMContentLoaded', function(){
   });
 
   renderList();
+  /* 「⋯ 更多」下拉在这里先绑一次：没有笔记时也要能打开云同步 / 使用说明 */
+  bindMoreMenu();
+  /* 空列表里的「从云端拉取」入口（列表每次重绘都会重建，用委托） */
+  document.addEventListener('click', function(e){
+    if(e.target && e.target.id === 'emptyPull'){ e.preventDefault(); openSyncModal(); }
+  });
   /* 旧数据迁移：localStorage → IndexedDB（完成后刷新列表） */
   migrateLocalToIDB();
   if(!notes.length){
-    setStatus('点左侧「新建」或「导入」开始', true);
+    setStatus('还没有笔记：可以从云端拉取，或点左侧「新建」「导入」', true);
     return;
   }
   var want = decodeURIComponent((location.hash||'').replace('#',''));
