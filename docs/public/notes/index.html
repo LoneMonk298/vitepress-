@@ -9,8 +9,9 @@
 *{margin:0;padding:0;box-sizing:border-box}
 :root{--bg:#f5f6f8;--card:#fff;--text:#1f2937;--text2:#6b7280;--bd:#e5e7eb;--pri:#667eea;--ok:#10b981;--err:#ef4444}
 html.dark{--bg:#16171a;--card:#202127;--text:#e5e7eb;--text2:#9ca3af;--bd:#33353d}
-body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden}
-.app{display:flex;height:100vh}
+/* 100dvh 兜底：平板浏览器带地址栏时 100vh 比可视区高，底部内容会被挤出屏幕（右下角工具图标消失就是这个原因） */
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);height:100vh;height:100dvh;overflow:hidden}
+.app{display:flex;height:100vh;height:100dvh}
 .sidebar{width:260px;background:var(--card);border-right:1px solid var(--bd);display:flex;flex-direction:column;transition:margin-left .2s}
 .sidebar.hide{margin-left:-260px}
 .side-h{padding:16px;font-weight:700;font-size:15px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center}
@@ -150,7 +151,7 @@ button.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
 button.ok:hover{opacity:.9;color:#fff}
 .ico{padding:7px 10px;font-size:15px}
 #find{padding:6px 10px;border:1px solid var(--bd);border-radius:7px;background:var(--bg);color:var(--text);font-size:12.5px;font-family:inherit;width:140px}
-#map{flex:1;min-height:0;background:var(--bg)}
+#map{flex:1;min-height:0;background:var(--bg);position:relative}/* 让库的浮动工具栏以画布为锚点，抽屉展开时跟着缩 */
 /* MindElixir 会把 nodeData.tags 原生渲染成节点内一排标签；缩小字号避免挤占正文，
    并用 chip 配色区分类型（重点黄 / 易错蓝 / 其余中性灰） */
 #map me-tpc .tags{display:flex;flex-wrap:wrap;gap:3px;margin:4px 0 0;max-width:100%;direction:ltr}
@@ -284,7 +285,11 @@ html.dark .md-tb tr:nth-child(even) td{background:#232331}
   #modalWeb.dock .wv-resizer::before{opacity:.5;font-size:16px}
   .srs .srs-resizer{width:30px}
   .srs .srs-resizer::after{opacity:.3}
+  /* 库右下角工具（全屏/居中/缩小/放大）：让开系统手势条，并提高层级，别被画布或抽屉压住 */
+  .mind-elixir-toolbar.rb{bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:120}
 }
+/* 全屏时右下角有「✕ 退出全屏」，把库的四个工具抬到它上面，别互相遮挡 */
+body.fs-on .mind-elixir-toolbar.rb{bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:120}
 /* ===== 全屏：整页进全屏（含工具栏），板端靠右下角按钮退出；浏览器不支持就只铺满视口 ===== */
 body.fs-on{overflow:hidden}
 body.fs-on .app{position:fixed;inset:0;height:100vh;height:100dvh}
@@ -4696,20 +4701,33 @@ function initTouchPan(){
     return Math.sqrt(dx*dx + dy*dy) || 1;
   }
   function curScale(){ try{ return (mind && mind.scaleVal) || 1; }catch(e){ return 1; } }
+  /* .map-canvas 是 20000×20000、transform-origin 在正中心（库默认），
+     所以缩放时按「中心点」换算滚动，不能按左上角算，否则一捏就往对角线跑 */
+  function canvasEl(){ return map.querySelector('.map-canvas'); }
+  function originOf(){
+    var cv = canvasEl();
+    return cv ? { x: cv.offsetWidth / 2, y: cv.offsetHeight / 2, el: cv } : null;
+  }
+  function midOf(e){
+    var t1 = e.touches[0], t2 = e.touches[1];
+    return { x: (t1.clientX + t2.clientX) / 2, y: (t1.clientY + t2.clientY) / 2 };
+  }
   map.addEventListener('touchstart', function(e){
     st = null;
     if(e.touches.length >= 2){
-      /* 双指：捏合缩放。必须这里就掐掉，否则库会把它当框选/拖动 */
+      /* 双指：捏合缩放 + 双指平移。必须这里就掐掉，否则库会把它当框选 */
       e.stopPropagation();
       if(e.cancelable) e.preventDefault();
       var c = box(), r = c.getBoundingClientRect();
-      var t1 = e.touches[0], t2 = e.touches[1];
-      var mx = (t1.clientX + t2.clientX) / 2, my = (t1.clientY + t2.clientY) / 2;
+      var m = midOf(e), o = originOf();
       pinch = {
-        d0: twoDist(t1, t2), s0: curScale(),
-        px: mx - r.left, py: my - r.top,     /* 双指中点（相对滚动容器可视区） */
-        sl: c.scrollLeft, st: c.scrollTop, c: c
+        d0: twoDist(e.touches[0], e.touches[1]), s0: curScale(),
+        mx: m.x - r.left, my: m.y - r.top,   /* 双指中点（相对滚动容器可视区） */
+        sl: c.scrollLeft, st: c.scrollTop, c: c, o: o,
+        zooming: false, last: curScale()
       };
+      /* 库给 .map-canvas 加了 transition:transform .3s，捏合时会拖泥带水、看着特别灵敏，先关掉 */
+      if(o && o.el) o.el.style.transition = 'none';
       return;
     }
     pinch = null;
@@ -4725,14 +4743,35 @@ function initTouchPan(){
       e.stopPropagation();
       if(e.cancelable) e.preventDefault();
       if(e.touches.length < 2) return;
-      var ratio = twoDist(e.touches[0], e.touches[1]) / pinch.d0;
-      var ns = pinch.s0 * ratio;
-      ns = Math.max(0.4, Math.min(2.0, ns));
-      if(mind && mind.scale) mind.scale(ns);
-      /* transform:scale 是绕左上角缩的，按双指中点补偿滚动，缩放才不会跑偏 */
-      var c = pinch.c;
-      c.scrollLeft = ((pinch.sl + pinch.px) / pinch.s0) * ns - pinch.px;
-      c.scrollTop = ((pinch.st + pinch.py) / pinch.s0) * ns - pinch.py;
+      var c = pinch.c, r = c.getBoundingClientRect();
+      var m = midOf(e), px = m.x - r.left, py = m.y - r.top;
+      var d = twoDist(e.touches[0], e.touches[1]);
+      if(!pinch.zooming){
+        /* 指间距变化不到 8% 就当纯平移：两指一起挪 = 拖画布，不会因为手抖突然缩放 */
+        if(Math.abs(d / pinch.d0 - 1) < 0.08){
+          c.scrollLeft = pinch.sl - (px - pinch.mx);
+          c.scrollTop = pinch.st - (py - pinch.my);
+          return;
+        }
+        /* 真的要缩放了：就地重设基准，从这里开始 1:1 跟手 */
+        pinch.zooming = true;
+        pinch.d0 = d; pinch.s0 = curScale(); pinch.last = pinch.s0;
+        pinch.sl = c.scrollLeft; pinch.st = c.scrollTop;
+        pinch.mx = px; pinch.my = py;
+      }
+      var ns = Math.max(0.4, Math.min(2.0, pinch.s0 * (d / pinch.d0)));
+      ns = Math.round(ns * 200) / 200;                 /* 0.005 步进，去掉微抖 */
+      if(Math.abs(ns - pinch.last) >= 0.005){
+        pinch.last = ns;
+        if(mind && mind.scale) mind.scale(ns);
+      }
+      /* 绕画布中心缩放：中点下的内容保持在手指之间 */
+      var o = pinch.o || originOf();
+      if(o){
+        var k = ns / pinch.s0;
+        c.scrollLeft = o.x + (pinch.sl + pinch.mx - o.x) * k - px;
+        c.scrollTop = o.y + (pinch.st + pinch.my - o.y) * k - py;
+      }
       return;
     }
     if(!st || e.touches.length !== 1) return;
@@ -4750,6 +4789,8 @@ function initTouchPan(){
   map.addEventListener('gesturechange', function(e){ if(e.cancelable) e.preventDefault(); }, { passive:false });
   function endTouch(e){
     if(pinch && (!e.touches || e.touches.length < 2)){
+      /* 捏合结束：把库的过渡动画还回去（单指/滚轮缩放时还想保留那点顺滑） */
+      if(pinch.o && pinch.o.el) pinch.o.el.style.transition = '';
       pinch = null;
       eatClickUntil = Date.now() + 400;   /* 捏合结束后别让合成的 click 选中节点 */
     }
