@@ -265,9 +265,9 @@ html.dark .md-tb tr:nth-child(even) td{background:#232331}
 #modalWeb.dock{background:transparent;pointer-events:none;justify-content:flex-end;align-items:stretch}
 #modalWeb.dock .wv-shell{flex:0 0 auto;width:clamp(360px, 42vw, 720px);max-width:64vw;border-left:1px solid var(--bd);box-shadow:-10px 0 34px rgba(0,0,0,.45);pointer-events:auto;position:relative}
 /* 抽屉左边缘拖拽手柄：按住左右拖动改宽度，双击回到自适应默认
-   热区做宽到 18px，但视觉完全透明（默认不可见、只在悬停/拖动时浮现，不干扰阅读） */
+   视觉是一道细线，热区 26px（触摸设备 34px 且常显）；用 pointer 事件统一鼠标与手指 */
 .wv-resizer{display:none}
-#modalWeb.dock .wv-resizer{display:block;position:absolute;left:0;top:0;bottom:0;width:18px;cursor:col-resize;z-index:9;background:transparent}
+#modalWeb.dock .wv-resizer{display:block;position:absolute;left:0;top:0;bottom:0;width:26px;cursor:col-resize;z-index:9;background:transparent;touch-action:none;-webkit-user-select:none;user-select:none}
 #modalWeb.dock .wv-resizer::after{content:'';position:absolute;left:6px;top:0;bottom:0;width:3px;border-radius:2px;background:var(--pri);opacity:0;transition:opacity .18s}
 #modalWeb.dock .wv-resizer::before{content:'⋮';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:14px;line-height:1;color:var(--pri);opacity:0;transition:opacity .18s;pointer-events:none}
 #modalWeb.dock .wv-resizer:hover::after{opacity:.55}
@@ -277,6 +277,21 @@ html.dark .md-tb tr:nth-child(even) td{background:#232331}
 #modalWeb.resizing{cursor:col-resize}
 #modalWeb.resizing .wv-shell{transition:none}
 #modalWeb.resizing iframe,#modalWeb.resizing .wv-bar .wv-btn{pointer-events:none}
+/* 触摸设备：手柄加宽到 34px 并常显，手指也点得中 */
+@media (pointer:coarse){
+  #modalWeb.dock .wv-resizer{width:34px}
+  #modalWeb.dock .wv-resizer::after{opacity:.32;width:4px;left:5px}
+  #modalWeb.dock .wv-resizer::before{opacity:.5;font-size:16px}
+  .srs .srs-resizer{width:30px}
+  .srs .srs-resizer::after{opacity:.3}
+}
+/* ===== 全屏：整页进全屏（含工具栏），板端靠右下角按钮退出；浏览器不支持就只铺满视口 ===== */
+body.fs-on{overflow:hidden}
+body.fs-on .app{position:fixed;inset:0;height:100vh;height:100dvh}
+body.fs-on .topbar{height:46px}
+.fs-exit{display:none}
+body.fs-on .fs-exit{display:inline-flex;position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:150;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;border:1px solid var(--bd);background:var(--card);color:var(--text);font-size:13px;line-height:1;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer}
+body.fs-on .fs-exit:hover{border-color:var(--text2)}
 /* 拖拽时跟随鼠标的宽度读数 */
 .wv-wbadge{position:absolute;left:16px;top:54px;padding:3px 9px;border-radius:7px;background:rgba(17,24,39,.88);color:#fff;font-size:12px;font-variant-numeric:tabular-nums;opacity:0;transition:opacity .12s;pointer-events:none;z-index:10}
 .wv-wbadge.show{opacity:1}
@@ -300,7 +315,7 @@ html.dark .md-tb tr:nth-child(even) td{background:#232331}
 /* 本面板内部用 .hidden 统一控制显隐（页面里没有通用 .hidden 规则，必须自己提权） */
 .srs .hidden{display:none!important}
 .srs.resizing{transition:none;cursor:col-resize}
-.srs-resizer{position:absolute;left:0;top:0;bottom:0;width:18px;cursor:col-resize;z-index:9;background:transparent}
+.srs-resizer{position:absolute;left:0;top:0;bottom:0;width:26px;cursor:col-resize;z-index:9;background:transparent;touch-action:none;-webkit-user-select:none;user-select:none}
 .srs-resizer::after{content:'';position:absolute;left:7px;top:0;bottom:0;width:3px;border-radius:2px;background:var(--pri);opacity:0;transition:opacity .18s}
 .srs-resizer::before{content:'⋮';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:14px;line-height:1;color:var(--pri);opacity:0;transition:opacity .18s;pointer-events:none}
 .srs-resizer:hover::after{opacity:.5}
@@ -748,7 +763,8 @@ html.dark .s-badge.run{color:#fbbf24}
         <tr><td>Ctrl+O</td><td>大纲模式：导图 ↔ 列表一键切换</td></tr>
         <tr><td>Ctrl+M / Ctrl+Shift+M</td><td>给选中节点打 / 取消「重点」「易错」标签</td></tr>
         <tr><td>Ctrl+Shift+V</td><td>把剪贴板里的链接挂成选中节点的子节点：B 站链接自动转成播放器节点（<code>[▶ 视频]</code>），点一下就在抽屉里播；第一次用会弹一次剪贴板授权</td></tr>
-        <tr><td>平板 / 手机</td><td>单指按住画布拖动 = 平移（不会选中节点、也不会把节点拖走）；轻点节点才是选中，点链接才开抽屉。抽屉里 B 站视频画质低（第三方 cookie），点工具栏 <b>高清 ↗</b> 去 B 站原页，登录态下可手选 1080P</td></tr>
+        <tr><td>平板 / 手机</td><td>单指按住画布拖动 = 平移（不会选中节点、也不会把节点拖走）；<b>双指捏合 = 缩放</b>（40%–200%，以两指中点为中心）；轻点节点才是选中，点链接才开抽屉。网页抽屉左边缘可直接拖宽，或点工具栏<b>「宽度」</b>在 50%/65%/80%/92% 间切。抽屉里 B 站视频画质低（第三方 cookie），点 <b>高清 ↗</b> 去 B 站原页，登录态下可手选 1080P</td></tr>
+        <tr><td>全屏</td><td>点画布右下角那个 ⛶ 图标进入：<b>整页</b>进全屏，顶栏和侧栏都还在；退出用右下角<b>「✕ 退出全屏」</b>或 Esc（平板没有 Esc 就点按钮）。浏览器不支持元素全屏（iPad Safari）时自动降级为铺满视口，工具栏与退出按钮照常可用</td></tr>
         <tr><td>空格 / 1 / 2 / 3 / Esc</td><td>卡片抽屉内：空格翻面、1 忘了 2 模糊 3 记住、Esc 收起；拼写卡里回车提交答案（空提交 = 看答案）</td></tr>
       </table>
       <div class="help-note">按了没反应？通常是焦点不在画布：点一下节点或空白处即可（页面在画布内点击后会自动把焦点还给它，侧栏和弹窗里的点击不会抢焦点）。</div>
@@ -847,6 +863,7 @@ html.dark .s-badge.run{color:#fbbf24}
       <button class="wv-btn" id="wvHi" title="B 站第一方页面：登录态完整，可手动切 1080P">高清 ↗</button>
       <button class="wv-btn" id="wvOpen">新标签打开</button>
       <button class="wv-btn" id="wvDock" title="切换为右侧贴边抽屉，导图仍可操作">右侧抽屉</button>
+      <button class="wv-btn" id="wvWidth" title="切换抽屉宽度（50% / 65% / 80% / 92%），比拖更准">宽度</button>
       <button class="wv-btn" id="wvCollapse" title="收起抽屉，只留右侧窄条">收起 ›</button>
       <button class="wv-btn" id="wvClose">关闭 ×</button>
     </div>
@@ -940,6 +957,7 @@ html.dark .s-badge.run{color:#fbbf24}
   </div>
 </div>
 
+<button class="fs-exit" id="fsExit" title="退出全屏 (Esc)">✕ 退出全屏</button>
 <script src="./vendor/mind-elixir.global.js"></script>
 <script src="./vendor/katex/katex.min.js"></script>
 <script src="./vendor/fflate.min.js"></script>
@@ -3211,42 +3229,48 @@ function applyWvMode(mode){
   try{ localStorage.setItem(WV_MODE_KEY, mode); }catch(e){}
   applyWvWidth();
 }
-/* 抽屉左边缘拖拽调宽（只在 dock 形态生效），双击恢复默认 */
+/* 抽屉左边缘拖拽调宽（只在 dock 形态生效）：pointer 事件，鼠标和手指同一套；
+   触摸屏没有 hover，手柄在 pointer:coarse 下常显；另有「宽度」按钮切档位，比拖更稳 */
 function bindWvResize(){
   var r = $('wvResizer'); if(!r || r._resizeBound) return; r._resizeBound = true;
-  r.addEventListener('mousedown', function(e){
+  var drag = null;
+  r.addEventListener('pointerdown', function(e){
     var modal = $('modalWeb');
     if(!modal || !modal.classList.contains('dock')) return;
-    if(e.button !== 0) return;
-    e.preventDefault(); e.stopPropagation();
+    if(e.pointerType === 'mouse' && e.button !== 0) return;
     var shell = modal.querySelector('.wv-shell');
     if(!shell) return;
-    var sx = e.clientX, sw = shell.getBoundingClientRect().width;
+    e.preventDefault(); e.stopPropagation();
+    try{ r.setPointerCapture(e.pointerId); }catch(err){}
+    drag = { id:e.pointerId, x:e.clientX, w:shell.getBoundingClientRect().width, shell:shell, modal:modal };
     modal.classList.add('resizing');
     document.body.style.userSelect = 'none';
-    showWvBadge(sw);
-    function mv(ev){
-      /* 手柄在左边缘：鼠标往左 → 抽屉变宽 */
-      var w = Math.round(sw + (sx - ev.clientX));
-      var min = 280, max = Math.round(window.innerWidth * 0.92);
-      w = Math.max(min, Math.min(max, w));
-      shell.style.width = w + 'px';
-      shell.style.maxWidth = '92vw';
-      showWvBadge(w);
-    }
-    function up(){
-      document.removeEventListener('mousemove', mv, true);
-      document.removeEventListener('mouseup', up, true);
-      modal.classList.remove('resizing');
-      document.body.style.userSelect = '';
-      hideWvBadge();
-      var w = Math.round(shell.getBoundingClientRect().width);
-      try{ localStorage.setItem(WV_W_KEY, String(w)); }catch(err){}
-      setStatus('抽屉宽度已记住：' + w + 'px（双击边缘恢复自适应）', true);
-    }
-    document.addEventListener('mousemove', mv, true);
-    document.addEventListener('mouseup', up, true);
+    showWvBadge(drag.w);
+  }, { passive:false });
+  r.addEventListener('pointermove', function(e){
+    if(!drag || e.pointerId !== drag.id) return;
+    e.preventDefault();
+    /* 手柄在左边缘：手指往左 → 抽屉变宽 */
+    var w = Math.round(drag.w + (drag.x - e.clientX));
+    var min = 280, max = Math.round(window.innerWidth * 0.92);
+    w = Math.max(min, Math.min(max, w));
+    drag.shell.style.width = w + 'px';
+    drag.shell.style.maxWidth = '92vw';
+    showWvBadge(w);
   });
+  function endDrag(e){
+    if(!drag || (e && e.pointerId !== undefined && e.pointerId !== drag.id)) return;
+    try{ r.releasePointerCapture(drag.id); }catch(err){}
+    drag.modal.classList.remove('resizing');
+    document.body.style.userSelect = '';
+    hideWvBadge();
+    var w = Math.round(drag.shell.getBoundingClientRect().width);
+    try{ localStorage.setItem(WV_W_KEY, String(w)); }catch(err){}
+    setStatus('抽屉宽度已记住：' + w + 'px（点「宽度」可切档位）', true);
+    drag = null;
+  }
+  r.addEventListener('pointerup', endDrag);
+  r.addEventListener('pointercancel', endDrag);
   r.addEventListener('dblclick', function(e){
     e.preventDefault(); e.stopPropagation();
     try{ localStorage.removeItem(WV_W_KEY); }catch(err){}
@@ -3255,6 +3279,27 @@ function bindWvResize(){
     hideWvBadge();
     setStatus('已恢复自适应宽度', true);
   });
+  /* 宽度档位按钮：50% → 65% → 80% → 92% → 回到 50%，平板上一按就准 */
+  var wb = $('wvWidth');
+  if(wb){
+    wb.onclick = function(ev){
+      ev.stopPropagation();
+      var modal = $('modalWeb'); if(!modal) return;
+      if(!modal.classList.contains('dock')) applyWvMode('dock');
+      var shell = modal.querySelector('.wv-shell'); if(!shell) return;
+      var steps = [0.5, 0.65, 0.8, 0.92];
+      var cur = shell.getBoundingClientRect().width / window.innerWidth;
+      var next = steps[0];
+      for(var i=0;i<steps.length;i++){ if(cur < steps[i] - 0.04){ next = steps[i]; break; } }
+      var px = Math.round(window.innerWidth * next);
+      shell.style.width = px + 'px';
+      shell.style.maxWidth = '92vw';
+      try{ localStorage.setItem(WV_W_KEY, String(px)); }catch(err){}
+      wb.textContent = '宽度 ' + Math.round(next * 100) + '%';
+      setStatus('抽屉宽度 ' + Math.round(next * 100) + '%', true);
+      setTimeout(function(){ wb.textContent = '宽度'; }, 1500);
+    };
+  }
 }
 function toggleWvMode(){
   var m = $('modalWeb'); if(!m) return;
@@ -3599,33 +3644,40 @@ function srsBindResize(){
   var r = $('srsResizer');
   if(!r || r._bound) return;
   r._bound = true;
-  r.addEventListener('mousedown', function(e){
-    if(e.button !== 0) return;
+  var drag = null;
+  r.addEventListener('pointerdown', function(e){
+    if(e.pointerType === 'mouse' && e.button !== 0) return;
+    var el = $('srs'); if(!el) return;
     e.preventDefault(); e.stopPropagation();
-    var el = $('srs');
-    var sx = e.clientX, sw = el.getBoundingClientRect().width;
+    try{ r.setPointerCapture(e.pointerId); }catch(err){}
+    drag = { id:e.pointerId, x:e.clientX, w:el.getBoundingClientRect().width };
     el.classList.add('resizing');
     document.body.style.userSelect = 'none';
-    srsShowBadge(sw);
-    function mv(ev){
-      var w = Math.round(sw + (sx - ev.clientX));
-      var min = 280, max = Math.round(window.innerWidth * 0.92);
-      w = Math.max(min, Math.min(max, w));
-      el.style.width = w + 'px';
-      el.style.maxWidth = '92vw';
-      srsShowBadge(w);
-    }
-    function up(){
-      document.removeEventListener('mousemove', mv, true);
-      document.removeEventListener('mouseup', up, true);
-      el.classList.remove('resizing');
-      document.body.style.userSelect = '';
-      var b = $('srsWBadge'); if(b) b.classList.remove('show');
-      try{ localStorage.setItem(SRS_W_KEY, String(Math.round(el.getBoundingClientRect().width))); }catch(err){}
-    }
-    document.addEventListener('mousemove', mv, true);
-    document.addEventListener('mouseup', up, true);
+    srsShowBadge(drag.w);
+  }, { passive:false });
+  r.addEventListener('pointermove', function(e){
+    if(!drag || e.pointerId !== drag.id) return;
+    e.preventDefault();
+    var el = $('srs'); if(!el) return;
+    var w = Math.round(drag.w + (drag.x - e.clientX));
+    var min = 280, max = Math.round(window.innerWidth * 0.92);
+    w = Math.max(min, Math.min(max, w));
+    el.style.width = w + 'px';
+    el.style.maxWidth = '92vw';
+    srsShowBadge(w);
   });
+  function endDrag(e){
+    if(!drag || (e && e.pointerId !== undefined && e.pointerId !== drag.id)) return;
+    try{ r.releasePointerCapture(drag.id); }catch(err){}
+    var el = $('srs');
+    if(el) el.classList.remove('resizing');
+    document.body.style.userSelect = '';
+    var b = $('srsWBadge'); if(b) b.classList.remove('show');
+    if(el){ try{ localStorage.setItem(SRS_W_KEY, String(Math.round(el.getBoundingClientRect().width))); }catch(err){} }
+    drag = null;
+  }
+  r.addEventListener('pointerup', endDrag);
+  r.addEventListener('pointercancel', endDrag);
   r.addEventListener('dblclick', function(e){
     e.preventDefault(); e.stopPropagation();
     try{ localStorage.removeItem(SRS_W_KEY); }catch(err){}
@@ -3813,6 +3865,12 @@ document.addEventListener('keydown', function(e){
   if(wv && wv.classList.contains('show')){
     e.preventDefault(); e.stopImmediatePropagation();
     closeWebview();
+    return;
+  }
+  /* 最后：全屏状态用 Esc 退出（板端没有 Esc，用右下角按钮） */
+  if(document.body.classList.contains('fs-on')){
+    e.preventDefault(); e.stopImmediatePropagation();
+    exitFs();
   }
 }, true);
 
@@ -4562,22 +4620,121 @@ function ensureMapFocus(){
 function isTouchUI(){
   try{ return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); }catch(e){ return false; }
 }
+/* ===== 全屏：整页（含工具栏）进全屏，板端靠右下角按钮退出 =====
+   库自带的「全屏」只对 #map 那个盒子 requestFullscreen，工具栏在盒子外 → 全屏后什么工具都点不到，
+   而且退出只能靠 Esc（平板没有）。这里拦下那个按钮，改成 documentElement 全屏 + body.fs-on 兜底：
+   浏览器不支持（iPad Safari）就只铺满视口，工具和退出按钮一直可用。 */
+function fsIsOn(){
+  return !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+}
+function fsApplyUi(on){
+  document.body.classList.toggle('fs-on', !!on);
+  setTimeout(function(){
+    try{ if(mind && mind.scale && mind.scaleVal) mind.scale(mind.scaleVal); }catch(e){}
+  }, 140);
+}
+function enterFs(){
+  if(document.body.classList.contains('fs-on')) return;
+  fsApplyUi(true);
+  var el = document.documentElement;
+  try{
+    var p = el.requestFullscreen ? el.requestFullscreen({ navigationUI:'hide' })
+          : el.webkitRequestFullscreen ? el.webkitRequestFullscreen()
+          : el.msRequestFullscreen ? el.msRequestFullscreen() : null;
+    if(p && p.then) p.catch(function(){ /* 不支持就停在伪全屏 */ });
+  }catch(e){}
+  setStatus('已进入全屏：右下角「✕ 退出全屏」或 Esc 退出', true);
+}
+function exitFs(){
+  fsApplyUi(false);
+  try{
+    if(document.exitFullscreen) document.exitFullscreen();
+    else if(document.webkitExitFullscreen) document.webkitExitFullscreen();
+    else if(document.msExitFullscreen) document.msExitFullscreen();
+  }catch(e){}
+}
+function toggleFs(){
+  if(document.body.classList.contains('fs-on')) exitFs(); else enterFs();
+}
+function bindFs(){
+  var b = $('fsExit');
+  if(b && !b._fsBound){
+    b._fsBound = true;
+    b.onclick = function(e){ e.preventDefault(); e.stopPropagation(); exitFs(); };
+  }
+  var map = $('map');
+  if(map && !map._fsBound){
+    map._fsBound = true;
+    /* 库的 #fullscreen 在 #map 里，捕获阶段抢过来，别让它把工具栏关在外面 */
+    map.addEventListener('click', function(e){
+      var t = e.target;
+      if(t && t.closest && t.closest('#fullscreen')){
+        e.preventDefault(); e.stopPropagation();
+        toggleFs();
+      }
+    }, true);
+  }
+  if(!document._fsChangeBound){
+    document._fsChangeBound = true;
+    function onChange(){
+      /* 用户按 Esc / 系统手势退出原生全屏时，UI 一起收回来 */
+      if(!fsIsOn() && document.body.classList.contains('fs-on')) fsApplyUi(false);
+    }
+    document.addEventListener('fullscreenchange', onChange);
+    document.addEventListener('webkitfullscreenchange', onChange);
+  }
+}
+
 function initTouchPan(){
   var map = $('map');
   if(!map || map._touchPanBound) return;
   map._touchPanBound = true;
-  var st = null, eatClickUntil = 0;
+  var st = null, pinch = null, eatClickUntil = 0;
   function box(){ return map.querySelector('.map-container') || map; }
+  function twoDist(a, b){
+    var dx = a.clientX - b.clientX, dy = a.clientY - b.clientY;
+    return Math.sqrt(dx*dx + dy*dy) || 1;
+  }
+  function curScale(){ try{ return (mind && mind.scaleVal) || 1; }catch(e){ return 1; } }
   map.addEventListener('touchstart', function(e){
     st = null;
-    if(e.touches.length !== 1) return;                /* 多指：不管，留给浏览器 */
+    if(e.touches.length >= 2){
+      /* 双指：捏合缩放。必须这里就掐掉，否则库会把它当框选/拖动 */
+      e.stopPropagation();
+      if(e.cancelable) e.preventDefault();
+      var c = box(), r = c.getBoundingClientRect();
+      var t1 = e.touches[0], t2 = e.touches[1];
+      var mx = (t1.clientX + t2.clientX) / 2, my = (t1.clientY + t2.clientY) / 2;
+      pinch = {
+        d0: twoDist(t1, t2), s0: curScale(),
+        px: mx - r.left, py: my - r.top,     /* 双指中点（相对滚动容器可视区） */
+        sl: c.scrollLeft, st: c.scrollTop, c: c
+      };
+      return;
+    }
+    pinch = null;
+    if(e.touches.length !== 1) return;
     e.stopPropagation();                             /* 关键：掐掉库的框选，不然一滑就选中一片节点 */
     var t = e.touches[0], tg = e.target;
     if(tg && tg.closest && tg.closest('a[href],button,input,textarea,select,iframe,[contenteditable],[contenteditable="true"],#input-box,.me-menu,.mind-elixir-toolbar')) return;
-    var c = box();
-    st = { x:t.clientX, y:t.clientY, l:c.scrollLeft, tp:c.scrollTop, moved:false, c:c };
-  }, {capture:true, passive:true});
+    var c2 = box();
+    st = { x:t.clientX, y:t.clientY, l:c2.scrollLeft, tp:c2.scrollTop, moved:false, c:c2 };
+  }, {capture:true, passive:false});
   map.addEventListener('touchmove', function(e){
+    if(pinch){
+      e.stopPropagation();
+      if(e.cancelable) e.preventDefault();
+      if(e.touches.length < 2) return;
+      var ratio = twoDist(e.touches[0], e.touches[1]) / pinch.d0;
+      var ns = pinch.s0 * ratio;
+      ns = Math.max(0.4, Math.min(2.0, ns));
+      if(mind && mind.scale) mind.scale(ns);
+      /* transform:scale 是绕左上角缩的，按双指中点补偿滚动，缩放才不会跑偏 */
+      var c = pinch.c;
+      c.scrollLeft = ((pinch.sl + pinch.px) / pinch.s0) * ns - pinch.px;
+      c.scrollTop = ((pinch.st + pinch.py) / pinch.s0) * ns - pinch.py;
+      return;
+    }
     if(!st || e.touches.length !== 1) return;
     var t = e.touches[0];
     var dx = t.clientX - st.x, dy = t.clientY - st.y;
@@ -4588,7 +4745,14 @@ function initTouchPan(){
     st.c.scrollLeft = st.l - dx;
     st.c.scrollTop = st.tp - dy;
   }, {capture:true, passive:false});
-  function endTouch(){
+  /* Safari 的页面级双指缩放（gesture*）也挡掉，否则会和捏合抢手势 */
+  map.addEventListener('gesturestart', function(e){ if(e.cancelable) e.preventDefault(); }, { passive:false });
+  map.addEventListener('gesturechange', function(e){ if(e.cancelable) e.preventDefault(); }, { passive:false });
+  function endTouch(e){
+    if(pinch && (!e.touches || e.touches.length < 2)){
+      pinch = null;
+      eatClickUntil = Date.now() + 400;   /* 捏合结束后别让合成的 click 选中节点 */
+    }
     if(!st) return;
     if(st.moved) eatClickUntil = Date.now() + 400;
     st = null;
@@ -6216,6 +6380,7 @@ document.addEventListener('DOMContentLoaded', function(){
     loadNote(curNote);
   };
   $('btnSync').onclick = openSyncModal;
+  bindFs();                    /* 全屏按钮 / 退出按钮：进页面就绑好，库的工具栏一出就能用 */
   $('btnCloseSync').onclick = function(){
     var st = $('sync-silent-toggle'), ss = $('sync-selective-toggle');
     if(st) localStorage.setItem('mm_silent_sync', st.checked ? '1' : '0');
