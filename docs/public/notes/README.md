@@ -438,6 +438,13 @@ setLocale / install
 
 ## 十、更新日志
 
+### 2026-12-06 · 平板手势补齐：双指缩放 / 抽屉可拖可切档 / 全屏不丢工具栏
+
+- **双指捏合缩放**：`initTouchPan()` 现在认两指——`touchstart` 就 `preventDefault + stopPropagation` 掐掉库的框选（之前双指滑 = 拉出一个选框），`touchmove` 用两指距离比调 `mind.scale()`（限 40%–200%），并按两指中点补偿 `.map-container` 的 `scrollLeft/scrollTop`，缩放不会跑偏；松手吃掉一次合成 click，避免顺手选中节点；另挡掉 Safari 的 `gesturestart`
+- **抽屉拉伸**：`#wvResizer` 与卡片抽屉的 `.srs-resizer` 从 `mousedown` 改为 `pointerdown + setPointerCapture`，鼠标与手指同一套；热区 18px → 26px（`pointer:coarse` 下 34px 且常显，因为触摸屏没有 hover），手柄 `touch-action:none`
+- **抽屉宽度档位**：网页抽屉工具栏加「宽度」按钮，点一次在 50% / 65% / 80% / 92% 之间切，不靠拖
+- **全屏重做**：库自带的全屏按钮只对 `#map` 盒子 `requestFullscreen`，工具栏在盒子外 → 全屏后工具全部消失，且板端没有 Esc 退不出来。现在在捕获阶段拦下 `#fullscreen`，改用 `documentElement` 全屏 + `body.fs-on` 伪全屏兜底（`100dvh` + 安全区），右下角固定「✕ 退出全屏」，Esc 也接，`fullscreenchange` 回落后自动收 UI
+- **验证**：CDP 真触摸——捏合 100px → 200px，缩放读数 200%、选中 0、随后单指平移正常；pointer 拖拽 420 → 540px；档位切到 50%；全屏进入后 topbar 仍可见、退出按钮可见、点击后 `fs-on` 移除。另跑触摸平移/轻点选中/点链接开抽屉与空列表 ⋯ 菜单回归，全 PASS
 ### 2026-12-06 · 分类跟着同步 + 增量拉取（不再下 68MB 图片）
 
 - **分类同步**：推送时把 `name` / `folder` / `updated` 一起塞进 `data`（服务器原样保存整个 data），拉取的设备就能还原「文件夹」与笔记名；老数据没有这两个字段时回落到本机索引、再回落到根节点文字
