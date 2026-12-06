@@ -635,8 +635,12 @@ html.dark .s-badge.run{color:#fbbf24}
       </div>
     </div>
     <div class="row">
-      <button id="btnDown">从云端拉取</button>
+      <button id="btnDown">增量拉取</button>
       <button class="pri" id="btnUp">推送到云端</button>
+    </div>
+    <div style="font-size:12px;color:var(--text2);margin-top:8px;line-height:1.7">
+      增量拉取：只取云端新增/改过的笔记（含文件夹），本地独有的留在本地、不会被删；正文几百 KB，图片按需再下。<br>
+      需要把本机清空成云端的样子时，用 <a href="javascript:void 0" id="btnDownFull" style="color:#667eea">全量覆盖本地</a>。
     </div>
     <label style="display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13px;color:var(--text);cursor:pointer">
       <input type="checkbox" id="sync-silent-toggle" style="width:auto">
@@ -1492,12 +1496,29 @@ function mmImgSrc(id){
     _imgPending[id] = 1;
     imgStoreGet(id, function(blob){
       delete _imgPending[id];
-      if(!blob) return;
+      if(!blob){ fetchImgFromCloud(id); return; }   /* 本地没有就去云端拿这一张 */
       try{ _imgUrlCache[id] = URL.createObjectURL(blob); }catch(e){ return; }
       scheduleHydrate();
     });
   }
   return PLACEHOLDER_IMG;
+}
+/* 图片按需从云端取（换设备、增量拉取后不必一次性下几十 MB 图片） */
+var _imgCloudTry = {};
+function fetchImgFromCloud(id){
+  if(!id || _imgCloudTry[id] || !navigator.onLine) return;
+  _imgCloudTry[id] = 1;
+  fetch(SYNC_URL.replace('/notes/sync','/notes/img/')+encodeURIComponent(id))
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(j){
+      if(!j || !j.base64) return;
+      var blob = base64ToBlob(j.base64);
+      if(!blob) return;
+      imgStorePut(id, blob, function(){
+        try{ _imgUrlCache[id] = URL.createObjectURL(blob); }catch(e){ return; }
+        scheduleHydrate();
+      });
+    }).catch(function(){});
 }
 function scheduleHydrate(){
   if(_hydrateRaf) return;
@@ -1871,7 +1892,7 @@ function renderList(){
           var fn = ev.target.getAttribute('data-folder');
           if(confirm('删除文件夹「'+fn+'」？笔记会移到「未分类」。')){
             notes = loadNotes();
-            for(var z=0;z<notes.length;z++) if(notes[z].folder===fn) notes[z].folder = '未分类';
+            for(var z=0;z<notes.length;z++) if(notes[z].folder===fn){ notes[z].folder = '未分类'; notes[z].updated = Date.now(); }
             saveNotes(notes); renderList();
           }
           ev.stopPropagation(); return;
@@ -1926,6 +1947,7 @@ function renderList(){
         if(choice === '') n.folder = '未分类';
         else if(/^\d+$/.test(choice) && +choice>=1 && +choice<=opts.length) n.folder = opts[+choice-1];
         else n.folder = choice;
+        n.updated = Date.now();   /* 改文件夹也算改过，选择性推送才会把它带上云端 */
         saveNotes(notes); renderList(); setStatus('已移到「'+n.folder+'」', true);
       };
     })(moves[k]);
@@ -5557,6 +5579,8 @@ function buildSyncPayload(onlyIds){
   return new Promise(function(resolve){
     noteStoreGetAll(function(map){
       var payload={}, n=0;
+      var metaById = {};
+      localNoteList().forEach(function(x){ if(x && x.id) metaById[x.id] = x; });
       var ids = Object.keys(map);
       if(onlyIds){ ids = ids.filter(function(x){ return onlyIds.indexOf(x) >= 0; }); }
       /* 收集所有用到的图片引用 */
@@ -5572,7 +5596,15 @@ function buildSyncPayload(onlyIds){
         var d = map[ids[i]];
         if(d && d.nodeData){
           stripHtml(d.nodeData);
-          payload[ids[i]] = d;
+          /* 名字/文件夹/修改时间一起塞进 data 跟着走：服务器原样保存整个 data，
+             拉取的设备才能还原「分类」，也能判断哪篇更新 */
+          var mt = metaById[ids[i]] || {};
+          payload[ids[i]] = {
+            nodeData: d.nodeData,
+            name: mt.name || '',
+            folder: mt.folder || '未分类',
+            updated: mt.updated || d.updated || 0
+          };
           n++;
           collectImgIds(d.nodeData);
         }
@@ -5761,8 +5793,129 @@ async function syncPushAll(silent, selective){
   localStorage.setItem('mm_notes_last_sync', now);
   var lt=$('sync-last-time'); if(lt) lt.textContent = '上次同步: ' + new Date(now).toLocaleString('zh-CN');
   return {ok: totalFail===0, count: ok, fail: totalFail, failList: failList, removed: removed};
-}async function syncPull(){
-  updateSyncStatus('info','正在拉取…');
+}
+
+/* ===== 拉取：流式取正文，不把几十 MB 图片一起下回来 =====
+   服务器 GET 返回 {"payload":{正文…},"imgs":{图片 base64…}}，正文在前、图片在后。
+   读到 "imgs" 就掐断连接：正文约几百 KB，图片按需走 /notes/img/<id>。 */
+async function fetchCloudPayload(){
+  var resp = await fetch(SYNC_URL, { method:'GET', cache:'no-store' });
+  if(!resp.ok) throw new Error('拉取失败: '+resp.status);
+  if(!resp.body || !resp.body.getReader || typeof TextDecoder === 'undefined'){
+    return await resp.json();
+  }
+  var reader = resp.body.getReader(), dec = new TextDecoder('utf-8'), buf = '', parsed = null;
+  try{
+    while(true){
+      var r = await reader.read();
+      if(r.done) break;
+      buf += dec.decode(r.value, {stream:true});
+      var cut = buf.indexOf(',"imgs":');
+      if(cut > 0){
+        try{ parsed = JSON.parse(buf.slice(0, cut) + '}'); }catch(e){ parsed = null; }
+        if(parsed) break;      /* 正文里恰好出现 ,"imgs": 时解析会失败，继续往下读 */
+      }
+      if(buf.length > 40*1024*1024) break;   /* 兜底，别把整包读进内存 */
+    }
+  }catch(e){ /* 连接被中断就按已读内容处理 */ }
+  try{ reader.cancel(); }catch(e){}
+  if(parsed) return parsed;
+  try{ return JSON.parse(buf); }catch(e){ throw new Error('云端数据解析失败，请重试'); }
+}
+
+/* 增量拉取：只写云端新增/改过的笔记；本地独有的保留，不删不覆盖 */
+async function syncPull(){
+  if(_syncRunning){ updateSyncStatus('error','正在同步中，请稍候'); return; }
+  _syncRunning = true;
+  updateSyncStatus('info','正在读取云端正文（跳过图片）…');
+  syncProgressShow(); syncProgressSet(0, 1, '（读取云端正文）');
+  var cloud;
+  try{ cloud = await fetchCloudPayload(); }
+  catch(e){ _syncRunning = false; syncProgressHide(); updateSyncStatus('error', e.message); return; }
+  var payload = (cloud && cloud.payload) || {};
+  var ids = Object.keys(payload);
+  if(!ids.length){
+    _syncRunning = false; syncProgressHide();
+    updateSyncStatus('error','服务器没有笔记数据，请先从有数据的设备推送');
+    return;
+  }
+
+  var localMap = {};
+  await new Promise(function(res){ noteStoreGetAll(function(m){ localMap = m || {}; res(); }); });
+
+  var oldList = loadNotes(), oldById = {};
+  for(var oi=0; oi<oldList.length; oi++) oldById[oldList[oi].id] = oldList[oi];
+  var nowMs = Date.now();
+  var stat = { add:0, upd:0, same:0, conflict:0, bad:0 };
+  var writes = [], listEntries = [], handled = {};
+
+  for(var pi=0; pi<ids.length; pi++){
+    var cid = ids[pi], cn = payload[cid] || {}, croot = cn.nodeData;
+    if(!croot){ stat.bad++; continue; }
+    stripHtml(croot);
+    var localData = localMap[cid] && localMap[cid].nodeData;
+    if(localData) stripHtml(localData);   /* 与云端同样去掉内联 HTML 再比，避免每次都被判成「改过」 */
+    var prev = oldById[cid] || null;
+    var cloudU = Number(cn.updated) || 0, locU = Number(prev && prev.updated) || 0;
+    var action;
+    if(!localData) action = 'add';
+    else if(JSON.stringify(localData) === JSON.stringify(croot)) action = 'same';
+    else if(cloudU && locU && cloudU < locU) action = 'conflict';   /* 本机改得更晚，别被旧云端盖掉 */
+    else action = 'upd';
+    if(action === 'add') stat.add++;
+    else if(action === 'upd') stat.upd++;
+    else if(action === 'same') stat.same++;
+    else stat.conflict++;
+    if(action === 'add' || action === 'upd'){
+      applyInlineHtml(cn);
+      writes.push({ id:cid, data:{ nodeData: cn.nodeData }, action:action });
+    }
+    /* 云端的名字/文件夹优先：推送时本地是最新的，云端即最后一次推送的快照；
+       老数据没有这两个字段时回落到本机索引、再回落到根节点文字 */
+    var plain = String(plainTopic(croot.topic) || '').trim();
+    listEntries.push({
+      id: cid,
+      name: cn.name || (prev && prev.name) || plain || ('云端笔记 ' + (pi+1)),
+      folder: cn.folder || (prev && prev.folder) || '未分类',
+      created: (prev && prev.created) || nowMs,
+      updated: Math.max(locU, cloudU, action === 'same' ? 0 : nowMs)
+    });
+    handled[cid] = 1;
+  }
+
+  var total = writes.length || 1, wDone = 0;
+  for(var wi=0; wi<writes.length; wi++){
+    await new Promise(function(res){
+      noteStorePut(writes[wi].id, writes[wi].data, function(){ wDone++; syncProgressSet(wDone, total, '（载入 '+wDone+'/'+total+'）'); res(); });
+    });
+  }
+
+  /* 本地独有的笔记继续留在列表里（不再像全量覆盖那样把它们移出） */
+  var keepLocal = 0;
+  for(var li=0; li<oldList.length; li++){
+    if(!handled[oldList[li].id]){ listEntries.push(oldList[li]); keepLocal++; }
+  }
+
+  saveNotes(listEntries);
+  notes = listEntries;
+  renderList();
+  syncProgressHide();
+  var msg = '增量拉取完成：新增 '+stat.add+' 篇、更新 '+stat.upd+' 篇、'+stat.same+' 篇无变化';
+  if(keepLocal) msg += '；本地独有 '+keepLocal+' 篇保留';
+  if(stat.conflict) msg += '；'+stat.conflict+' 篇本机更新更晚，未覆盖（可推送上去）';
+  updateSyncStatus(stat.conflict ? 'info' : 'success', msg);
+  var keep = curNote ? listEntries.filter(function(x){ return x.id === curNote.id; })[0] : null;
+  loadNote(keep || listEntries[0]);
+  var nowIso = new Date().toISOString();
+  localStorage.setItem('mm_notes_last_sync', nowIso);
+  var lt = $('sync-last-time'); if(lt) lt.textContent = '上次同步: ' + new Date(nowIso).toLocaleString('zh-CN');
+  _syncRunning = false;
+}
+
+/* 全量覆盖：把本机清成云端的样子（老行为，谨慎使用） */
+async function syncPullFull(){
+  if(_syncRunning){ updateSyncStatus('error','正在同步中，请稍候'); return; }
+  updateSyncStatus('info','正在全量拉取（含所有图片，较慢）…');
   try{
     var response = await fetch(SYNC_URL,{
       method:'GET'
@@ -5803,19 +5956,19 @@ async function syncPushAll(silent, selective){
         noteStorePut(f, d, function(){ n++; nDone++; syncProgressSet(nDone, pullIds.length, '（载入 '+nDone+'/'+pullIds.length+'）'); res(); });
       });
     }));
-    /* 关键：云端只存笔记正文（payload 里没有名字与文件夹），
-       这里必须重建 localStorage 的笔记索引，否则数据进了 IndexedDB 但侧栏一篇都不显示 */
+    /* 必须重建 localStorage 的笔记索引，否则数据进了 IndexedDB 但侧栏一篇都不显示；
+       云端带 name/folder 时直接用云端（文件夹能跨设备还原），老数据回落到本机索引 */
     var oldList = loadNotes(), oldById = {};
     for(var oi=0; oi<oldList.length; oi++) oldById[oldList[oi].id] = oldList[oi];
     var nowMs = Date.now(), newList = [];
     for(var pi=0; pi<pullIds.length; pi++){
       var pid = pullIds[pi], prev = oldById[pid] || null, d2 = result.payload[pid] || {};
       var root = d2.nodeData || {};
-      var name = (prev && prev.name) || d2.name || String(plainTopic(root.topic) || '').trim() || ('云端笔记 ' + (pi+1));
+      var name = d2.name || (prev && prev.name) || String(plainTopic(root.topic) || '').trim() || ('云端笔记 ' + (pi+1));
       newList.push({
         id: pid,
         name: name,
-        folder: (prev && prev.folder) || d2.folder || '未分类',
+        folder: d2.folder || (prev && prev.folder) || '未分类',
         created: (prev && prev.created) || nowMs,
         updated: nowMs
       });
@@ -6123,6 +6276,8 @@ document.addEventListener('DOMContentLoaded', function(){
   });
   $('btnUp').onclick = syncPush;
   $('btnDown').onclick = syncPull;
+  var _bdf = $('btnDownFull');
+  if(_bdf) _bdf.onclick = syncPullFull;
 
   document.addEventListener('click', function(e){
     var el = e.target && e.target.closest ? e.target.closest('[data-note]') : null;
