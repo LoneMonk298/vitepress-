@@ -290,6 +290,18 @@ html.dark .md-tb tr:nth-child(even) td{background:#232331}
 }
 /* 全屏时右下角有「✕ 退出全屏」，把库的四个工具抬到它上面，别互相遮挡 */
 body.fs-on .mind-elixir-toolbar.rb{bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:120}
+/* 多选浮动条（底部居中，避开右下角库工具） */
+.msel-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:130;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;border:1px solid var(--bd);background:var(--card);box-shadow:0 10px 30px rgba(0,0,0,.28)}
+.msel-bar.hidden{display:none}
+.msel-bar .msel-n{font-size:13px;color:var(--text2);white-space:nowrap}
+.msel-bar .msel-n b{color:var(--pri);font-size:14px}
+.msel-bar button{border:1px solid var(--bd);background:transparent;color:var(--text);border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer}
+.msel-bar button:active{background:var(--bg)}
+.msel-bar #mselDone{border-color:var(--pri);color:var(--pri)}
+@media (pointer:coarse){
+  .msel-bar{padding:10px 12px;gap:10px}
+  .msel-bar button{padding:9px 14px;font-size:14px}
+}
 /* ===== 全屏：整页进全屏（含工具栏），板端靠右下角按钮退出；浏览器不支持就只铺满视口 ===== */
 body.fs-on{overflow:hidden}
 body.fs-on .app{position:fixed;inset:0;height:100vh;height:100dvh}
@@ -548,6 +560,14 @@ html.dark .s-badge.run{color:#fbbf24}
       </div>
     </div>
     <div id="map" tabindex="0"></div>
+    <!-- 多选浮动条：平板长按节点进入，PC 按住 Ctrl/Shift 点节点也行 -->
+    <div id="mselBar" class="msel-bar hidden">
+      <span class="msel-n">已选 <b id="mselCount">0</b> 个</span>
+      <button id="mselErr" title="给全部选中节点加/去「易错」">易错</button>
+      <button id="mselKey" title="给全部选中节点加/去「重点」">重点</button>
+      <button id="mselTag" title="打任意标签（同时应用到全部选中节点）">标签</button>
+      <button id="mselDone" title="退出多选">完成</button>
+    </div>
     <div id="outline" class="hidden"></div>
     <div class="present-prog hidden" id="presentProg"></div>
     <div class="present-bar hidden" id="presentBar">
@@ -769,7 +789,8 @@ html.dark .s-badge.run{color:#fbbf24}
         <tr><td>Ctrl+M / Ctrl+Shift+M</td><td>给选中节点打 / 取消「重点」「易错」标签</td></tr>
         <tr><td>Ctrl+Shift+V</td><td>把剪贴板里的链接挂成选中节点的子节点：B 站链接自动转成播放器节点（<code>[▶ 视频]</code>），点一下就在抽屉里播；第一次用会弹一次剪贴板授权</td></tr>
         <tr><td>平板 / 手机</td><td>单指按住画布拖动 = 平移（不会选中节点、也不会把节点拖走）；<b>双指捏合 = 缩放</b>（40%–200%，以两指中点为中心）；轻点节点才是选中，点链接才开抽屉。网页抽屉左边缘可直接拖宽，或点工具栏<b>「宽度」</b>在 50%/65%/80%/92% 间切。抽屉里 B 站视频画质低（第三方 cookie），点 <b>高清 ↗</b> 去 B 站原页，登录态下可手选 1080P</td></tr>
-        <tr><td>全屏</td><td>点画布右下角那个 ⛶ 图标进入：<b>整页</b>进全屏，顶栏和侧栏都还在；退出用右下角<b>「✕ 退出全屏」</b>或 Esc（平板没有 Esc 就点按钮）。浏览器不支持元素全屏（iPad Safari）时自动降级为铺满视口，工具栏与退出按钮照常可用</td></tr>
+        <tr><td>全屏</td><td>点画布右下角那个 ⛶ 图标进入：<b>整页</b>进全屏，顶栏和侧栏都还在；退出用右下角<b>「✕ 退出全屏」</b>或 Esc（平板没有 Esc 就点按钮），<b>再点一次那个 ⛶ 也能退出</b>。浏览器不支持元素全屏（iPad Safari）时自动降级为铺满视口，工具栏与退出按钮照常可用</td></tr>
+    <tr><td>多选</td><td>平板：<b>长按节点</b>进入多选，之后轻点节点就是加选/减选，点空白处或底部<b>「完成」</b>退出；浮动条上的<b>易错 / 重点 / 标签</b>会作用到全部选中节点（全部都有该标签时再点 = 全部取消）。PC：Ctrl / Shift / ⌘ + 点节点同样可加选，Esc 退出</td></tr>
         <tr><td>空格 / 1 / 2 / 3 / Esc</td><td>卡片抽屉内：空格翻面、1 忘了 2 模糊 3 记住、Esc 收起；拼写卡里回车提交答案（空提交 = 看答案）</td></tr>
       </table>
       <div class="help-note">按了没反应？通常是焦点不在画布：点一下节点或空白处即可（页面在画布内点击后会自动把焦点还给它，侧栏和弹窗里的点击不会抢焦点）。</div>
@@ -3893,11 +3914,60 @@ document.addEventListener('keydown', function(e){
 }, true);
 
 /* ===== 重点标记 ===== */
+function pickTargetNodes(){
+  if(!mind) return [];
+  var els = (mind.currentNodes && mind.currentNodes.length) ? mind.currentNodes
+          : (mind.currentNode ? [mind.currentNode] : []);
+  var out = [], seen = {};
+  for(var i=0;i<els.length;i++){
+    var o = els[i] && els[i].nodeObj;
+    if(o && !seen[o.id]){ seen[o.id] = 1; out.push(o); }
+  }
+  return out;
+}
+/* 多选后重绘会丢选中：按 id 重新选回来，多选就还原成多选 */
+function reselectByIds(ids){
+  if(!ids || !ids.length) return;
+  setTimeout(function(){
+    var els = [];
+    for(var i=0;i<ids.length;i++){
+      var el = document.querySelector('#map [data-nodeid="'+ids[i]+'"]');
+      if(el) els.push(el);
+    }
+    if(!els.length) return;
+    try{
+      if(els.length === 1 && mind.selectNode) mind.selectNode(els[0]);
+      else if(mind.selectNodes) mind.selectNodes(els);
+    }catch(e){}
+    mselRefresh();
+  }, 70);
+}
+/* 批量开关一个标签（重点/易错等）：全都有 → 全部取消；否则全部加上 */
+function batchToggleTag(objs, t){
+  if(filterActive()){ setStatus('过滤视图中不能改标签，点顶部「过滤」徽标取消后再操作', true); return; }
+  if(!objs || !objs.length){ setStatus('请先点选一个节点', true); return; }
+  var allOn = true;
+  for(var k=0;k<objs.length;k++){ if((objs[k].tags||[]).indexOf(t) < 0){ allOn = false; break; } }
+  var on = !allOn, c = TAG_COLORS[t], ids = [];
+  for(var j=0;j<objs.length;j++){
+    var o = objs[j], arr = (o.tags||[]).slice(), i = arr.indexOf(t);
+    if(on && i < 0) arr.push(t);
+    if(!on && i >= 0) arr.splice(i,1);
+    if(arr.length) o.tags = arr; else delete o.tags;
+    if(c){
+      if(on) o.style = { background:c[0], color:c[1], fontWeight:'600' };
+      else if(o.style && o.style.background === c[0]) delete o.style;
+    }
+    ids.push('me' + o.id);
+  }
+  queueSave();
+  refreshWithTags(null);
+  reselectByIds(ids);
+  setStatus((on ? '已标记「' : '已取消「') + t + '」 × ' + objs.length, false);
+}
 function pickTargetNode(){
-  if(!mind) return null;
-  var cn = mind.currentNodes, cur = mind.currentNode;
-  var target = (cn && cn.length) ? cn[0] : cur;
-  return (target && target.nodeObj) ? target.nodeObj : null;
+  var a = pickTargetNodes();
+  return a.length ? a[0] : null;
 }
 /* 固定标签分类（重点/易错一键标记，颜色区分；其他标签走面板） */
 var TAG_COLORS = { '重点':['#fef3c7','#92400e'], '易错':['#dbeafe','#1e3a8a'] };
@@ -3935,31 +4005,30 @@ function toggleTagQuick(nodeObj, t){
   setStatus(has ? '已标记「'+t+'」' : '已取消「'+t+'」', true);
 }
 function toggleMark(){
-  if(filterActive()){ setStatus('过滤视图中不能改标签，点顶部「过滤」徽标取消后再操作', true); return; }
-  var nodeObj = pickTargetNode();
-  if(!nodeObj){ setStatus('请先点选一个节点', true); return; }
+  var objs = pickTargetNodes();
+  if(!objs.length){ setStatus('请先点选一个节点', true); return; }
   /* 兼容旧数据：老的重点标记是 style.background=#fef3c7（无 tags） */
-  var legacy = nodeObj.style && nodeObj.style.background === '#fef3c7' && ((nodeObj.tags||[]).indexOf('重点') < 0);
-  if(legacy){
-    delete nodeObj.style;
+  var legacy = objs[0].style && objs[0].style.background === '#fef3c7' && ((objs[0].tags||[]).indexOf('重点') < 0);
+  if(legacy && objs.length === 1){
+    delete objs[0].style;
     queueSave();
     if(mind && mind.refresh) mind.refresh();
     setStatus('已取消重点', true);
     return;
   }
-  toggleTagQuick(nodeObj, '重点');
+  batchToggleTag(objs, '重点');
 }
 function toggleMarkErr(){
-  if(filterActive()){ setStatus('过滤视图中不能改标签，点顶部「过滤」徽标取消后再操作', true); return; }
-  var nodeObj = pickTargetNode();
-  if(!nodeObj){ setStatus('请先点选一个节点', true); return; }
-  toggleTagQuick(nodeObj, '易错');
+  var objs = pickTargetNodes();
+  if(!objs.length){ setStatus('请先点选一个节点', true); return; }
+  batchToggleTag(objs, '易错');
 }
 
 /* ===== 节点自定义标签 ===== */
 var PRESET_TAGS = ['定义','不熟','重点','易错','公式','结论','真题','背诵','扩展'];
 var CUSTOM_TAGS_KEY = 'mm_tags_custom';
 var tagTargetNode = null;
+var tagTargetNodes = null;   /* 多选时同时作用于多个节点 */
 function getCustomTags(){
   try{ var a = JSON.parse(localStorage.getItem(CUSTOM_TAGS_KEY)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; }
 }
@@ -4022,26 +4091,39 @@ function allTagOptions(){
 }
 function openTagModal(){
   if(!mind) return;
-  var cn = mind.currentNodes, cur = mind.currentNode;
-  var target = (cn && cn.length) ? cn[0] : cur;
+  var arr = pickTargetNodes();
   /* 不强制先选节点：没选中时也能打开面板，直接用下半部分的「按标签过滤」 */
-  tagTargetNode = (target && target.nodeObj) ? target.nodeObj : null;
-  document.getElementById('tag-node-topic').textContent = tagTargetNode
-    ? String(tagTargetNode.topic||'').slice(0,60)
-    : '（未选中节点：可直接用下方「按标签过滤」；想打标签请先在导图上点一个节点）';
+  tagTargetNodes = arr;
+  tagTargetNode = arr.length ? arr[0] : null;
+  document.getElementById('tag-node-topic').textContent = !arr.length
+    ? '（未选中节点：可直接用下方「按标签过滤」；想打标签请先在导图上点一个节点）'
+    : (arr.length > 1 ? '已选 '+arr.length+' 个节点：点标签会同时应用到全部'
+                      : String(arr[0].topic||'').slice(0,60));
   document.getElementById('tag-msg').textContent = '';
   renderTagChips();
   renderTagFilter();
   document.getElementById('modalTag').classList.add('show');
   setTimeout(function(){ var inp = document.getElementById('tag-new'); if(inp) inp.focus(); }, 50);
 }
+/* 多选时：只有全部选中节点都有的标签才算「已选」 */
+function tagChipOn(t){
+  var arr = tagTargetNodes || (tagTargetNode ? [tagTargetNode] : []);
+  if(!arr.length) return false;
+  for(var i=0;i<arr.length;i++){ if((arr[i].tags||[]).indexOf(t) < 0) return false; }
+  return true;
+}
+function applyTagToTargets(t){
+  var arr = tagTargetNodes || (tagTargetNode ? [tagTargetNode] : []);
+  if(!arr.length){ $('tag-msg').textContent = '请先选择节点'; return; }
+  if(arr.length === 1){ toggleNodeTag(arr[0], t); return; }
+  batchToggleTag(arr, t);
+}
 function renderTagChips(){
-  var nodeTags = (tagTargetNode && tagTargetNode.tags) || [];
   var opts = allTagOptions();
   var h = '';
   for(var i=0;i<opts.length;i++){
     var t = opts[i];
-    h += '<span class="tag-chip'+(nodeTags.indexOf(t)>=0?' on':'')+'" data-tag="'+escapeHtml(t)+'">'+escapeHtml(t)+'<i class="tag-x" data-del="'+escapeHtml(t)+'" title="删除这个标签">✕</i></span>';
+    h += '<span class="tag-chip'+(tagChipOn(t)?' on':'')+'" data-tag="'+escapeHtml(t)+'">'+escapeHtml(t)+'<i class="tag-x" data-del="'+escapeHtml(t)+'" title="删除这个标签">✕</i></span>';
   }
   document.getElementById('tag-chips').innerHTML = h;
   var chips = document.getElementById('tag-chips').querySelectorAll('.tag-chip');
@@ -4061,7 +4143,7 @@ function renderTagChips(){
           setStatus('已删除标签「'+t2+'」', true);
           return;
         }
-        toggleNodeTag(tagTargetNode, el.getAttribute('data-tag'));
+        applyTagToTargets(el.getAttribute('data-tag'));
         renderTagChips();
       };
     })(chips[k]);
@@ -4691,11 +4773,91 @@ function bindFs(){
   }
 }
 
+/* ===== 多选 =====
+   平板没有 Ctrl 键、也没有框选（拖动已被挪去平移画布），所以用「长按节点」进入多选，
+   之后点节点就是加选/减选，点空白处或「完成」退出。PC 也能 Ctrl/Shift/⌘ + 点。 */
+var msel = { on:false };
+var touchEatUntil = 0;   /* 触摸处理完手势后，吃掉紧跟的那次合成 click */
+function mselEls(){
+  try{
+    if(mind && mind.currentNodes && mind.currentNodes.length) return mind.currentNodes.slice();
+    if(mind && mind.currentNode) return [mind.currentNode];
+  }catch(e){}
+  return [];
+}
+function mselRefresh(){
+  var n = mselEls().length;
+  var c = $('mselCount');
+  if(c) c.textContent = n;
+  if(!msel.on) return;
+  if(!n){ exitMsel(); return; }
+  $('mselBar').classList.remove('hidden');
+}
+function enterMsel(el){
+  msel.on = true;
+  document.body.classList.add('msel-on');
+  try{ if(el && mind.selectNodes) mind.selectNodes([el]); }catch(e){}
+  $('mselBar').classList.remove('hidden');
+  mselRefresh();
+  setStatus('多选：点节点加/减，点空白处或「完成」退出', false);
+}
+function toggleMselNode(el){
+  var cur = mselEls(), hit = -1;
+  for(var i=0;i<cur.length;i++){
+    if(cur[i] === el || (cur[i] && cur[i].nodeObj && el && el.nodeObj && cur[i].nodeObj.id === el.nodeObj.id)){ hit = i; break; }
+  }
+  if(hit >= 0) cur.splice(hit,1); else cur.push(el);
+  if(!cur.length){ exitMsel(); return; }
+  try{ if(mind.selectNodes) mind.selectNodes(cur); }catch(e){}
+  mselRefresh();
+}
+function exitMsel(){
+  msel.on = false;
+  document.body.classList.remove('msel-on');
+  var b = $('mselBar'); if(b) b.classList.add('hidden');
+  try{ if(mind && mind.clearSelection) mind.clearSelection(); }catch(e){}
+}
+function bindMsel(){
+  var bar = $('mselBar');
+  if(!bar || bar._mselBound) return;
+  bar._mselBound = true;
+  $('mselErr').onclick = function(){ batchToggleTag(pickTargetNodes(), '易错'); };
+  $('mselKey').onclick = function(){ batchToggleTag(pickTargetNodes(), '重点'); };
+  $('mselTag').onclick = function(){ openTagModal(); };
+  $('mselDone').onclick = function(){ exitMsel(); };
+  /* 画布上的 click 总入口（在 initTouchPan 之前绑好，先于库的单击处理）：
+     1) 手势刚结束时的那一次合成 click 直接吃掉，避免顺手选中节点；
+     2) Ctrl/Shift/⌘ + 点 = 多选加/减；
+     3) 多选模式下的普通点击 = 加/减，点空白退出——这样库的单击不会把多选冲掉。 */
+  var map = $('map');
+  if(map) map.addEventListener('click', function(e){
+    if(Date.now() < touchEatUntil){ touchEatUntil = 0; e.stopPropagation(); e.preventDefault(); return; }
+    var t = e.target, nd = (t && t.closest) ? t.closest('me-tpc') : null;
+    if(e.ctrlKey || e.metaKey || e.shiftKey){
+      if(!nd) return;
+      e.preventDefault(); e.stopPropagation();
+      if(!msel.on) enterMsel(nd); else toggleMselNode(nd);
+      return;
+    }
+    if(msel.on){
+      e.preventDefault(); e.stopPropagation();
+      if(nd) toggleMselNode(nd); else exitMsel();
+    }
+  }, true);
+  /* 多选时别让双击进编辑态（会把选中全部清掉） */
+  if(map) map.addEventListener('dblclick', function(e){
+    if(msel.on){ e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  document.addEventListener('keydown', function(e){
+    if((e.key === 'Escape' || e.key === 'Esc') && msel.on){ exitMsel(); }
+  });
+}
+
 function initTouchPan(){
   var map = $('map');
   if(!map || map._touchPanBound) return;
   map._touchPanBound = true;
-  var st = null, pinch = null, eatClickUntil = 0;
+  var st = null, pinch = null, lp = null;
   function box(){ return map.querySelector('.map-container') || map; }
   function twoDist(a, b){
     var dx = a.clientX - b.clientX, dy = a.clientY - b.clientY;
@@ -4737,7 +4899,21 @@ function initTouchPan(){
     var t = e.touches[0], tg = e.target;
     if(tg && tg.closest && tg.closest('a[href],button,input,textarea,select,iframe,[contenteditable],[contenteditable="true"],#input-box,.me-menu,.mind-elixir-toolbar')) return;
     var c2 = box();
-    st = { x:t.clientX, y:t.clientY, l:c2.scrollLeft, tp:c2.scrollTop, moved:false, c:c2 };
+    var nd = (tg && tg.closest) ? tg.closest('me-tpc') : null;
+    st = { x:t.clientX, y:t.clientY, l:c2.scrollLeft, tp:c2.scrollTop, moved:false, c:c2, nd:nd, lpFired:false };
+    if(nd){
+      /* 长按 450ms → 进入多选（平板唯一的多选入口） */
+      lp = { el:nd, x:t.clientX, y:t.clientY };
+      lp.timer = setTimeout(function(){
+        var el = lp && lp.el;
+        lp = null;
+        if(!el) return;
+        touchEatUntil = Date.now() + 700;
+        if(st) st.lpFired = true;
+        if(msel.on) toggleMselNode(el); else enterMsel(el);
+        try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e2){}
+      }, 450);
+    }
   }, {capture:true, passive:false});
   map.addEventListener('touchmove', function(e){
     if(pinch){
@@ -4775,6 +4951,10 @@ function initTouchPan(){
       }
       return;
     }
+    if(lp && e.touches.length === 1){
+      var t1 = e.touches[0];
+      if(Math.abs(t1.clientX - lp.x) + Math.abs(t1.clientY - lp.y) > 10){ clearTimeout(lp.timer); lp = null; }
+    }
     if(!st || e.touches.length !== 1) return;
     var t = e.touches[0];
     var dx = t.clientX - st.x, dy = t.clientY - st.y;
@@ -4789,22 +4969,34 @@ function initTouchPan(){
   map.addEventListener('gesturestart', function(e){ if(e.cancelable) e.preventDefault(); }, { passive:false });
   map.addEventListener('gesturechange', function(e){ if(e.cancelable) e.preventDefault(); }, { passive:false });
   function endTouch(e){
+    if(lp){ clearTimeout(lp.timer); lp = null; }
     if(pinch && (!e.touches || e.touches.length < 2)){
       /* 捏合结束：把库的过渡动画还回去（单指/滚轮缩放时还想保留那点顺滑） */
       if(pinch.o && pinch.o.el) pinch.o.el.style.transition = '';
       pinch = null;
-      eatClickUntil = Date.now() + 400;   /* 捏合结束后别让合成的 click 选中节点 */
+      touchEatUntil = Date.now() + 400;   /* 捏合结束后别让合成的 click 选中节点 */
     }
     if(!st) return;
-    if(st.moved) eatClickUntil = Date.now() + 400;
+    /* 多选模式下：轻点节点 = 加/减选，轻点空白 = 退出（都不交给库的单击选中） */
+    if(!st.moved && !st.lpFired && msel.on){
+      if(st.nd){ toggleMselNode(st.nd); touchEatUntil = Date.now() + 400; }
+      else { exitMsel(); touchEatUntil = Date.now() + 400; }
+      st = null;
+      return;
+    }
+    if(st.moved) touchEatUntil = Date.now() + 400;
     st = null;
   }
   map.addEventListener('touchend', endTouch, {capture:true, passive:true});
   map.addEventListener('touchcancel', endTouch, {capture:true, passive:true});
+  /* 长按选节点时别弹系统的右键菜单（挡住手指） */
+  map.addEventListener('contextmenu', function(e){
+    if(isTouchUI()){ e.preventDefault(); e.stopPropagation(); }
+  }, true);
   map.addEventListener('click', function(e){
     /* 只吃掉滑动后紧跟的那一次 click；吃完立刻失效，避免 0.3s 内的正常轻点被连坐 */
-    if(Date.now() < eatClickUntil){
-      eatClickUntil = 0;
+    if(Date.now() < touchEatUntil){
+      touchEatUntil = 0;
       e.stopPropagation(); e.preventDefault();
     }
   }, true);
@@ -6423,6 +6615,7 @@ document.addEventListener('DOMContentLoaded', function(){
   };
   $('btnSync').onclick = openSyncModal;
   bindFs();                    /* 全屏按钮 / 退出按钮：进页面就绑好，库的工具栏一出就能用 */
+  bindMsel();                  /* 多选浮动条 / Ctrl+点加选：纯 DOM 绑定，不用等笔记加载 */
   $('btnCloseSync').onclick = function(){
     var st = $('sync-silent-toggle'), ss = $('sync-selective-toggle');
     if(st) localStorage.setItem('mm_silent_sync', st.checked ? '1' : '0');
@@ -6453,7 +6646,7 @@ document.addEventListener('DOMContentLoaded', function(){
     if(!tagTargetNode){ $('tag-msg').textContent = '请先选择节点'; return; }
     addCustomTag(t);
     inp.value = '';
-    toggleNodeTag(tagTargetNode, t);
+    applyTagToTargets(t);
     renderTagChips();
   };
   $('tag-new').addEventListener('keydown', function(e){
