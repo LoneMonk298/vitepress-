@@ -303,6 +303,11 @@ body.fs-on .mind-elixir-toolbar.rb{bottom:calc(74px + env(safe-area-inset-bottom
   .msel-bar{padding:10px 12px;gap:10px}
   .msel-bar button{padding:9px 14px;font-size:14px}
 }
+/* 平板长按节点要用来进多选：关掉系统的"拷贝/查询"长按菜单和文字选中，否则长按会被系统吃掉 */
+@media (pointer:coarse){
+  me-tpc, me-tpc *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  me-tpc input, me-tpc textarea, me-tpc [contenteditable="true"]{-webkit-user-select:text;user-select:text}
+}
 /* ===== 全屏：整页进全屏（含工具栏），板端靠右下角按钮退出；浏览器不支持就只铺满视口 ===== */
 body.fs-on{overflow:hidden}
 body.fs-on .app{position:fixed;inset:0;height:100vh;height:100dvh}
