@@ -198,7 +198,8 @@ html.dark #map me-tpc .tags span.nt-err{background:rgba(15,23,42,.6);color:#93c5
      显式恢复图片可点击，否则图片单击放大（pointerdown 拦截）永远不生效 */
   #map img{pointer-events:auto}
   .mind-elixir .katex-display{margin:0}
-.status{position:absolute;left:14px;bottom:12px;font-size:12px;color:var(--text2);background:var(--card);padding:6px 12px;border-radius:20px;box-shadow:0 2px 8px #0001;max-width:70%}
+.status{position:absolute;left:14px;bottom:12px;font-size:12px;color:var(--text2);background:var(--card);padding:6px 12px;border-radius:20px;box-shadow:0 2px 8px #0001;max-width:70%;cursor:pointer}
+.status:empty{display:none}   /* 清空后不留一个空壳药丸 */
 .modal{position:fixed;inset:0;background:#0007;display:none;align-items:center;justify-content:center;z-index:99;padding:16px;overflow:auto}
 .modal.show{display:flex}
 .mbox{background:var(--card);border-radius:12px;padding:22px;width:100%;max-width:520px;max-height:90vh;display:flex;flex-direction:column;overflow:auto}
@@ -996,10 +997,23 @@ function $(id){ return document.getElementById(id); }
 function isDark(){ return document.documentElement.classList.contains('dark')||window.matchMedia('(prefers-color-scheme:dark)').matches; }
 if(isDark()) document.documentElement.classList.add('dark');
 
+/* 提示条：所有提示都自动消失，不再有"永远挂在那儿"的句子。
+   普通提示 4 秒，标了 keep 的（较长/较重要）6 秒；点一下也能立刻关掉。 */
+var statusTimer = 0;
 function setStatus(t,keep){
-  $('status').textContent=t;
-  if(keep) return;
-  clearTimeout(timer); timer=setTimeout(function(){ $('status').textContent=''; },4000);
+  var el = $('status');
+  if(!el) return;
+  el.textContent = (t == null ? '' : String(t));
+  clearTimeout(statusTimer);
+  if(!el.textContent) return;
+  statusTimer = setTimeout(function(){ el.textContent = ''; }, keep ? 6000 : 4000);
+}
+function initStatusDismiss(){
+  var el = $('status');
+  if(!el || el._dismissBound) return;
+  el._dismissBound = true;
+  el.title = '点击关闭提示';
+  el.addEventListener('click', function(){ clearTimeout(statusTimer); el.textContent = ''; });
 }
 
 function loadScript(src){
@@ -5309,7 +5323,8 @@ function queueSave(){
       saveNotes(arr);
       /* 只在 HTML 真的变化时重建 DOM，避免 undo/redo 后库已 refresh 过我们又重复刷新导致视图乱跑 */
       if(htmlChanged){ try{ mind.refresh(); }catch(e){} hydrateImages(); }
-      setStatus('已自动保存', true);
+      /* 自动保存很频繁，别去抢别的提示：只有当前没有任何提示时才闪一下 */
+      if(!$('status').textContent) setStatus('已自动保存');
     }catch(e){ setStatus('保存失败：'+e.message); }
   }, 800);
 }
@@ -6616,6 +6631,9 @@ document.addEventListener('DOMContentLoaded', function(){
   $('btnSync').onclick = openSyncModal;
   bindFs();                    /* 全屏按钮 / 退出按钮：进页面就绑好，库的工具栏一出就能用 */
   bindMsel();                  /* 多选浮动条 / Ctrl+点加选：纯 DOM 绑定，不用等笔记加载 */
+  initStatusDismiss();         /* 提示条：点一下关掉 + 自动消失 */
+  /* 首屏那句「新建笔记开始」也挂上自动消失，不再一直停在左下角 */
+  if($('status') && $('status').textContent) setStatus($('status').textContent, true);
   $('btnCloseSync').onclick = function(){
     var st = $('sync-silent-toggle'), ss = $('sync-selective-toggle');
     if(st) localStorage.setItem('mm_silent_sync', st.checked ? '1' : '0');
