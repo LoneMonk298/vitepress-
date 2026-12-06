@@ -299,11 +299,13 @@ body.fs-on .mind-elixir-toolbar.rb{bottom:calc(74px + env(safe-area-inset-bottom
 .msel-bar button{border:1px solid var(--bd);background:transparent;color:var(--text);border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer}
 .msel-bar button:active{background:var(--bg)}
 .msel-bar #mselDone{border-color:var(--pri);color:var(--pri)}
+/* 空白处长按后的框选矩形（fixed，直接跟手指的屏幕坐标） */
+.box-sel{position:fixed;display:none;pointer-events:none;border:1.5px dashed var(--pri);background:rgba(91,99,211,.12);border-radius:4px;z-index:145}
 @media (pointer:coarse){
   .msel-bar{padding:10px 12px;gap:10px}
   .msel-bar button{padding:9px 14px;font-size:14px}
 }
-/* 平板长按节点要用来进多选：关掉系统的"拷贝/查询"长按菜单和文字选中，否则长按会被系统吃掉 */
+/* 触屏上长按节点 = 拖/编辑，别让系统弹"拷贝/查询"菜单插一脚 */
 @media (pointer:coarse){
   me-tpc, me-tpc *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
   me-tpc input, me-tpc textarea, me-tpc [contenteditable="true"]{-webkit-user-select:text;user-select:text}
@@ -454,9 +456,9 @@ html.dark .s-badge.run{color:#fbbf24}
 .fold-bar{display:flex;gap:6px;padding:6px 10px;border-bottom:1px solid var(--bd)}
 .fold-bar button{flex:1;font-size:11.5px;padding:3px 4px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--text);cursor:pointer}
 .fold-bar button:hover{background:var(--bd)}
-/* 平板/触摸：画布自己接管手势，不让浏览器把它当页面滚动/缩放抢走 */
+/* 画布自己接管手势，不让浏览器把它当页面滚动/缩放抢走（触屏才生效的 touch-action，桌面鼠标无影响） */
+#map{touch-action:none}
 @media (pointer:coarse){
-  #map{touch-action:none}
   #map .map-container{-webkit-overflow-scrolling:touch}
   .topbar{height:56px}
   .topbar button,.topbar .ico{min-height:38px}
@@ -566,7 +568,7 @@ html.dark .s-badge.run{color:#fbbf24}
       </div>
     </div>
     <div id="map" tabindex="0"></div>
-    <!-- 多选浮动条：平板长按节点进入，PC 按住 Ctrl/Shift 点节点也行 -->
+    <!-- 多选浮动条：平板空白处长按框选进入，PC 按住 Ctrl/Shift 点节点也行 -->
     <div id="mselBar" class="msel-bar hidden">
       <span class="msel-n">已选 <b id="mselCount">0</b> 个</span>
       <button id="mselErr" title="给全部选中节点加/去「易错」">易错</button>
@@ -795,8 +797,8 @@ html.dark .s-badge.run{color:#fbbf24}
         <tr><td>Ctrl+M / Ctrl+Shift+M</td><td>给选中节点打 / 取消「重点」「易错」标签</td></tr>
         <tr><td>Ctrl+Shift+V</td><td>把剪贴板里的链接挂成选中节点的子节点：B 站链接自动转成播放器节点（<code>[▶ 视频]</code>），点一下就在抽屉里播；第一次用会弹一次剪贴板授权</td></tr>
         <tr><td>平板 / 手机</td><td>单指按住画布拖动 = 平移（不会选中节点、也不会把节点拖走）；<b>双指捏合 = 缩放</b>（40%–200%，以两指中点为中心）；轻点节点才是选中，点链接才开抽屉。网页抽屉左边缘可直接拖宽，或点工具栏<b>「宽度」</b>在 50%/65%/80%/92% 间切。抽屉里 B 站视频画质低（第三方 cookie），点 <b>高清 ↗</b> 去 B 站原页，登录态下可手选 1080P</td></tr>
-        <tr><td>全屏</td><td>点画布右下角那个 ⛶ 图标进入：<b>整页</b>进全屏，顶栏和侧栏都还在；退出用右下角<b>「✕ 退出全屏」</b>或 Esc（平板没有 Esc 就点按钮），<b>再点一次那个 ⛶ 也能退出</b>。浏览器不支持元素全屏（iPad Safari）时自动降级为铺满视口，工具栏与退出按钮照常可用</td></tr>
-    <tr><td>多选</td><td>平板：<b>长按节点</b>进入多选，之后轻点节点就是加选/减选，点空白处或底部<b>「完成」</b>退出；浮动条上的<b>易错 / 重点 / 标签</b>会作用到全部选中节点（全部都有该标签时再点 = 全部取消）。PC：Ctrl / Shift / ⌘ + 点节点同样可加选，Esc 退出</td></tr>
+        <tr><td>全屏</td><td>点画布右下角那个 ⛶ 图标进入：<b>整页</b>进全屏，顶栏和侧栏都还在；退出只有一条路——右下角<b>「✕ 退出全屏」</b>（电脑上也可以按 Esc）。浏览器不支持元素全屏（iPad Safari）时自动降级为铺满视口，工具栏与退出按钮照常可用</td></tr>
+    <tr><td>多选</td><td>平板：在<b>空白处按住约半秒</b>，震动一下后拖动手指框选，松手即选中框内节点，之后轻点节点可加选/减选，点空白处或底部<b>「完成」</b>退出；浮动条上的<b>易错 / 重点 / 标签</b>会作用到全部选中节点（全部都有该标签时再点 = 全部取消）。PC：Ctrl / Shift / ⌘ + 点节点同样可加选，Esc 退出</td></tr>
         <tr><td>空格 / 1 / 2 / 3 / Esc</td><td>卡片抽屉内：空格翻面、1 忘了 2 模糊 3 记住、Esc 收起；拼写卡里回车提交答案（空提交 = 看答案）</td></tr>
       </table>
       <div class="help-note">按了没反应？通常是焦点不在画布：点一下节点或空白处即可（页面在画布内点击后会自动把焦点还给它，侧栏和弹窗里的点击不会抢焦点）。</div>
@@ -4749,7 +4751,7 @@ function enterFs(){
           : el.msRequestFullscreen ? el.msRequestFullscreen() : null;
     if(p && p.then) p.catch(function(){ /* 不支持就停在伪全屏 */ });
   }catch(e){}
-  setStatus('已进入全屏：再点一次全屏图标 / 右下角按钮 / Esc 退出');
+  setStatus('已进入全屏：点右下角「✕ 退出全屏」或按 Esc 退出');
 }
 function exitFs(){
   fsApplyUi(false);
@@ -4772,12 +4774,14 @@ function bindFs(){
   var map = $('map');
   if(map && !map._fsBound){
     map._fsBound = true;
-    /* 库的 #fullscreen 在 #map 里，捕获阶段抢过来，别让它把工具栏关在外面 */
+    /* 库的 #fullscreen 在 #map 里，捕获阶段抢过来，别让它把工具栏关在外面。
+       退出只留一条路：右下角「✕ 退出全屏」（或系统 Esc），这里再点 ⛶ 只负责进 */
     map.addEventListener('click', function(e){
       var t = e.target;
       if(t && t.closest && t.closest('#fullscreen')){
         e.preventDefault(); e.stopPropagation();
-        toggleFs();
+        if(fsIsOn()){ setStatus('已全屏：点右下角「✕ 退出全屏」或按 Esc 退出', false); return; }
+        enterFs();
       }
     }, true);
   }
@@ -4793,8 +4797,8 @@ function bindFs(){
 }
 
 /* ===== 多选 =====
-   平板没有 Ctrl 键、也没有框选（拖动已被挪去平移画布），所以用「长按节点」进入多选，
-   之后点节点就是加选/减选，点空白处或「完成」退出。PC 也能 Ctrl/Shift/⌘ + 点。 */
+   平板：空白处长按 550ms → 拖出矩形框选（initTouchPan 里的 boxStart），之后轻点节点加/减选；
+   点空白处或「完成」退出。PC：Ctrl/Shift/⌘ + 点节点。节点上的长按不再被拦截，留给库。 */
 var msel = { on:false };
 var touchEatUntil = 0;   /* 触摸处理完手势后，吃掉紧跟的那次合成 click */
 function mselEls(){
@@ -4876,7 +4880,47 @@ function initTouchPan(){
   var map = $('map');
   if(!map || map._touchPanBound) return;
   map._touchPanBound = true;
-  var st = null, pinch = null, lp = null;
+  var st = null, pinch = null, lp = null, boxStart = null;
+  /* 框选的矩形层：只建一次，用 fixed + 屏幕坐标，滚动/缩放都不用换算 */
+  function boxEl(){
+    var d = document.getElementById('boxSel');
+    if(!d){ d = document.createElement('div'); d.id = 'boxSel'; d.className = 'box-sel'; document.body.appendChild(d); }
+    return d;
+  }
+  function drawBox(){
+    if(!boxStart) return;
+    var d = boxEl(), b = boxStart;
+    d.style.display = 'block';
+    d.style.left = Math.min(b.x0, b.x1) + 'px';
+    d.style.top = Math.min(b.y0, b.y1) + 'px';
+    d.style.width = Math.abs(b.x1 - b.x0) + 'px';
+    d.style.height = Math.abs(b.y1 - b.y0) + 'px';
+  }
+  /* 中心点落在框内即算选中（比"相交"更符合手指画框的直觉） */
+  function elsInRect(r){
+    var out = [], els = map.querySelectorAll('me-tpc');
+    for(var i=0;i<els.length;i++){
+      var b = els[i].getBoundingClientRect();
+      var cx = (b.left + b.right) / 2, cy = (b.top + b.bottom) / 2;
+      if(cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom) out.push(els[i]);
+    }
+    return out;
+  }
+  function finishBox(){
+    var b = boxStart; boxStart = null;
+    var d = document.getElementById('boxSel'); if(d) d.style.display = 'none';
+    touchEatUntil = Date.now() + 500;   /* 松手后那一次合成 click 别把刚框好的选择冲掉 */
+    if(!b) return;
+    if(!b.moved){ setStatus('已取消框选', false); return; }
+    var r = { left:Math.min(b.x0,b.x1), top:Math.min(b.y0,b.y1), right:Math.max(b.x0,b.x1), bottom:Math.max(b.y0,b.y1) };
+    var hit = elsInRect(r);
+    if(!hit.length){ setStatus('框选没框到节点', false); return; }
+    msel.on = true;
+    document.body.classList.add('msel-on');
+    try{ if(mind && mind.selectNodes) mind.selectNodes(hit); }catch(e){}
+    mselRefresh();
+    setStatus('已选 ' + hit.length + ' 个：可批量易错 / 重点 / 标签', false);
+  }
   function box(){ return map.querySelector('.map-container') || map; }
   function twoDist(a, b){
     var dx = a.clientX - b.clientX, dy = a.clientY - b.clientY;
@@ -4919,20 +4963,25 @@ function initTouchPan(){
     if(tg && tg.closest && tg.closest('a[href],button,input,textarea,select,iframe,[contenteditable],[contenteditable="true"],#input-box,.me-menu,.mind-elixir-toolbar')) return;
     var c2 = box();
     var nd = (tg && tg.closest) ? tg.closest('me-tpc') : null;
-    st = { x:t.clientX, y:t.clientY, l:c2.scrollLeft, tp:c2.scrollTop, moved:false, c:c2, nd:nd, lpFired:false };
     if(nd){
-      /* 长按 450ms → 进入多选（平板唯一的多选入口） */
-      lp = { el:nd, x:t.clientX, y:t.clientY };
-      lp.timer = setTimeout(function(){
-        var el = lp && lp.el;
-        lp = null;
-        if(!el) return;
-        touchEatUntil = Date.now() + 700;
-        if(st) st.lpFired = true;
-        if(msel.on) toggleMselNode(el); else enterMsel(el);
-        try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e2){}
-      }, 450);
+      /* 手指落在节点上：不接管，交给库自己的拖动/长按（移动节点、编辑）。
+         以前这里会转成平移，导致"从节点上按下就拖不动节点"，只在节点内保留原生行为 */
+      st = null;
+      return;
     }
+    st = { x:t.clientX, y:t.clientY, l:c2.scrollLeft, tp:c2.scrollTop, moved:false, c:c2, nd:null, lpFired:false };
+    /* 空白处按住 550ms → 进入框选：之后手指拖出矩形，松手按框内节点选中。
+       （平板没有 Ctrl 键，拖动已被平移占用，只能靠"长按空白"把两种手势切开） */
+    lp = { x:t.clientX, y:t.clientY };
+    lp.timer = setTimeout(function(){
+      lp = null;
+      if(!st || st.moved) return;
+      st.lpFired = true;
+      boxStart = { x0:st.x, y0:st.y, x1:st.x, y1:st.y, moved:false };
+      drawBox();   /* 立刻亮出一个点，告诉用户"已经進框选了" */
+      try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e2){}
+      setStatus('框选：拖动手指框住节点，松手完成', false);
+    }, 550);
   }, {capture:true, passive:false});
   map.addEventListener('touchmove', function(e){
     if(pinch){
@@ -4970,6 +5019,17 @@ function initTouchPan(){
       }
       return;
     }
+    if(boxStart){
+      /* 框选中：手指只管画矩形，不平移 */
+      e.stopPropagation();
+      if(e.cancelable) e.preventDefault();
+      if(e.touches.length !== 1) return;
+      var tb = e.touches[0];
+      boxStart.x1 = tb.clientX; boxStart.y1 = tb.clientY;
+      if(!boxStart.moved && (Math.abs(boxStart.x1 - boxStart.x0) + Math.abs(boxStart.y1 - boxStart.y0)) > 4) boxStart.moved = true;
+      drawBox();
+      return;
+    }
     if(lp && e.touches.length === 1){
       var t1 = e.touches[0];
       if(Math.abs(t1.clientX - lp.x) + Math.abs(t1.clientY - lp.y) > 10){ clearTimeout(lp.timer); lp = null; }
@@ -4995,6 +5055,7 @@ function initTouchPan(){
       pinch = null;
       touchEatUntil = Date.now() + 400;   /* 捏合结束后别让合成的 click 选中节点 */
     }
+    if(boxStart){ finishBox(); st = null; return; }
     if(!st) return;
     /* 多选模式下：轻点节点 = 加/减选，轻点空白 = 退出（都不交给库的单击选中） */
     if(!st.moved && !st.lpFired && msel.on){
@@ -5062,7 +5123,7 @@ function initMind(data){
   if(mind){ try{ mind.destroy(); }catch(e){} }
   applyInlineHtml(data);
   mind = new MindElixir({
-    el:'#map', direction:MindElixir.RIGHT, draggable:!isTouchUI(), editable:true,
+    el:'#map', direction:MindElixir.RIGHT, draggable:true, editable:true,
     contextMenu:true, toolBar:true, keypress:true, overflowHidden:false, allowUndo:true,
     theme: isDark()? MindElixir.DARK_THEME : MindElixir.THEME
   });
