@@ -310,6 +310,19 @@ body.fs-on .mind-elixir-toolbar.rb{bottom:calc(74px + env(safe-area-inset-bottom
 .msel-bar button{border:1px solid var(--bd);background:transparent;color:var(--text);border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer}
 .msel-bar button:active{background:var(--bg)}
 .msel-bar #mselDone{border-color:var(--pri);color:var(--pri)}
+/* 单选节点时的「节点操作条」：平板长按被原生拖放占着，加子节点/编辑都从这里走。
+   和多选条同一个位置，两者互斥（多选时收起来） */
+.node-ops{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:132;display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:12px;border:1px solid var(--bd);background:var(--card);box-shadow:0 10px 30px rgba(0,0,0,.24);max-width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center}
+.node-ops.hidden{display:none}
+.node-ops button{border:1px solid var(--bd);background:transparent;color:var(--text);border-radius:8px;padding:6px 11px;font-size:13px;cursor:pointer;white-space:nowrap}
+.node-ops button:active{background:var(--bg)}
+.node-ops button.pri{border-color:var(--pri);color:var(--pri);font-weight:600}
+.node-ops button.danger{color:var(--err)}
+.node-ops button:disabled{opacity:.35}
+/* 常驻「＋」：给当前选中节点加子节点，右下角库工具上方 */
+.fab-add{position:fixed;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:121;width:50px;height:50px;border-radius:50%;border:0;padding:0;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;font-size:26px;line-height:46px;text-align:center;box-shadow:0 6px 18px rgba(102,126,234,.42);cursor:pointer}
+.fab-add:active{transform:scale(.93)}
+body.fs-on .fab-add{bottom:calc(130px + env(safe-area-inset-bottom,0px))}
 /* 空白处长按后的框选矩形（fixed，直接跟手指的屏幕坐标） */
 .box-sel{position:fixed;display:none;pointer-events:none;border:1.5px dashed var(--pri);background:rgba(91,99,211,.12);border-radius:4px;z-index:145}
 @media (pointer:coarse){
@@ -589,6 +602,16 @@ html.dark .s-badge.run{color:#fbbf24}
       <button id="mselTag" title="打任意标签（同时应用到全部选中节点）">标签</button>
       <button id="mselDone" title="退出多选">完成</button>
     </div>
+    <!-- 单选节点操作条：平板长按已被原生拖放占用，加节点/编辑从这条走；点空白自动收起 -->
+    <div id="nodeOps" class="node-ops hidden">
+      <button id="noEdit" title="打开富文本编辑框（电脑上也可以按 E）">编辑</button>
+      <button id="noChild" class="pri" title="给这个节点加一个子节点，加完直接打字">＋ 子节点</button>
+      <button id="noSib" title="在它后面加一个同级节点">＋ 同级</button>
+      <button id="noImg" title="拍照或从相册选图，挂到这个节点下">图</button>
+      <button id="noDel" class="danger" title="删除这个节点（Ctrl+Z 可撤销）">删</button>
+    </div>
+    <!-- 常驻「＋」：选中节点后点它 = 加子节点，不用先翻菜单 -->
+    <button id="btnAddChild" class="fab-add" title="给选中节点加子节点（选中节点后点这里）">＋</button>
     <!-- 节点长按菜单：平板没有右键，长按节点 600ms 弹这个（不动手指才弹，动就是拖节点） -->
     <div id="nodeMenu">
       <button id="nmEdit">编辑内容</button>
@@ -888,6 +911,7 @@ html.dark .s-badge.run{color:#fbbf24}
         <tr><td>粘整段 Markdown</td><td>选中节点直接 Ctrl+V：<code>###</code> 成标题节点、<code>&gt;</code> 引用去掉符号成本段、列表各自成节点、表格整块成一个节点、<code>---</code> 丢弃；粘完立刻渲染，不用刷新</td></tr>
         <tr><td>贴截图 / 拖图片</td><td>Ctrl+V 或把图片拖进画布，自动压缩后存进本地图片库；节点里只留 <code>mmimg://</code> 引用，不占笔记体积。<b>手机 / 平板</b>：⋯ 菜单 →「插入图片（拍照/相册）」，或节点长按菜单 →「插入图片」，会调起相机或相册</td></tr>
     <tr><td>节点长按菜单</td><td>平板没有右键：<b>按住节点 600ms 不动</b>弹出菜单（编辑内容 / 加子节点 / 加同级 / 插入图片 / 删除）。手指一动就是拖节点，两者不冲突</td></tr>
+    <tr><td>加节点 / 节点操作（平板主力）</td><td><b>点选一个节点</b>，底部就会浮出操作条：编辑 / ＋子节点 / ＋同级 / 图 / 删。右下角还有一个常驻的<b>「＋」</b>，选中节点后点它就是加子节点，加完直接打字。点空白处操作条自动收起，中心主题的「删 / ＋同级」会置灰<br><span style="color:var(--text2)">（长按节点被浏览器原生拖放占着——长按就是拖节点，所以节点菜单走"选中后出条"这条路）</span></td></tr>
     <tr><td>快速写公式</td><td>双击节点打开编辑框：点 <b>$ 公式</b> / <b>$$ 独立</b> 会在选中内容外面补上 <code>$…$</code>；下面的符号面板（分数、根号、上下标、Σ、∫、lim、Θ/O/Ω、≤ ≥ ∈ ∪ ∩、希腊字母、矩阵…）点一下直接补 LaTeX，再把高亮的占位改成自己的数字即可，不用背语法</td></tr>
     <tr><td>外观主题</td><td>⋯ 菜单 →「外观：跟随系统 / 浅色 / 深色」循环切换，选择记在 localStorage。以前只跟系统走，才会出现电脑黑底、平板白底</td></tr>
         <tr><td>只粘一个表格</td><td>选中节点粘 Markdown 表格，自动生成表格节点并展开父链；表格节点上方有「放大编辑」</td></tr>
@@ -4877,6 +4901,7 @@ function openRichTextEdit(nodeObj, nodeEle){
   var bImg = document.getElementById('rtBtnImg');
   if(bImg) bImg.onclick = function(){ openImgPick('rt'); };
   document.getElementById('modalEditRt').classList.add('show');
+  hideNodeOps();   /* 弹窗盖住了画布，底下那条操作条先收起来 */
   setTimeout(function(){ ta.focus(); }, 50);
 }
 /* 在编辑框光标处插入一个空白 Markdown 表格模板 */
@@ -4917,11 +4942,13 @@ function saveRichTextEdit(){
   try{ mind.refresh(); }catch(e){}
   scheduleLayoutRefresh();
   setStatus('节点已更新', true);
+  scheduleNodeOps();
 }
 function cancelRichTextEdit(){
   var modal = document.getElementById('modalEditRt');
   if(modal) modal.classList.remove('show');
   rtEditTarget = null;
+  scheduleNodeOps();
 }
 function installDblClickInterceptor(){  try{
     var mapEl = document.querySelector('#map .map-canvas');
@@ -5112,6 +5139,7 @@ function mselRefresh(){
 function enterMsel(el){
   msel.on = true;
   document.body.classList.add('msel-on');
+  hideNodeOps();               /* 单选框操作条和多选条互斥 */
   try{ if(el && mind.selectNodes) mind.selectNodes([el]); }catch(e){}
   $('mselBar').classList.remove('hidden');
   mselRefresh();
@@ -5132,7 +5160,102 @@ function exitMsel(){
   document.body.classList.remove('msel-on');
   var b = $('mselBar'); if(b) b.classList.add('hidden');
   try{ if(mind && mind.clearSelection) mind.clearSelection(); }catch(e){}
+  scheduleNodeOps();
 }
+/* ===== 单选节点操作条 + 常驻「＋」=====
+   平板长按节点的 600ms 会被浏览器原生拖放抢走（长按就是拖节点），
+   所以节点菜单的常驻入口放在这里：选中一个节点 → 底部出条。 */
+var nodeOpsTarget = null, nodeOpsTimer = 0;
+function hideNodeOps(){
+  var b = $('nodeOps'); if(b) b.classList.add('hidden');
+  nodeOpsTarget = null;
+}
+function refreshNodeOps(){
+  var bar = $('nodeOps');
+  if(!bar) return;
+  var modalOpen = !!document.querySelector('.modal.show');
+  var els = mselEls();
+  /* 常驻「＋」：没打开笔记、演示中、弹窗打开时藏起来，别在空态画布上飘着 */
+  var fab = $('btnAddChild');
+  if(fab){
+    if(!curNote || present.on || modalOpen) fab.classList.add('hidden');
+    else fab.classList.remove('hidden');
+  }
+  var single = !msel.on && els.length === 1 && els[0] && els[0].nodeObj;
+  if(!single || !curNote || modalOpen || present.on){ hideNodeOps(); return; }
+  nodeOpsTarget = els[0];
+  bar.classList.remove('hidden');
+  var isRoot = !els[0].nodeObj.parent;
+  var d = $('noDel'); if(d) d.disabled = isRoot;
+  var s = $('noSib'); if(s) s.disabled = isRoot;
+}
+function scheduleNodeOps(){
+  clearTimeout(nodeOpsTimer);
+  nodeOpsTimer = setTimeout(refreshNodeOps, 60);
+}
+/* 给当前选中节点加子节点（操作条的「＋子节点」和右下角常驻「＋」共用） */
+function addChildToSelected(){
+  if(!mind || !curNote){ setStatus('请先打开一篇笔记', true); return; }
+  var els = mselEls(), el = els.length ? els[0] : null;
+  if(!el || !el.nodeObj){ setStatus('先点选一个节点，再加子节点', true); return; }
+  try{
+    mind.selectNode(el);
+    mind.addChild(el);          /* 库会自动把新节点切进编辑态，直接打字即可 */
+    queueSave();
+    setStatus('已加子节点，直接打字即可', true);
+  }catch(e){
+    setStatus('加子节点失败：' + (e && e.message), true);
+  }
+  scheduleNodeOps();
+}
+function bindNodeOps(){
+  var bar = $('nodeOps');
+  if(!bar || bar._nodeOpsBound) return;
+  bar._nodeOpsBound = true;
+  var noEdit = $('noEdit');
+  if(noEdit) noEdit.onclick = function(){ var t = nodeOpsTarget; if(t) openRichTextEdit(t.nodeObj, t); };
+  var noChild = $('noChild');
+  if(noChild) noChild.onclick = function(){ addChildToSelected(); };
+  var noSib = $('noSib');
+  if(noSib) noSib.onclick = function(){
+    var t = nodeOpsTarget;
+    if(!t || !mind) return;
+    if(!t.nodeObj.parent){ setStatus('中心主题没有同级', true); return; }
+    try{ mind.selectNode(t); mind.insertSibling('after'); queueSave(); }catch(e){ setStatus('加同级失败：'+(e && e.message), true); }
+    scheduleNodeOps();
+  };
+  var noImg = $('noImg');
+  if(noImg) noImg.onclick = function(){
+    var t = nodeOpsTarget;
+    if(t && mind){ try{ mind.selectNode(t); }catch(e){} }
+    openImgPick('node');
+    scheduleNodeOps();
+  };
+  var noDel = $('noDel');
+  if(noDel) noDel.onclick = function(){
+    var t = nodeOpsTarget;
+    if(!t || !mind) return;
+    if(!t.nodeObj.parent){ setStatus('中心主题不能删，只能删它下面的节点', true); return; }
+    try{ mind.removeNode(t); queueSave(); setStatus('已删除（Ctrl+Z 可撤销）', true); }
+    catch(e){ setStatus('删除失败：'+(e && e.message), true); }
+    scheduleNodeOps();
+  };
+  var fab = $('btnAddChild');
+  if(fab) fab.onclick = function(e){ if(e) e.preventDefault(); addChildToSelected(); };
+  /* 选中状态变化的几个入口：画布点击、键盘方向键/Tab、库的 operation、缩放刷新 */
+  document.addEventListener('keyup', function(e){
+    if(!mind) return;
+    if(/^(Arrow|Tab|Home|End|Page|Enter|Escape|Esc)/.test(e.key || '')) scheduleNodeOps();
+  }, true);
+  document.addEventListener('click', function(e){
+    if(!mind) return;
+    var t = e.target;
+    if(t && t.closest && t.closest('#nodeOps,#mselBar,.fab-add,.modal,#map .me-menu')) return;
+    scheduleNodeOps();
+  }, false);
+  window.addEventListener('resize', scheduleNodeOps);
+}
+
 function bindMsel(){
   var bar = $('mselBar');
   if(!bar || bar._mselBound) return;
@@ -5462,7 +5585,9 @@ function initMind(data){
   setTimeout(function(){ scheduleLinkRedraw(); }, 1200);
   /* 历史数据里的徽标残留已清洗：立即回写一次，避免导出/编辑源带上垃圾 HTML */
   if(_badgeFixCount){ _badgeFixCount = 0; try{ queueSave(); }catch(e){} }
-  mind.bus.addListener('operation', function(){ queueSave(); });
+  mind.bus.addListener('operation', function(){ queueSave(); scheduleNodeOps(); });
+  /* 换笔记 / 重新渲染后选中状态是空的，把底下的操作条复位 */
+  hideNodeOps(); scheduleNodeOps();
   /* 撤销/重做：原生栈覆盖删除/编辑/移动/添加，完成后同步保存与标签徽标；
      库 refresh(prev) 会重新布局导致视图跳走，撤销后自动把镜头拉回操作节点 */
   if(!mind._undoWrapped){
@@ -7020,6 +7145,7 @@ document.addEventListener('DOMContentLoaded', function(){
   $('btnSync').onclick = openSyncModal;
   bindFs();                    /* 全屏按钮 / 退出按钮：进页面就绑好，库的工具栏一出就能用 */
   bindMsel();                  /* 多选浮动条 / Ctrl+点加选：纯 DOM 绑定，不用等笔记加载 */
+  bindNodeOps();                /* 单选框操作条 + 常驻「＋」：选中节点即出条 */
   bindImgPick();                /* 相册/拍照插图：文件选择器 + 压缩入库 */
   bindNodeMenu();               /* 平板长按节点菜单：编辑 / 加子节点 / 加同级 / 插图 / 删除 */
   initStatusDismiss();         /* 提示条：点一下关掉 + 自动消失 */
