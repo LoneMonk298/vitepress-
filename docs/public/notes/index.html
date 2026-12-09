@@ -319,10 +319,9 @@ body.fs-on .mind-elixir-toolbar.rb{bottom:calc(74px + env(safe-area-inset-bottom
 .node-ops button.pri{border-color:var(--pri);color:var(--pri);font-weight:600}
 .node-ops button.danger{color:var(--err)}
 .node-ops button:disabled{opacity:.35}
-/* 常驻「＋」：给当前选中节点加子节点，右下角库工具上方 */
-.fab-add{position:fixed;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:121;width:50px;height:50px;border-radius:50%;border:0;padding:0;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;font-size:26px;line-height:46px;text-align:center;box-shadow:0 6px 18px rgba(102,126,234,.42);cursor:pointer}
-.fab-add:active{transform:scale(.93)}
-body.fs-on .fab-add{bottom:calc(130px + env(safe-area-inset-bottom,0px))}
+/* 原生工具栏里塞的「加子节点」图标：复用库自己的 icon-zijiedian，和旁边四个图标同一套字体/尺寸 */
+.mind-elixir-toolbar.rb #tbAddChild{display:inline-block;cursor:pointer;vertical-align:middle}
+.mind-elixir-toolbar.rb #tbAddChild svg{width:1em;height:1em}
 /* 空白处长按后的框选矩形（fixed，直接跟手指的屏幕坐标） */
 .box-sel{position:fixed;display:none;pointer-events:none;border:1.5px dashed var(--pri);background:rgba(91,99,211,.12);border-radius:4px;z-index:145}
 @media (pointer:coarse){
@@ -610,8 +609,6 @@ html.dark .s-badge.run{color:#fbbf24}
       <button id="noImg" title="拍照或从相册选图，挂到这个节点下">图</button>
       <button id="noDel" class="danger" title="删除这个节点（Ctrl+Z 可撤销）">删</button>
     </div>
-    <!-- 常驻「＋」：选中节点后点它 = 加子节点，不用先翻菜单 -->
-    <button id="btnAddChild" class="fab-add" title="给选中节点加子节点（选中节点后点这里）">＋</button>
     <!-- 节点长按菜单：平板没有右键，长按节点 600ms 弹这个（不动手指才弹，动就是拖节点） -->
     <div id="nodeMenu">
       <button id="nmEdit">编辑内容</button>
@@ -911,7 +908,7 @@ html.dark .s-badge.run{color:#fbbf24}
         <tr><td>粘整段 Markdown</td><td>选中节点直接 Ctrl+V：<code>###</code> 成标题节点、<code>&gt;</code> 引用去掉符号成本段、列表各自成节点、表格整块成一个节点、<code>---</code> 丢弃；粘完立刻渲染，不用刷新</td></tr>
         <tr><td>贴截图 / 拖图片</td><td>Ctrl+V 或把图片拖进画布，自动压缩后存进本地图片库；节点里只留 <code>mmimg://</code> 引用，不占笔记体积。<b>手机 / 平板</b>：⋯ 菜单 →「插入图片（拍照/相册）」，或节点长按菜单 →「插入图片」，会调起相机或相册</td></tr>
     <tr><td>节点长按菜单</td><td>平板没有右键：<b>按住节点 600ms 不动</b>弹出菜单（编辑内容 / 加子节点 / 加同级 / 插入图片 / 删除）。手指一动就是拖节点，两者不冲突</td></tr>
-    <tr><td>加节点 / 节点操作（平板主力）</td><td><b>点选一个节点</b>，底部就会浮出操作条：编辑 / ＋子节点 / ＋同级 / 图 / 删。右下角还有一个常驻的<b>「＋」</b>，选中节点后点它就是加子节点，加完直接打字。点空白处操作条自动收起，中心主题的「删 / ＋同级」会置灰<br><span style="color:var(--text2)">（长按节点被浏览器原生拖放占着——长按就是拖节点，所以节点菜单走"选中后出条"这条路）</span></td></tr>
+    <tr><td>加节点 / 节点操作（平板主力）</td><td><b>点选一个节点</b>，底部就会浮出操作条：编辑 / ＋子节点 / ＋同级 / 图 / 删。右下角原生工具栏里还多了一颗<b>「子节点」图标</b>（就是最左边那个"箭头钻进圆"的小图标，和全屏/放大那几个并排），选中节点后点它就是加子节点，加完直接打字。点空白处操作条自动收起，中心主题的「删 / ＋同级」会置灰<br><span style="color:var(--text2)">（长按节点被浏览器原生拖放占着——长按就是拖节点，所以节点菜单走"选中后出条"这条路）</span></td></tr>
     <tr><td>快速写公式</td><td>双击节点打开编辑框：点 <b>$ 公式</b> / <b>$$ 独立</b> 会在选中内容外面补上 <code>$…$</code>；下面的符号面板（分数、根号、上下标、Σ、∫、lim、Θ/O/Ω、≤ ≥ ∈ ∪ ∩、希腊字母、矩阵…）点一下直接补 LaTeX，再把高亮的占位改成自己的数字即可，不用背语法</td></tr>
     <tr><td>外观主题</td><td>⋯ 菜单 →「外观：跟随系统 / 浅色 / 深色」循环切换，选择记在 localStorage。以前只跟系统走，才会出现电脑黑底、平板白底</td></tr>
         <tr><td>只粘一个表格</td><td>选中节点粘 Markdown 表格，自动生成表格节点并展开父链；表格节点上方有「放大编辑」</td></tr>
@@ -5175,12 +5172,6 @@ function refreshNodeOps(){
   if(!bar) return;
   var modalOpen = !!document.querySelector('.modal.show');
   var els = mselEls();
-  /* 常驻「＋」：没打开笔记、演示中、弹窗打开时藏起来，别在空态画布上飘着 */
-  var fab = $('btnAddChild');
-  if(fab){
-    if(!curNote || present.on || modalOpen) fab.classList.add('hidden');
-    else fab.classList.remove('hidden');
-  }
   var single = !msel.on && els.length === 1 && els[0] && els[0].nodeObj;
   if(!single || !curNote || modalOpen || present.on){ hideNodeOps(); return; }
   nodeOpsTarget = els[0];
@@ -5208,6 +5199,36 @@ function addChildToSelected(){
   }
   scheduleNodeOps();
 }
+/* 往库自带的右下角工具栏里塞一颗「加子节点」图标。
+   库的工具栏是 Mt() 写死的 4 个图标（全屏/居中/缩小/放大），没有自定义入口，
+   所以直接把 span 插进去、复用它的 iconfont 与 icon-zijiedian 图标，视觉上和原生完全一致。
+   库每次 initMind()/换主题都会重建工具栏，这里用 MutationObserver 兜底补插。 */
+function injectToolbarAdd(){
+  var tb = document.querySelector('.mind-elixir-toolbar.rb');
+  if(!tb) return false;
+  if(tb.querySelector('#tbAddChild')) return false;
+  var s = document.createElement('span');
+  s.id = 'tbAddChild';
+  s.title = '给选中节点加子节点（先点选一个节点）';
+  s.innerHTML = '<svg class="icon" aria-hidden="true"><use xlink:href="#icon-zijiedian"></use></svg>';
+  s.onclick = function(e){ if(e){ e.preventDefault(); e.stopPropagation(); } addChildToSelected(); };
+  tb.insertBefore(s, tb.firstChild);
+  return true;
+}
+function watchToolbar(){
+  var map = $('map');
+  if(!map || map._tbWatch) return;
+  map._tbWatch = true;
+  injectToolbarAdd();
+  try{
+    var mo = new MutationObserver(function(){
+      if(!document.querySelector('#tbAddChild')) injectToolbarAdd();
+    });
+    mo.observe(map, { childList:true, subtree:true });
+    map._tbMo = mo;
+  }catch(e){}
+}
+
 function bindNodeOps(){
   var bar = $('nodeOps');
   if(!bar || bar._nodeOpsBound) return;
@@ -5240,8 +5261,8 @@ function bindNodeOps(){
     catch(e){ setStatus('删除失败：'+(e && e.message), true); }
     scheduleNodeOps();
   };
-  var fab = $('btnAddChild');
-  if(fab) fab.onclick = function(e){ if(e) e.preventDefault(); addChildToSelected(); };
+  var fab = $('tbAddChild');   /* 原生工具栏里的那颗「加子节点」：注入时已绑过，这里只兜一次 */
+  if(fab && !fab._bound){ fab._bound = true; fab.onclick = function(e){ if(e) e.preventDefault(); addChildToSelected(); }; }
   /* 选中状态变化的几个入口：画布点击、键盘方向键/Tab、库的 operation、缩放刷新 */
   document.addEventListener('keyup', function(e){
     if(!mind) return;
@@ -5250,7 +5271,7 @@ function bindNodeOps(){
   document.addEventListener('click', function(e){
     if(!mind) return;
     var t = e.target;
-    if(t && t.closest && t.closest('#nodeOps,#mselBar,.fab-add,.modal,#map .me-menu')) return;
+    if(t && t.closest && t.closest('#nodeOps,#mselBar,#tbAddChild,.modal,#map .me-menu')) return;
     scheduleNodeOps();
   }, false);
   window.addEventListener('resize', scheduleNodeOps);
@@ -5588,6 +5609,7 @@ function initMind(data){
   mind.bus.addListener('operation', function(){ queueSave(); scheduleNodeOps(); });
   /* 换笔记 / 重新渲染后选中状态是空的，把底下的操作条复位 */
   hideNodeOps(); scheduleNodeOps();
+  watchToolbar();   /* 往库的原生工具栏里补上「加子节点」图标（重建后会自己补回来） */
   /* 撤销/重做：原生栈覆盖删除/编辑/移动/添加，完成后同步保存与标签徽标；
      库 refresh(prev) 会重新布局导致视图跳走，撤销后自动把镜头拉回操作节点 */
   if(!mind._undoWrapped){
