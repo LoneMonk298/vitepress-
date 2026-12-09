@@ -244,13 +244,13 @@ html.dark .md-tb tr:nth-child(even) td{background:#232331}
 .rt-math-bar{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px;max-height:88px;overflow:auto;padding:4px;border:1px solid var(--bd);border-radius:6px;background:var(--card)}
 .rt-math-bar button{padding:1px 7px;font-size:12px;line-height:18px;border-radius:4px;border:1px solid var(--bd);background:transparent;color:var(--text);cursor:pointer}
 .rt-math-bar button:active{background:rgba(102,126,234,.18)}
-/* 节点长按菜单（平板专供）：绝对定位在触点附近 */
-#nodeMenu{position:fixed;z-index:170;min-width:132px;padding:4px;border-radius:10px;background:var(--card);border:1px solid var(--bd);box-shadow:0 8px 26px rgba(0,0,0,.22);display:none;flex-direction:column;gap:2px}
-#nodeMenu.show{display:flex}
-#nodeMenu button{display:block;width:100%;text-align:left;padding:9px 12px;font-size:14px;border:0;background:transparent;color:var(--text);border-radius:7px;cursor:pointer}
-#nodeMenu button:active{background:rgba(102,126,234,.16)}
-#nodeMenu button.danger{color:var(--err,#ef4444)}
-#nodeMenu .nm-tip{font-size:11px;color:var(--text2);padding:2px 12px 4px;border-top:1px solid var(--bd);margin-top:2px}
+/* 节点里的 B 站视频卡片：标题（可自定义）+ ▶ + BV 号，点一下仍在右侧抽屉里播 */
+.mm-bili{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:2px 9px;border-radius:8px;border:1px solid rgba(251,114,153,.55);background:rgba(251,114,153,.12);color:#e8578f;text-decoration:none;font-weight:600;line-height:1.55;cursor:pointer;-webkit-user-select:none;user-select:none}
+.mm-bili:active{background:rgba(251,114,153,.26)}
+.mm-bili .mm-bili-ic{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:#fb7299;color:#fff;font-size:8px;flex:0 0 auto}
+.mm-bili .mm-bili-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px}
+.mm-bili .mm-bili-id{font-size:11px;font-weight:500;opacity:.7;flex:0 0 auto}
+html.dark .mm-bili{background:rgba(251,114,153,.18);color:#ff9dbb;border-color:rgba(251,114,153,.5)}
 #rt-preview{min-height:120px;max-height:52vh;overflow:auto;padding:10px;border:1px dashed var(--bd);border-radius:6px;background:var(--bg);font-size:14px;line-height:1.6;word-break:break-word}
 #rt-preview .md-tb-wrap{max-width:100%}
 #rt-preview .md-tb{font-size:13px}
@@ -609,15 +609,6 @@ html.dark .s-badge.run{color:#fbbf24}
       <button id="noImg" title="拍照或从相册选图，挂到这个节点下">图</button>
       <button id="noDel" class="danger" title="删除这个节点（Ctrl+Z 可撤销）">删</button>
     </div>
-    <!-- 节点长按菜单：平板没有右键，长按节点 600ms 弹这个（不动手指才弹，动就是拖节点） -->
-    <div id="nodeMenu">
-      <button id="nmEdit">编辑内容</button>
-      <button id="nmChild">加子节点</button>
-      <button id="nmSib">加同级节点</button>
-      <button id="nmImg">插入图片</button>
-      <button id="nmDel" class="danger">删除节点</button>
-      <div class="nm-tip">长按不动才弹菜单，手指一动就是拖节点</div>
-    </div>
     <div id="outline" class="hidden"></div>
     <div class="present-prog hidden" id="presentProg"></div>
     <div class="present-bar hidden" id="presentBar">
@@ -906,8 +897,7 @@ html.dark .s-badge.run{color:#fbbf24}
       <table class="help-tb">
         <tr class="hd"><th>场景</th><th>怎么做</th></tr>
         <tr><td>粘整段 Markdown</td><td>选中节点直接 Ctrl+V：<code>###</code> 成标题节点、<code>&gt;</code> 引用去掉符号成本段、列表各自成节点、表格整块成一个节点、<code>---</code> 丢弃；粘完立刻渲染，不用刷新</td></tr>
-        <tr><td>贴截图 / 拖图片</td><td>Ctrl+V 或把图片拖进画布，自动压缩后存进本地图片库；节点里只留 <code>mmimg://</code> 引用，不占笔记体积。<b>手机 / 平板</b>：⋯ 菜单 →「插入图片（拍照/相册）」，或节点长按菜单 →「插入图片」，会调起相机或相册</td></tr>
-    <tr><td>节点长按菜单</td><td>平板没有右键：<b>按住节点 600ms 不动</b>弹出菜单（编辑内容 / 加子节点 / 加同级 / 插入图片 / 删除）。手指一动就是拖节点，两者不冲突</td></tr>
+        <tr><td>贴截图 / 拖图片</td><td>Ctrl+V 或把图片拖进画布，自动压缩后存进本地图片库；节点里只留 <code>mmimg://</code> 引用，不占笔记体积。<b>手机 / 平板</b>：⋯ 菜单 →「插入图片（拍照/相册）」，或选中节点后点操作条的「图」，会调起相机或相册</td></tr>
     <tr><td>加节点 / 节点操作（平板主力）</td><td><b>点选一个节点</b>，底部就会浮出操作条：编辑 / ＋子节点 / ＋同级 / 图 / 删。右下角原生工具栏里还多了一颗<b>「子节点」图标</b>（就是最左边那个"箭头钻进圆"的小图标，和全屏/放大那几个并排），选中节点后点它就是加子节点，加完直接打字。点空白处操作条自动收起，中心主题的「删 / ＋同级」会置灰<br><span style="color:var(--text2)">（长按节点被浏览器原生拖放占着——长按就是拖节点，所以节点菜单走"选中后出条"这条路）</span></td></tr>
     <tr><td>快速写公式</td><td>双击节点打开编辑框：点 <b>$ 公式</b> / <b>$$ 独立</b> 会在选中内容外面补上 <code>$…$</code>；下面的符号面板（分数、根号、上下标、Σ、∫、lim、Θ/O/Ω、≤ ≥ ∈ ∪ ∩、希腊字母、矩阵…）点一下直接补 LaTeX，再把高亮的占位改成自己的数字即可，不用背语法</td></tr>
     <tr><td>外观主题</td><td>⋯ 菜单 →「外观：跟随系统 / 浅色 / 深色」循环切换，选择记在 localStorage。以前只跟系统走，才会出现电脑黑底、平板白底</td></tr>
@@ -949,7 +939,7 @@ html.dark .s-badge.run{color:#fbbf24}
         <tr><td>导出文本</td><td>导出缩进大纲（每层两个空格），保留 <code>$公式$</code>、<code>[[链接]]</code>、<code>**粗体**</code>、表格原文，图片折叠成 <code>[图片]</code>；范围可选当前笔记 / 全部笔记（按笔记分节）；支持复制全文和下载 .md，直接粘给 AI 重排，回来再「导入」成图</td></tr>
         <tr><td>云同步</td><td>逐篇推送 + 图片逐张上传，失败自动重试并在后台继续；可勾「打开页面静默同步」「只推修改过的笔记」（本地删掉的会从云端一并删除）</td></tr>
         <tr><td>内嵌网页</td><td>点外链打开：可在「全屏 / 右侧抽屉」间切换；抽屉左边缘 18px 热区拖动调宽（显示「420px · 92%」读数，双击复位），「收起 ›」变右侧窄条「‹ 网页」，再点展开；抽屉宽记忆在 <code>mm_webview_w</code></td></tr>
-        <tr><td>B 站视频</td><td>节点里写 <code>https://www.bilibili.com/video/BVxxx</code>（或裸 <code>BVxxx</code>），点击自动换成 <code>player.bilibili.com</code> 播放器在抽屉里播；<code>?p=3</code> 会带你到第 3 P；直接写播放器地址则原样播放</td></tr>
+        <tr><td>B 站视频</td><td>节点里写 <code>https://www.bilibili.com/video/BVxxx</code>（或裸 <code>BVxxx</code>），会自动显示成一枚 <b>▶ 视频卡片</b>，点一下在右侧抽屉里播；<code>?p=3</code> 会带你到第 3 P。<b>想给卡片起名字</b>：写成 <code>[易错点讲解](链接)</code>，方括号里的字就是卡片标题，改标题就改这几个字；不写就用「视频 BVxxxx」兜底</td></tr>
         <tr><td>使用说明</td><td>就是本页；上方搜索框输入关键词可只保留相关条目</td></tr>
       </table>
 
@@ -1233,6 +1223,34 @@ function imgSizeFromDataUrl(url){
   return null;
 }
 
+/* ===== B 站链接 → 视频卡片 =====
+   节点正文里的 B 站视频链接（裸 URL 或 [标题](URL)）不再显示成一大串蓝色下划线，
+   而是渲染成一枚卡片：▶ + 标题 + BV 号。
+   标题规则：写了 Markdown 链接文字的用你自己的标题（想改标题就改节点文字），
+   没写标题的用「视频 BVxxxx」兜底。
+   点开还是走 openWebview → player.bilibili.com，在右侧抽屉里播，和以前一致。 */
+function biliVideoInfo(url){
+  var s = String(url || '');
+  var m = s.match(/(BV[0-9A-Za-z]{10})/);
+  var page = (s.match(/[?&](?:page|p)=(\d+)/i) || [])[1] || '';
+  if(m) return { id: 'BV' + m[1].slice(2), page: page };
+  var a = s.match(/(?:^|[?&/])av(\d{3,})/i);
+  if(a) return { id: 'av' + a[1], page: page };
+  return null;
+}
+function biliChipHtml(url, label){
+  var info = biliVideoInfo(url);
+  if(!info) return '';
+  var u = toBiliPlayer(url) || url;
+  var esc = function(v){ return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+  var t = String(label == null ? '' : label).trim();
+  if(!t || /^https?:\/\//i.test(t) || t === info.id) t = '视频 ' + info.id;
+  var pg = (info.page && info.page !== '1') ? (' · P' + info.page) : '';
+  return '<a class="mm-bili" href="' + esc(u) + '" target="_blank" rel="noopener"'
+    + ' title="点一下在右侧抽屉里播放 ' + esc(info.id + pg) + '">'
+    + '<span class="mm-bili-ic">▶</span><span class="mm-bili-t">' + esc(t) + '</span>'
+    + '<span class="mm-bili-id">' + esc(info.id + pg) + '</span></a>';
+}
 function inlineHtml(text){
   text = String(text==null?'':text);
   var ph = [];
@@ -1312,10 +1330,13 @@ function inlineHtml(text){
       }
       return put(noteLinkHtml(rest, t));
     }
+    /* B 站视频链接 → 卡片（标题就是方括号里的文字，可自定义） */
+    if(biliVideoInfo(uu)) return put(biliChipHtml(uu, t));
     return put('<a href="'+u.replace(/"/g,'&quot;')+'" target="_blank" rel="noopener" style="color:#667eea;text-decoration:underline">'+escL(t)+'</a>');
   });
-  /* 裸 URL */
+  /* 裸 URL（B 站视频也在这里转成卡片） */
   text = text.replace(/(https?:\/\/[^\s<>"\'\)\]]+)/g, function(_, u){
+    if(biliVideoInfo(u)) return put(biliChipHtml(u, ''));
     return put('<a href="'+u.replace(/"/g,'&quot;')+'" target="_blank" rel="noopener" style="color:#667eea;text-decoration:underline">'+escL(u)+'</a>');
   });
   /* LaTeX */
@@ -4792,74 +4813,8 @@ function bindImgPick(){
   });
 }
 
-/* ===== 节点长按菜单（平板专供）===== */
-var nodeMenuTarget = null, menuGuardUntil = 0;
-function openNodeMenu(el, x, y){
-  var m = $('nodeMenu');
-  if(!m || !el || !el.nodeObj) return;
-  nodeMenuTarget = el;
-  /* 长按松手会跟一个合成 click，它的 target 是节点、不在菜单里，
-     不挡的话菜单刚弹出来就被这一下点没了 */
-  menuGuardUntil = Date.now() + 800;
-  m.classList.add('show');
-  var w = m.offsetWidth, h = m.offsetHeight;
-  var vw = window.innerWidth, vh = window.innerHeight;
-  var left = Math.min(Math.max(8, x - w/2), Math.max(8, vw - w - 8));
-  var top  = Math.min(Math.max(8, y - h - 14), Math.max(8, vh - h - 8));
-  m.style.left = left + 'px';
-  m.style.top  = top + 'px';
-}
-function closeNodeMenu(){
-  var m = $('nodeMenu');
-  if(m) m.classList.remove('show');
-  nodeMenuTarget = null;
-}
-function bindNodeMenu(){
-  var m = $('nodeMenu');
-  if(!m || m._nmBound) return;
-  m._nmBound = true;
-  var tgt = function(){ return nodeMenuTarget; };
-  var bE = $('nmEdit');
-  if(bE) bE.onclick = function(){
-    var t = tgt(); closeNodeMenu();
-    if(t) openRichTextEdit(t.nodeObj, t);
-  };
-  var bC = $('nmChild');
-  if(bC) bC.onclick = function(){
-    var t = tgt(); closeNodeMenu();
-    if(!t || !mind) return;
-    try{ mind.selectNode(t); mind.addChild(t); queueSave(); setStatus('已加子节点，直接打字即可', true); }
-    catch(e){ setStatus('加子节点失败：'+(e && e.message), true); }
-  };
-  var bS = $('nmSib');
-  if(bS) bS.onclick = function(){
-    var t = tgt(); closeNodeMenu();
-    if(!t || !mind) return;
-    try{ mind.selectNode(t); mind.insertSibling('after'); queueSave(); }
-    catch(e){ setStatus('加同级节点失败：'+(e && e.message), true); }
-  };
-  var bI = $('nmImg');
-  if(bI) bI.onclick = function(){
-    var t = tgt(); closeNodeMenu();
-    if(t && mind){ try{ mind.selectNode(t); }catch(e){} }
-    openImgPick('node');
-  };
-  var bD = $('nmDel');
-  if(bD) bD.onclick = function(){
-    var t = tgt(); closeNodeMenu();
-    if(!t || !mind) return;
-    if(!t.nodeObj || !t.nodeObj.parent){ setStatus('中心主题不能删，只能删它下面的节点', true); return; }
-    try{ mind.removeNode(t); queueSave(); setStatus('已删除（Ctrl+Z 可撤销）', true); }
-    catch(e){ setStatus('删除失败：'+(e && e.message), true); }
-  };
-  /* 点菜单外面任何地方就收起 */
-  document.addEventListener('click', function(e){
-    if(!m.classList.contains('show')) return;
-    if(Date.now() < menuGuardUntil) return;
-    if(!m.contains(e.target)) closeNodeMenu();
-  }, true);
-  window.addEventListener('resize', closeNodeMenu);
-}
+/* ===== 节点长按菜单已移除：长按节点留给浏览器原生拖放（长按就是拖节点），
+   编辑 / 加子节点 / 加同级 / 插图 / 删除 全部走「选中节点后的底部操作条」和原生工具栏的「子节点」图标 ===== */
 function openRichTextEdit(nodeObj, nodeEle){
   if(!nodeObj) return;
   rtEditTarget = nodeObj;
@@ -5317,7 +5272,7 @@ function initTouchPan(){
   var map = $('map');
   if(!map || map._touchPanBound) return;
   map._touchPanBound = true;
-  var st = null, pinch = null, lp = null, nm = null, boxStart = null;
+  var st = null, pinch = null, lp = null, boxStart = null;
   /* 框选的矩形层：只建一次，用 fixed + 屏幕坐标，滚动/缩放都不用换算 */
   function boxEl(){
     var d = document.getElementById('boxSel');
@@ -5401,19 +5356,9 @@ function initTouchPan(){
     var c2 = box();
     var nd = (tg && tg.closest) ? tg.closest('me-tpc') : null;
     if(nd){
-      /* 手指落在节点上：默认不接管，交给库自己的拖动（拖节点、长按移动）。
-         只有「按住 600ms 且手指没动」才弹节点菜单——平板没有右键，加子节点/写公式都靠它。
-         手指一动就立刻取消，所以拖节点的手感不受影响 */
+      /* 手指落在节点上：完全不接管，交给库自己的拖动/长按移动节点。
+         （节点菜单已经删掉，长按节点不会再弹任何东西，就是单纯拖着走） */
       st = null;
-      if(nm){ clearTimeout(nm.timer); nm = null; }
-      nm = { x:t.clientX, y:t.clientY, el:nd };
-      nm.timer = setTimeout(function(){
-        var cur = nm; nm = null;
-        if(!cur) return;
-        touchEatUntil = Date.now() + 700;   /* 松手那次合成 click 别把菜单顶掉 */
-        try{ if(navigator.vibrate) navigator.vibrate(14); }catch(e3){}
-        openNodeMenu(cur.el, cur.x, cur.y);
-      }, 600);
       return;
     }
     st = { x:t.clientX, y:t.clientY, l:c2.scrollLeft, tp:c2.scrollTop, moved:false, c:c2, nd:null, lpFired:false };
@@ -5481,11 +5426,6 @@ function initTouchPan(){
       var t1 = e.touches[0];
       if(Math.abs(t1.clientX - lp.x) + Math.abs(t1.clientY - lp.y) > 10){ clearTimeout(lp.timer); lp = null; }
     }
-    /* 节点上按住了但手指在动 → 是想拖节点，别弹菜单 */
-    if(nm && e.touches.length === 1){
-      var t2 = e.touches[0];
-      if(Math.abs(t2.clientX - nm.x) + Math.abs(t2.clientY - nm.y) > 10){ clearTimeout(nm.timer); nm = null; }
-    }
     if(!st || e.touches.length !== 1) return;
     var t = e.touches[0];
     var dx = t.clientX - st.x, dy = t.clientY - st.y;
@@ -5501,7 +5441,6 @@ function initTouchPan(){
   map.addEventListener('gesturechange', function(e){ if(e.cancelable) e.preventDefault(); }, { passive:false });
   function endTouch(e){
     if(lp){ clearTimeout(lp.timer); lp = null; }
-    if(nm){ clearTimeout(nm.timer); nm = null; }
     if(pinch && (!e.touches || e.touches.length < 2)){
       /* 捏合结束：把库的过渡动画还回去（单指/滚轮缩放时还想保留那点顺滑） */
       if(pinch.o && pinch.o.el) pinch.o.el.style.transition = '';
@@ -7169,7 +7108,6 @@ document.addEventListener('DOMContentLoaded', function(){
   bindMsel();                  /* 多选浮动条 / Ctrl+点加选：纯 DOM 绑定，不用等笔记加载 */
   bindNodeOps();                /* 单选框操作条 + 常驻「＋」：选中节点即出条 */
   bindImgPick();                /* 相册/拍照插图：文件选择器 + 压缩入库 */
-  bindNodeMenu();               /* 平板长按节点菜单：编辑 / 加子节点 / 加同级 / 插图 / 删除 */
   initStatusDismiss();         /* 提示条：点一下关掉 + 自动消失 */
   /* 首屏那句「新建笔记开始」也挂上自动消失，不再一直停在左下角 */
   if($('status') && $('status').textContent) setStatus($('status').textContent, true);
