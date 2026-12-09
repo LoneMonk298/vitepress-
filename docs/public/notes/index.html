@@ -240,6 +240,17 @@ html.dark .md-tb tr:nth-child(even) td{background:#232331}
 /* 富文本节点编辑弹窗 */
 #modalEditRt .mbox{max-width:min(940px,94vw);width:min(940px,94vw)}
 #rt-topic-input{min-height:140px;font-family:"SF Mono","Consolas",monospace;font-size:13px;line-height:1.6;resize:vertical}
+/* 公式符号面板：小圆角胶囊，点一下补一段 LaTeX */
+.rt-math-bar{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px;max-height:88px;overflow:auto;padding:4px;border:1px solid var(--bd);border-radius:6px;background:var(--card)}
+.rt-math-bar button{padding:1px 7px;font-size:12px;line-height:18px;border-radius:4px;border:1px solid var(--bd);background:transparent;color:var(--text);cursor:pointer}
+.rt-math-bar button:active{background:rgba(102,126,234,.18)}
+/* 节点长按菜单（平板专供）：绝对定位在触点附近 */
+#nodeMenu{position:fixed;z-index:170;min-width:132px;padding:4px;border-radius:10px;background:var(--card);border:1px solid var(--bd);box-shadow:0 8px 26px rgba(0,0,0,.22);display:none;flex-direction:column;gap:2px}
+#nodeMenu.show{display:flex}
+#nodeMenu button{display:block;width:100%;text-align:left;padding:9px 12px;font-size:14px;border:0;background:transparent;color:var(--text);border-radius:7px;cursor:pointer}
+#nodeMenu button:active{background:rgba(102,126,234,.16)}
+#nodeMenu button.danger{color:var(--err,#ef4444)}
+#nodeMenu .nm-tip{font-size:11px;color:var(--text2);padding:2px 12px 4px;border-top:1px solid var(--bd);margin-top:2px}
 #rt-preview{min-height:120px;max-height:52vh;overflow:auto;padding:10px;border:1px dashed var(--bd);border-radius:6px;background:var(--bg);font-size:14px;line-height:1.6;word-break:break-word}
 #rt-preview .md-tb-wrap{max-width:100%}
 #rt-preview .md-tb{font-size:13px}
@@ -559,6 +570,8 @@ html.dark .s-badge.run{color:#fbbf24}
         <button id="btnMore" class="ico" title="更多操作：合并 / 导出文本 / 云同步 / 编辑源 / 重置">⋯</button>
         <div id="moreMenu" class="more-menu hidden">
           <button id="btnHelp">使用说明</button>
+          <button id="btnTheme">外观：跟随系统</button>
+          <button id="btnInsertImg">插入图片（拍照/相册）</button>
           <button id="btnMerge">合并笔记</button>
           <button id="btnRaw">导出文本</button>
           <button id="btnSync">云同步</button>
@@ -575,6 +588,15 @@ html.dark .s-badge.run{color:#fbbf24}
       <button id="mselKey" title="给全部选中节点加/去「重点」">重点</button>
       <button id="mselTag" title="打任意标签（同时应用到全部选中节点）">标签</button>
       <button id="mselDone" title="退出多选">完成</button>
+    </div>
+    <!-- 节点长按菜单：平板没有右键，长按节点 600ms 弹这个（不动手指才弹，动就是拖节点） -->
+    <div id="nodeMenu">
+      <button id="nmEdit">编辑内容</button>
+      <button id="nmChild">加子节点</button>
+      <button id="nmSib">加同级节点</button>
+      <button id="nmImg">插入图片</button>
+      <button id="nmDel" class="danger">删除节点</button>
+      <div class="nm-tip">长按不动才弹菜单，手指一动就是拖节点</div>
     </div>
     <div id="outline" class="hidden"></div>
     <div class="present-prog hidden" id="presentProg"></div>
@@ -627,6 +649,9 @@ html.dark .s-badge.run{color:#fbbf24}
       <button class="pri" id="btnImpXmind" style="width:100%">📦 导入 .xmind 文件</button>
       <div class="mm-hint">支持 XMind 2024 及以前版本（content.json）。<br>图片全部内嵌显示（base64）；多画布 → 多篇笔记。</div>
       <input type="file" id="xmindFile" accept=".xmind,.zip" style="display:none">
+<!-- 移动端插图：手机/平板没法"拖进来"，走系统文件选择器（iOS 会给出「拍照/相册/文件」，
+     Android 会给出「相机/相册」），选完压缩进本地图片库再落成图片节点 -->
+<input type="file" id="imgPick" accept="image/*" style="display:none">
     </div>
     <div class="row">
       <button id="btnImpCancel">取消</button>
@@ -657,7 +682,61 @@ html.dark .s-badge.run{color:#fbbf24}
       <button type="button" id="rtBtnB" title="粗体：**文字**" style="font-weight:700;padding:2px 10px">B</button>
       <button type="button" id="rtBtnI" title="斜体：*文字*" style="font-style:italic;padding:2px 10px">I</button>
       <button type="button" id="rtBtnS" title="删除线：~~文字~~" style="text-decoration:line-through;padding:2px 10px">S</button>
+      <button type="button" id="rtBtnMath" title="行内公式：$x^2$（选中内容会包进 $ $ 里）" style="padding:2px 10px">$ 公式</button>
+      <button type="button" id="rtBtnMathD" title="独立公式：$$...$$（居中显示，适合一整个节点就是公式）" style="padding:2px 10px">$$ 独立</button>
       <button type="button" id="rtBtnTable" title="在光标处插入一个 3 列 2 行的空表格" style="padding:2px 10px">＋ 表格</button>
+      <button type="button" id="rtBtnImg" title="从相册/拍照选一张图，插到光标处" style="padding:2px 10px">＋ 图片</button>
+    </div>
+    <!-- 公式符号面板：点一下就在光标处补齐 LaTeX，不用背语法。
+         {光标} 表示插入后光标落在这里；有选中内容时优先把选中内容塞进第一个 {} -->
+    <div class="rt-math-bar" id="rtMathBar">
+      <button type="button" data-tex="\frac{a}{b}">a/b 分数</button>
+      <button type="button" data-tex="\sqrt{x}">√</button>
+      <button type="button" data-tex="x^{2}">上标</button>
+      <button type="button" data-tex="x_{i}">下标</button>
+      <button type="button" data-tex="\sum_{i=1}^{n}">Σ 求和</button>
+      <button type="button" data-tex="\int_{a}^{b}">∫ 积分</button>
+      <button type="button" data-tex="\lim_{n\to\infty}">lim</button>
+      <button type="button" data-tex="\overline{x}">平均值</button>
+      <button type="button" data-tex="\Theta(n\log n)">Θ</button>
+      <button type="button" data-tex="O(n\log n)">O()</button>
+      <button type="button" data-tex="\Omega(n)">Ω()</button>
+      <button type="button" data-tex="\Theta(n^2)">Θ(n²)</button>
+      <button type="button" data-tex="\log_{2}">log₂</button>
+      <button type="button" data-tex="\left|\,x\,\right|">|x|</button>
+      <button type="button" data-tex="\lfloor x \rfloor">⌊x⌋</button>
+      <button type="button" data-tex="\lceil x \rceil">⌈x⌉</button>
+      <button type="button" data-tex="\le">≤</button>
+      <button type="button" data-tex="\ge">≥</button>
+      <button type="button" data-tex="\ne">≠</button>
+      <button type="button" data-tex="\approx">≈</button>
+      <button type="button" data-tex="\in">∈</button>
+      <button type="button" data-tex="\notin">∉</button>
+      <button type="button" data-tex="\subseteq">⊆</button>
+      <button type="button" data-tex="\cup">∪</button>
+      <button type="button" data-tex="\cap">∩</button>
+      <button type="button" data-tex="\varnothing">∅</button>
+      <button type="button" data-tex="\infty">∞</button>
+      <button type="button" data-tex="\to">→</button>
+      <button type="button" data-tex="\Leftrightarrow">⇔</button>
+      <button type="button" data-tex="\Rightarrow">⇒</button>
+      <button type="button" data-tex="\times">×</button>
+      <button type="button" data-tex="\div">÷</button>
+      <button type="button" data-tex="\cdot">·</button>
+      <button type="button" data-tex="\pm">±</button>
+      <button type="button" data-tex="\alpha">α</button>
+      <button type="button" data-tex="\beta">β</button>
+      <button type="button" data-tex="\lambda">λ</button>
+      <button type="button" data-tex="\theta">θ</button>
+      <button type="button" data-tex="\mu">μ</button>
+      <button type="button" data-tex="\sigma">σ</button>
+      <button type="button" data-tex="\Delta">Δ</button>
+      <button type="button" data-tex="\Sigma">Σ</button>
+      <button type="button" data-tex="\vec{v}">向量</button>
+      <button type="button" data-tex="A^{T}">转置</button>
+      <button type="button" data-tex="A^{-1}">逆矩阵</button>
+      <button type="button" data-tex="\begin{cases}a,&amp;x&gt;0\\b,&amp;x\le 0\end{cases}">分段函数</button>
+      <button type="button" data-tex="\begin{bmatrix}a&amp;b\\c&amp;d\end{bmatrix}">矩阵</button>
     </div>
     <textarea id="rt-topic-input" spellcheck="false"></textarea>
     <label>预览</label>
@@ -807,7 +886,10 @@ html.dark .s-badge.run{color:#fbbf24}
       <table class="help-tb">
         <tr class="hd"><th>场景</th><th>怎么做</th></tr>
         <tr><td>粘整段 Markdown</td><td>选中节点直接 Ctrl+V：<code>###</code> 成标题节点、<code>&gt;</code> 引用去掉符号成本段、列表各自成节点、表格整块成一个节点、<code>---</code> 丢弃；粘完立刻渲染，不用刷新</td></tr>
-        <tr><td>贴截图 / 拖图片</td><td>Ctrl+V 或把图片拖进画布，自动压缩后存进本地图片库；节点里只留 <code>mmimg://</code> 引用，不占笔记体积</td></tr>
+        <tr><td>贴截图 / 拖图片</td><td>Ctrl+V 或把图片拖进画布，自动压缩后存进本地图片库；节点里只留 <code>mmimg://</code> 引用，不占笔记体积。<b>手机 / 平板</b>：⋯ 菜单 →「插入图片（拍照/相册）」，或节点长按菜单 →「插入图片」，会调起相机或相册</td></tr>
+    <tr><td>节点长按菜单</td><td>平板没有右键：<b>按住节点 600ms 不动</b>弹出菜单（编辑内容 / 加子节点 / 加同级 / 插入图片 / 删除）。手指一动就是拖节点，两者不冲突</td></tr>
+    <tr><td>快速写公式</td><td>双击节点打开编辑框：点 <b>$ 公式</b> / <b>$$ 独立</b> 会在选中内容外面补上 <code>$…$</code>；下面的符号面板（分数、根号、上下标、Σ、∫、lim、Θ/O/Ω、≤ ≥ ∈ ∪ ∩、希腊字母、矩阵…）点一下直接补 LaTeX，再把高亮的占位改成自己的数字即可，不用背语法</td></tr>
+    <tr><td>外观主题</td><td>⋯ 菜单 →「外观：跟随系统 / 浅色 / 深色」循环切换，选择记在 localStorage。以前只跟系统走，才会出现电脑黑底、平板白底</td></tr>
         <tr><td>只粘一个表格</td><td>选中节点粘 Markdown 表格，自动生成表格节点并展开父链；表格节点上方有「放大编辑」</td></tr>
         <tr><td>编辑公式 / 表格 / 图文节点</td><td>选中按 <b>E</b> 打开编辑弹窗：左边源码、右边实时预览，「＋ 表格」插入空白表模板</td></tr>
         <tr><td>改整篇源文本</td><td>更多 → 编辑源：直接改当前笔记的 Markdown 源，覆盖导图</td></tr>
@@ -1001,8 +1083,45 @@ var LS_LIST='mm_notes_list', LS_PFX='mm_notes:';
 var mind=null, curNote=null, notes=[], timer=null, lastHit=null, curFolder=null, curTag=null;
 
 function $(id){ return document.getElementById(id); }
-function isDark(){ return document.documentElement.classList.contains('dark')||window.matchMedia('(prefers-color-scheme:dark)').matches; }
-if(isDark()) document.documentElement.classList.add('dark');
+/* 外观：auto 跟随系统 / light 强制浅色 / dark 强制深色，存在 localStorage['mm_theme']。
+   以前只跟系统走：PC 系统是深色 → 画布黑底，平板是浅色 → 白底，同一篇笔记两端看着完全不一样。 */
+var LS_THEME='mm_theme';
+function themeMode(){
+  var m='';
+  try{ m=localStorage.getItem(LS_THEME)||''; }catch(e){}
+  return (m==='light'||m==='dark')?m:'auto';
+}
+function isDark(){
+  var m=themeMode();
+  if(m!=='auto') return m==='dark';
+  return window.matchMedia('(prefers-color-scheme:dark)').matches;
+}
+function applyThemeClass(){
+  var d=isDark();
+  var de=document.documentElement;
+  if(d) de.classList.add('dark'); else de.classList.remove('dark');
+  de.setAttribute('data-theme', d?'dark':'light');
+}
+applyThemeClass();
+/* 系统主题变了（且处于跟随系统）时，实时跟上 */
+try{
+  var _mq=window.matchMedia('(prefers-color-scheme:dark)');
+  var _mqHandler=function(){ if(themeMode()==='auto'){ applyThemeClass(); refreshMindTheme(); } };
+  if(_mq.addEventListener) _mq.addEventListener('change',_mqHandler);
+  else if(_mq.addListener) _mq.addListener(_mqHandler);
+}catch(e){}
+function refreshMindTheme(){
+  if(!mind || !mind.changeTheme) return;
+  try{ mind.changeTheme(isDark()? MindElixir.DARK_THEME : MindElixir.THEME, true); }catch(e){}
+}
+function setThemeMode(m){
+  try{ localStorage.setItem(LS_THEME, m); }catch(e){}
+  applyThemeClass();
+  refreshMindTheme();
+  var lb={auto:'跟随系统',light:'浅色',dark:'深色'}[m]||m;
+  var b=$('btnTheme'); if(b) b.textContent='外观：'+lb;
+  setStatus('外观已切换为「'+lb+'」', false);
+}
 
 /* 提示条：所有提示都自动消失，不再有"永远挂在那儿"的句子。
    普通提示 4 秒，标了 keep 的（较长/较重要）6 秒；点一下也能立刻关掉。 */
@@ -4553,17 +4672,172 @@ function renderTagFilter(){
 
 /* ===== 富文本节点编辑（公式/链接节点双击弹出编辑框） ===== */
 var rtEditTarget = null;
-function wrapRtSelection(pre, post){
+function wrapRtSelection(pre, post, holder){
   var ta = document.getElementById('rt-topic-input');
   if(!ta) return;
   var s = ta.selectionStart, e = ta.selectionEnd;
   var v = ta.value;
-  var sel = v.slice(s, e) || '文字';
+  var sel = v.slice(s, e) || holder || '文字';
   ta.value = v.slice(0,s) + pre + sel + post + v.slice(e);
   ta.focus();
   ta.selectionStart = s + pre.length;
   ta.selectionEnd = s + pre.length + sel.length;
   updateRtPreview();
+}
+/* 在光标处插入一段 LaTeX 片段：有选中内容就先填进第一个 {}，
+   否则插完后选中第一个 {…} 里的内容，直接打字就能覆盖（不用自己删花括号） */
+function insertRtTex(tex){
+  var ta = document.getElementById('rt-topic-input');
+  if(!ta) return;
+  tex = String(tex||'');
+  var s = ta.selectionStart, e = ta.selectionEnd, v = ta.value;
+  var sel = v.slice(s, e);
+  /* 光标不在 $…$ 里（$ 出现奇数次才算在里面）就自动补一层 $，否则插进去只是纯文本、预览不渲染 */
+  var inMath = ((v.slice(0, s).match(/\$/g) || []).length % 2) === 1;
+  var pre = inMath ? '' : '$', post = inMath ? '' : '$';
+  var holeA = -1, holeB = -1;
+  var m = tex.match(/\{([^{}]*)\}/);
+  if(m){ holeA = m.index + 1; holeB = holeA + m[1].length; }
+  if(sel && holeA >= 0) tex = tex.slice(0, holeA) + sel + tex.slice(holeB);
+  var payload = pre + tex + post;
+  ta.value = v.slice(0,s) + payload + v.slice(e);
+  ta.focus();
+  if(holeA >= 0){
+    /* 有选中内容且已填进去 → 光标落到片段末尾；否则选中占位符方便直接覆盖 */
+    if(sel){ var c0 = s + payload.length; ta.selectionStart = c0; ta.selectionEnd = c0; }
+    else {
+      var ha = s + pre.length + holeA, hb = s + pre.length + holeB;
+      ta.selectionStart = ha; ta.selectionEnd = hb;
+    }
+  }else{
+    var c1 = s + payload.length; ta.selectionStart = c1; ta.selectionEnd = c1;
+  }
+  updateRtPreview();
+}
+/* 把一张图片按 Markdown 插图语法插进节点文本（走本地图片库，节点里只留 mmimg:// 引用） */
+function insertRtImageRef(ref, alt, w, h){
+  var ta = document.getElementById('rt-topic-input');
+  if(!ta) return;
+  var dw = 0, dh = 0;
+  if(w && h){
+    var sc = Math.min(1, 340/w, 170/h);
+    dw = Math.max(40, Math.round(w*sc)); dh = Math.max(24, Math.round(h*sc));
+  }
+  var size = (dw && dh) ? ' ='+dw+'x'+dh : '';
+  var safeAlt = String(alt||'图片').replace(/[\]\[()]/g,'').trim() || '图片';
+  insertRtTextSimple('!['+safeAlt+']('+ref+size+')');
+}
+function insertRtTextSimple(txt){
+  var ta = document.getElementById('rt-topic-input');
+  if(!ta) return;
+  var s = ta.selectionStart, e = ta.selectionEnd, v = ta.value;
+  ta.value = v.slice(0,s) + txt + v.slice(e);
+  ta.focus();
+  var c = s + txt.length;
+  ta.selectionStart = c; ta.selectionEnd = c;
+  updateRtPreview();
+}
+
+/* ===== 移动端插图：相册 / 拍照 =====
+   PC 靠拖拽和 Ctrl+V，手机平板没有这两样，走系统文件选择器（会带出相机）。
+   target='node' → 落成图片节点；target='rt' → 插进编辑框光标处 */
+var imgPickTarget = null;
+function openImgPick(target){
+  imgPickTarget = target || 'node';
+  var f = $('imgPick');
+  if(!f){ setStatus('当前浏览器不支持选图', true); return; }
+  try{ f.value = ''; }catch(e){}
+  f.click();
+}
+function bindImgPick(){
+  var f = $('imgPick');
+  if(!f || f._imgBound) return;
+  f._imgBound = true;
+  f.addEventListener('change', function(){
+    var file = f.files && f.files[0];
+    if(!file) return;
+    if(!/^image\//.test(file.type)){ setStatus('只能选图片文件（jpg/png/heic）', true); return; }
+    var tgt = imgPickTarget; imgPickTarget = null;
+    setStatus('正在压缩并保存图片…', false);
+    fileToImgRef(file, function(ref, w, h){
+      if(!ref){ setStatus('图片读取失败，换一张试试', true); return; }
+      if(tgt === 'rt'){
+        insertRtImageRef(ref, file.name || '图片', w, h);
+        setStatus('已插入图片，记得点「保存」', true);
+      }else{
+        insertImageNode(ref, file.name || '图片', w, h);
+      }
+    });
+  });
+}
+
+/* ===== 节点长按菜单（平板专供）===== */
+var nodeMenuTarget = null, menuGuardUntil = 0;
+function openNodeMenu(el, x, y){
+  var m = $('nodeMenu');
+  if(!m || !el || !el.nodeObj) return;
+  nodeMenuTarget = el;
+  /* 长按松手会跟一个合成 click，它的 target 是节点、不在菜单里，
+     不挡的话菜单刚弹出来就被这一下点没了 */
+  menuGuardUntil = Date.now() + 800;
+  m.classList.add('show');
+  var w = m.offsetWidth, h = m.offsetHeight;
+  var vw = window.innerWidth, vh = window.innerHeight;
+  var left = Math.min(Math.max(8, x - w/2), Math.max(8, vw - w - 8));
+  var top  = Math.min(Math.max(8, y - h - 14), Math.max(8, vh - h - 8));
+  m.style.left = left + 'px';
+  m.style.top  = top + 'px';
+}
+function closeNodeMenu(){
+  var m = $('nodeMenu');
+  if(m) m.classList.remove('show');
+  nodeMenuTarget = null;
+}
+function bindNodeMenu(){
+  var m = $('nodeMenu');
+  if(!m || m._nmBound) return;
+  m._nmBound = true;
+  var tgt = function(){ return nodeMenuTarget; };
+  var bE = $('nmEdit');
+  if(bE) bE.onclick = function(){
+    var t = tgt(); closeNodeMenu();
+    if(t) openRichTextEdit(t.nodeObj, t);
+  };
+  var bC = $('nmChild');
+  if(bC) bC.onclick = function(){
+    var t = tgt(); closeNodeMenu();
+    if(!t || !mind) return;
+    try{ mind.selectNode(t); mind.addChild(t); queueSave(); setStatus('已加子节点，直接打字即可', true); }
+    catch(e){ setStatus('加子节点失败：'+(e && e.message), true); }
+  };
+  var bS = $('nmSib');
+  if(bS) bS.onclick = function(){
+    var t = tgt(); closeNodeMenu();
+    if(!t || !mind) return;
+    try{ mind.selectNode(t); mind.insertSibling('after'); queueSave(); }
+    catch(e){ setStatus('加同级节点失败：'+(e && e.message), true); }
+  };
+  var bI = $('nmImg');
+  if(bI) bI.onclick = function(){
+    var t = tgt(); closeNodeMenu();
+    if(t && mind){ try{ mind.selectNode(t); }catch(e){} }
+    openImgPick('node');
+  };
+  var bD = $('nmDel');
+  if(bD) bD.onclick = function(){
+    var t = tgt(); closeNodeMenu();
+    if(!t || !mind) return;
+    if(!t.nodeObj || !t.nodeObj.parent){ setStatus('中心主题不能删，只能删它下面的节点', true); return; }
+    try{ mind.removeNode(t); queueSave(); setStatus('已删除（Ctrl+Z 可撤销）', true); }
+    catch(e){ setStatus('删除失败：'+(e && e.message), true); }
+  };
+  /* 点菜单外面任何地方就收起 */
+  document.addEventListener('click', function(e){
+    if(!m.classList.contains('show')) return;
+    if(Date.now() < menuGuardUntil) return;
+    if(!m.contains(e.target)) closeNodeMenu();
+  }, true);
+  window.addEventListener('resize', closeNodeMenu);
 }
 function openRichTextEdit(nodeObj, nodeEle){
   if(!nodeObj) return;
@@ -4583,6 +4857,25 @@ function openRichTextEdit(nodeObj, nodeEle){
   if(bS) bS.onclick = function(){ wrapRtSelection('~~','~~'); };
   var bT = document.getElementById('rtBtnTable');
   if(bT) bT.onclick = function(){ insertRtTableTemplate(); };
+  /* 公式：$ … $ 行内、$$ … $$ 独立；选中内容直接包进去，没选就给个占位符 */
+  var bM = document.getElementById('rtBtnMath');
+  if(bM) bM.onclick = function(){ wrapRtSelection('$','$','x'); };
+  var bMD = document.getElementById('rtBtnMathD');
+  if(bMD) bMD.onclick = function(){ wrapRtSelection('$$','$$','\\frac{a}{b}'); };
+  /* 公式符号面板：一个委托搞定，按钮多也不用逐个绑 */
+  var bar = document.getElementById('rtMathBar');
+  if(bar && !bar._texBound){
+    bar._texBound = true;
+    bar.addEventListener('click', function(ev){
+      var b = ev.target && ev.target.closest ? ev.target.closest('button[data-tex]') : null;
+      if(!b) return;
+      ev.preventDefault();
+      insertRtTex(b.getAttribute('data-tex'));
+    });
+  }
+  /* 编辑框里插图：相册/拍照 → 压缩进图片库 → 在光标处落一段 ![..](mmimg://..) */
+  var bImg = document.getElementById('rtBtnImg');
+  if(bImg) bImg.onclick = function(){ openImgPick('rt'); };
   document.getElementById('modalEditRt').classList.add('show');
   setTimeout(function(){ ta.focus(); }, 50);
 }
@@ -4880,7 +5173,7 @@ function initTouchPan(){
   var map = $('map');
   if(!map || map._touchPanBound) return;
   map._touchPanBound = true;
-  var st = null, pinch = null, lp = null, boxStart = null;
+  var st = null, pinch = null, lp = null, nm = null, boxStart = null;
   /* 框选的矩形层：只建一次，用 fixed + 屏幕坐标，滚动/缩放都不用换算 */
   function boxEl(){
     var d = document.getElementById('boxSel');
@@ -4964,9 +5257,19 @@ function initTouchPan(){
     var c2 = box();
     var nd = (tg && tg.closest) ? tg.closest('me-tpc') : null;
     if(nd){
-      /* 手指落在节点上：不接管，交给库自己的拖动/长按（移动节点、编辑）。
-         以前这里会转成平移，导致"从节点上按下就拖不动节点"，只在节点内保留原生行为 */
+      /* 手指落在节点上：默认不接管，交给库自己的拖动（拖节点、长按移动）。
+         只有「按住 600ms 且手指没动」才弹节点菜单——平板没有右键，加子节点/写公式都靠它。
+         手指一动就立刻取消，所以拖节点的手感不受影响 */
       st = null;
+      if(nm){ clearTimeout(nm.timer); nm = null; }
+      nm = { x:t.clientX, y:t.clientY, el:nd };
+      nm.timer = setTimeout(function(){
+        var cur = nm; nm = null;
+        if(!cur) return;
+        touchEatUntil = Date.now() + 700;   /* 松手那次合成 click 别把菜单顶掉 */
+        try{ if(navigator.vibrate) navigator.vibrate(14); }catch(e3){}
+        openNodeMenu(cur.el, cur.x, cur.y);
+      }, 600);
       return;
     }
     st = { x:t.clientX, y:t.clientY, l:c2.scrollLeft, tp:c2.scrollTop, moved:false, c:c2, nd:null, lpFired:false };
@@ -5034,6 +5337,11 @@ function initTouchPan(){
       var t1 = e.touches[0];
       if(Math.abs(t1.clientX - lp.x) + Math.abs(t1.clientY - lp.y) > 10){ clearTimeout(lp.timer); lp = null; }
     }
+    /* 节点上按住了但手指在动 → 是想拖节点，别弹菜单 */
+    if(nm && e.touches.length === 1){
+      var t2 = e.touches[0];
+      if(Math.abs(t2.clientX - nm.x) + Math.abs(t2.clientY - nm.y) > 10){ clearTimeout(nm.timer); nm = null; }
+    }
     if(!st || e.touches.length !== 1) return;
     var t = e.touches[0];
     var dx = t.clientX - st.x, dy = t.clientY - st.y;
@@ -5049,6 +5357,7 @@ function initTouchPan(){
   map.addEventListener('gesturechange', function(e){ if(e.cancelable) e.preventDefault(); }, { passive:false });
   function endTouch(e){
     if(lp){ clearTimeout(lp.timer); lp = null; }
+    if(nm){ clearTimeout(nm.timer); nm = null; }
     if(pinch && (!e.touches || e.touches.length < 2)){
       /* 捏合结束：把库的过渡动画还回去（单指/滚轮缩放时还想保留那点顺滑） */
       if(pinch.o && pinch.o.el) pinch.o.el.style.transition = '';
@@ -5117,6 +5426,20 @@ function bindMoreMenu(){
     if(!mm.classList.contains('hidden') && !mm.contains(e.target) && !mb.contains(e.target)) mm.classList.add('hidden');
   });
   mm.addEventListener('click', function(e){ if(e.target.closest('button')) mm.classList.add('hidden'); });
+  /* 外观：跟随系统 → 浅色 → 深色 三档循环（PC 黑底、平板白底的根源就是以前只能跟系统） */
+  var bt = $('btnTheme');
+  if(bt){
+    var tName = {auto:'跟随系统', light:'浅色', dark:'深色'};
+    bt.textContent = '外观：' + (tName[themeMode()] || '跟随系统');
+    bt.addEventListener('click', function(){
+      var order = ['auto','light','dark'];
+      var i = order.indexOf(themeMode());
+      setThemeMode(order[(i + 1) % 3]);
+    });
+  }
+  /* 移动端插图入口（PC 也能用，只是 PC 更方便直接拖/粘） */
+  var bi = $('btnInsertImg');
+  if(bi) bi.addEventListener('click', function(){ openImgPick('node'); });
 }
 
 function initMind(data){
@@ -6697,6 +7020,8 @@ document.addEventListener('DOMContentLoaded', function(){
   $('btnSync').onclick = openSyncModal;
   bindFs();                    /* 全屏按钮 / 退出按钮：进页面就绑好，库的工具栏一出就能用 */
   bindMsel();                  /* 多选浮动条 / Ctrl+点加选：纯 DOM 绑定，不用等笔记加载 */
+  bindImgPick();                /* 相册/拍照插图：文件选择器 + 压缩入库 */
+  bindNodeMenu();               /* 平板长按节点菜单：编辑 / 加子节点 / 加同级 / 插图 / 删除 */
   initStatusDismiss();         /* 提示条：点一下关掉 + 自动消失 */
   /* 首屏那句「新建笔记开始」也挂上自动消失，不再一直停在左下角 */
   if($('status') && $('status').textContent) setStatus($('status').textContent, true);
