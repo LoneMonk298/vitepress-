@@ -438,6 +438,19 @@ setLocale / install
 
 ## 十、更新日志
 
+### 2026-12-13 · 插图能选父节点；侧边抽屉不再压住快捷键和操作条；全屏改回一颗 ⛶ 开关
+
+- **插图不再无脑塞到最底部**
+  - **拖图落到哪个节点就挂哪个**：`drop` 用 `elementFromPoint` 取松手位置下的 `me-tpc`，作为父节点；拖动过程中目标节点会出虚线高亮（`me-tpc.mm-drop-into`），松手清掉。以前一律 `parent = mind.nodeData` → 永远追加在中心主题末尾，看起来就是"插在最底部"
+  - **点按钮时记住目标**：`openImgPick()` 打开选图器的那一刻就记下当前选中节点 id（`imgPickNodeId`），回来后按 id 找 DOM 插入。iOS 调起相机/相册会打断页面、选中态可能已经丢了，只靠插入时再读选中会一路退到根节点
+  - `insertImageNode(dataUrl, alt, w, h, targetEl)` 新增第 5 个参数显式指定父节点；父节点若收起会先展开，插完还会把新节点选中并居中。状态栏明确回报「挂在「xxx」下面」或「没选节点，先挂到中心主题末尾」
+- **右侧贴边抽屉不再让快捷键和底部操作条失效**：根因是这些判断一律用 `document.querySelector('.modal.show')`，而抽屉形态下 `#modalWeb` 也带 `.show` → 被误判成"弹窗挡住了画布"，于是 `ensureMapFocus()` 不回填焦点（库的 Tab/Enter/Delete 全靠 `.map-canvas` 收 keydown）、`refreshNodeOps()` 直接把操作条隐藏
+  - 新增 `blockingModal()`：`.modal.show` 里跳过 `#modalWeb.dock`（它只盖右边一条，左边导图照样能点能编辑）
+  - 改用到 4 处：编辑快捷键 `E`、`ensureMapFocus`、`refreshNodeOps`、粘贴处理
+  - `applyWvMode()` 切完形态重算一次操作条（切到抽屉→浮现，切回全屏→收起）；`closeWebview()` 关掉后把焦点还给画布
+- **全屏退回一颗 ⛶**：删掉自实现的 `#fsExit`「✕ 退出全屏」按钮及其 CSS，库工具栏也不再为它抬到 74px。现在同一个 ⛶ 是开关：点一次进（仍是 `documentElement` 全屏 + `body.fs-on`，所以顶栏/侧栏/右下角工具都在），再点同一个 ⛶ 退出；Esc 和系统手势退出照样同步 UI
+- **验证**：CDP 21 项全 PASS（无 `#fsExit`、⛶ 一进一出、工具栏不再让位、拖图高亮目标节点、drop 后图片真挂在指定节点且根节点子数不变、松手清高亮、抽屉开着时操作条仍在/焦点回填 `.map-canvas`/keydown 真的落在画布上、切回全屏形态自动收起、关闭网页焦点回画布）；框选/全屏 13 项、操作条 14 项、B 站卡片 13 项回归全 PASS
+
 ### 2026-12-10 · 删掉长按节点菜单；B 站链接自动渲染成视频卡片
 
 - **长按节点菜单彻底删除**：真机上「长按节点」和「拖动节点」是同一个手势，菜单只在极少数情况被误触发，反而让人以为卡住了。`#nodeMenu` 的 DOM、CSS、`openNodeMenu/closeNodeMenu/bindNodeMenu`、`menuGuardUntil` 拦截逻辑、`initTouchPan` 里那套 600ms `nm` 计时器全部移除 —— 现在手指落在节点上完全不接管，长按就是单纯拖节点。编辑 / 加子节点 / 加同级 / 插图 / 删 依旧走「选中节点后的底部操作条」和原生工具栏的「子节点」图标

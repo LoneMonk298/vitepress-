@@ -251,6 +251,8 @@ html.dark .md-tb tr:nth-child(even) td{background:#232331}
 .mm-bili .mm-bili-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px}
 .mm-bili .mm-bili-id{font-size:11px;font-weight:500;opacity:.7;flex:0 0 auto}
 html.dark .mm-bili{background:rgba(251,114,153,.18);color:#ff9dbb;border-color:rgba(251,114,153,.5)}
+/* 拖图片进画布时，高亮"松手会挂到哪个节点下面" */
+me-tpc.mm-drop-into{outline:2px dashed var(--pri);outline-offset:3px;border-radius:10px}
 #rt-preview{min-height:120px;max-height:52vh;overflow:auto;padding:10px;border:1px dashed var(--bd);border-radius:6px;background:var(--bg);font-size:14px;line-height:1.6;word-break:break-word}
 #rt-preview .md-tb-wrap{max-width:100%}
 #rt-preview .md-tb{font-size:13px}
@@ -300,8 +302,7 @@ html.dark .mm-bili{background:rgba(251,114,153,.18);color:#ff9dbb;border-color:r
   /* 库右下角工具（全屏/居中/缩小/放大）：让开系统手势条，并提高层级，别被画布或抽屉压住 */
   .mind-elixir-toolbar.rb{bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:120}
 }
-/* 全屏时右下角有「✕ 退出全屏」，把库的四个工具抬到它上面，别互相遮挡 */
-body.fs-on .mind-elixir-toolbar.rb{bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:120}
+/* 全屏时库的四个工具位置不动（退出就走同一个 ⛶ 图标） */
 /* 多选浮动条（底部居中，避开右下角库工具） */
 .msel-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:130;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;border:1px solid var(--bd);background:var(--card);box-shadow:0 10px 30px rgba(0,0,0,.28)}
 .msel-bar.hidden{display:none}
@@ -333,13 +334,10 @@ body.fs-on .mind-elixir-toolbar.rb{bottom:calc(74px + env(safe-area-inset-bottom
   me-tpc, me-tpc *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
   me-tpc input, me-tpc textarea, me-tpc [contenteditable="true"]{-webkit-user-select:text;user-select:text}
 }
-/* ===== 全屏：整页进全屏（含工具栏），板端靠右下角按钮退出；浏览器不支持就只铺满视口 ===== */
+/* ===== 全屏：整页进全屏（含工具栏），进出都用同一个 ⛶ 图标；浏览器不支持就只铺满视口 ===== */
 body.fs-on{overflow:hidden}
 body.fs-on .app{position:fixed;inset:0;height:100vh;height:100dvh}
 body.fs-on .topbar{height:46px}
-.fs-exit{display:none}
-body.fs-on .fs-exit{display:inline-flex;position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:150;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;border:1px solid var(--bd);background:var(--card);color:var(--text);font-size:13px;line-height:1;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer}
-body.fs-on .fs-exit:hover{border-color:var(--text2)}
 /* 拖拽时跟随鼠标的宽度读数 */
 .wv-wbadge{position:absolute;left:16px;top:54px;padding:3px 9px;border-radius:7px;background:rgba(17,24,39,.88);color:#fff;font-size:12px;font-variant-numeric:tabular-nums;opacity:0;transition:opacity .12s;pointer-events:none;z-index:10}
 .wv-wbadge.show{opacity:1}
@@ -887,7 +885,7 @@ html.dark .s-badge.run{color:#fbbf24}
         <tr><td>Ctrl+M / Ctrl+Shift+M</td><td>给选中节点打 / 取消「重点」「易错」标签</td></tr>
         <tr><td>Ctrl+Shift+V</td><td>把剪贴板里的链接挂成选中节点的子节点：B 站链接自动转成播放器节点（<code>[▶ 视频]</code>），点一下就在抽屉里播；第一次用会弹一次剪贴板授权</td></tr>
         <tr><td>平板 / 手机</td><td>单指按住画布拖动 = 平移（不会选中节点、也不会把节点拖走）；<b>双指捏合 = 缩放</b>（40%–200%，以两指中点为中心）；轻点节点才是选中，点链接才开抽屉。网页抽屉左边缘可直接拖宽，或点工具栏<b>「宽度」</b>在 50%/65%/80%/92% 间切。抽屉里 B 站视频画质低（第三方 cookie），点 <b>高清 ↗</b> 去 B 站原页，登录态下可手选 1080P</td></tr>
-        <tr><td>全屏</td><td>点画布右下角那个 ⛶ 图标进入：<b>整页</b>进全屏，顶栏和侧栏都还在；退出只有一条路——右下角<b>「✕ 退出全屏」</b>（电脑上也可以按 Esc）。浏览器不支持元素全屏（iPad Safari）时自动降级为铺满视口，工具栏与退出按钮照常可用</td></tr>
+        <tr><td>全屏</td><td>点画布右下角那个 ⛶ 图标进入：<b>整页</b>进全屏，顶栏、侧栏和右下角工具栏都还在；<b>退出就再点一次同一个 ⛶</b>（电脑上按 Esc 也行）。浏览器不支持元素全屏（iPad Safari）时自动降级为铺满视口</td></tr>
     <tr><td>多选</td><td>平板：在<b>空白处按住约半秒</b>，震动一下后拖动手指框选，松手即选中框内节点，之后轻点节点可加选/减选，点空白处或底部<b>「完成」</b>退出；浮动条上的<b>易错 / 重点 / 标签</b>会作用到全部选中节点（全部都有该标签时再点 = 全部取消）。PC：Ctrl / Shift / ⌘ + 点节点同样可加选，Esc 退出</td></tr>
         <tr><td>空格 / 1 / 2 / 3 / Esc</td><td>卡片抽屉内：空格翻面、1 忘了 2 模糊 3 记住、Esc 收起；拼写卡里回车提交答案（空提交 = 看答案）</td></tr>
       </table>
@@ -897,7 +895,7 @@ html.dark .s-badge.run{color:#fbbf24}
       <table class="help-tb">
         <tr class="hd"><th>场景</th><th>怎么做</th></tr>
         <tr><td>粘整段 Markdown</td><td>选中节点直接 Ctrl+V：<code>###</code> 成标题节点、<code>&gt;</code> 引用去掉符号成本段、列表各自成节点、表格整块成一个节点、<code>---</code> 丢弃；粘完立刻渲染，不用刷新</td></tr>
-        <tr><td>贴截图 / 拖图片</td><td>Ctrl+V 或把图片拖进画布，自动压缩后存进本地图片库；节点里只留 <code>mmimg://</code> 引用，不占笔记体积。<b>手机 / 平板</b>：⋯ 菜单 →「插入图片（拍照/相册）」，或选中节点后点操作条的「图」，会调起相机或相册</td></tr>
+        <tr><td>贴截图 / 拖图片</td><td>Ctrl+V 或把图片拖进画布，自动压缩后存进本地图片库；节点里只留 <code>mmimg://</code> 引用，不占笔记体积。<b>手机 / 平板</b>：先<b>点选目标节点</b>，再 ⋯ 菜单 →「插入图片（拍照/相册）」（或操作条的「图」），图片就挂在它下面；从相册把图<b>直接拖到某个节点上</b>松手，也会挂到那个节点下（拖动时会虚线高亮目标节点）</td></tr>
     <tr><td>加节点 / 节点操作（平板主力）</td><td><b>点选一个节点</b>，底部就会浮出操作条：编辑 / ＋子节点 / ＋同级 / 图 / 删。右下角原生工具栏里还多了一颗<b>「子节点」图标</b>（就是最左边那个"箭头钻进圆"的小图标，和全屏/放大那几个并排），选中节点后点它就是加子节点，加完直接打字。点空白处操作条自动收起，中心主题的「删 / ＋同级」会置灰<br><span style="color:var(--text2)">（长按节点被浏览器原生拖放占着——长按就是拖节点，所以节点菜单走"选中后出条"这条路）</span></td></tr>
     <tr><td>快速写公式</td><td>双击节点打开编辑框：点 <b>$ 公式</b> / <b>$$ 独立</b> 会在选中内容外面补上 <code>$…$</code>；下面的符号面板（分数、根号、上下标、Σ、∫、lim、Θ/O/Ω、≤ ≥ ∈ ∪ ∩、希腊字母、矩阵…）点一下直接补 LaTeX，再把高亮的占位改成自己的数字即可，不用背语法</td></tr>
     <tr><td>外观主题</td><td>⋯ 菜单 →「外观：跟随系统 / 浅色 / 深色」循环切换，选择记在 localStorage。以前只跟系统走，才会出现电脑黑底、平板白底</td></tr>
@@ -938,7 +936,7 @@ html.dark .s-badge.run{color:#fbbf24}
         <tr><td>合并笔记</td><td>勾选各章笔记合成一篇总图：每篇的中心主题成为总图下一个并列分支，默认折叠；节点 id 全部重生成，原笔记完全不受影响；合并后可用 <code>[[#关键词]]</code> 在总图里互跳</td></tr>
         <tr><td>导出文本</td><td>导出缩进大纲（每层两个空格），保留 <code>$公式$</code>、<code>[[链接]]</code>、<code>**粗体**</code>、表格原文，图片折叠成 <code>[图片]</code>；范围可选当前笔记 / 全部笔记（按笔记分节）；支持复制全文和下载 .md，直接粘给 AI 重排，回来再「导入」成图</td></tr>
         <tr><td>云同步</td><td>逐篇推送 + 图片逐张上传，失败自动重试并在后台继续；可勾「打开页面静默同步」「只推修改过的笔记」（本地删掉的会从云端一并删除）</td></tr>
-        <tr><td>内嵌网页</td><td>点外链打开：可在「全屏 / 右侧抽屉」间切换；抽屉左边缘 18px 热区拖动调宽（显示「420px · 92%」读数，双击复位），「收起 ›」变右侧窄条「‹ 网页」，再点展开；抽屉宽记忆在 <code>mm_webview_w</code></td></tr>
+        <tr><td>内嵌网页</td><td>点外链打开：可在「全屏 / 右侧抽屉」间切换；<b>抽屉形态下左边导图照常可点、可编辑，快捷键和底部节点操作条都还在</b>（全屏形态才算挡住画布）。抽屉左边缘 18px 热区拖动调宽（显示「420px · 92%」读数，双击复位），「收起 ›」变右侧窄条「‹ 网页」，再点展开；抽屉宽记忆在 <code>mm_webview_w</code></td></tr>
         <tr><td>B 站视频</td><td>节点里写 <code>https://www.bilibili.com/video/BVxxx</code>（或裸 <code>BVxxx</code>），会自动显示成一枚 <b>▶ 视频卡片</b>，点一下在右侧抽屉里播；<code>?p=3</code> 会带你到第 3 P。<b>想给卡片起名字</b>：写成 <code>[易错点讲解](链接)</code>，方括号里的字就是卡片标题，改标题就改这几个字；不写就用「视频 BVxxxx」兜底</td></tr>
         <tr><td>使用说明</td><td>就是本页；上方搜索框输入关键词可只保留相关条目</td></tr>
       </table>
@@ -1084,7 +1082,6 @@ html.dark .s-badge.run{color:#fbbf24}
   </div>
 </div>
 
-<button class="fs-exit" id="fsExit" title="退出全屏 (Esc)">✕ 退出全屏</button>
 <script src="./vendor/mind-elixir.global.js"></script>
 <script src="./vendor/katex/katex.min.js"></script>
 <script src="./vendor/fflate.min.js"></script>
@@ -2862,17 +2859,25 @@ function fileToImgRef(file, cb){
 }
 /* 兼容旧调用名（内部已改为图片库引用） */
 function fileToDataUrl(file, cb){ fileToImgRef(file, cb); }
-/* 在选中节点下插入一个图片节点（srcRef 为图片库引用 mmimg://id 或外链 URL）；无选中则挂根节点 */
-function insertImageNode(dataUrl, alt, w, h){
+/* 在选中节点下插入一个图片节点（srcRef 为图片库引用 mmimg://id 或外链 URL）。
+   targetEl 可显式指定父节点（拖放落到哪个节点、选图前记下的那个节点）；
+   都没给才退回"当前选中"，再没有就挂中心主题末尾。 */
+function insertImageNode(dataUrl, alt, w, h, targetEl){
   if(!mind || !mind.nodeData || !curNote){ setStatus('请先打开一篇笔记', true); return null; }
   if(filterBackup){ setStatus('过滤视图中不能加图片，取消过滤后再操作', true); return null; }
+  var anchorEl = (targetEl && targetEl.nodeObj) ? targetEl : null;
+  if(!anchorEl){
+    var selEl0 = getSelectedEl();
+    if(selEl0 && selEl0.nodeObj) anchorEl = selEl0;
+  }
   var parent = mind.nodeData;
-  var selEl = getSelectedEl();
-  if(selEl && selEl.nodeObj){
-    var found = findNodeData(mind.nodeData, selEl.nodeObj.id);
-    if(found) parent = found;
+  if(anchorEl){
+    var found = findNodeData(mind.nodeData, anchorEl.nodeObj.id);
+    if(found) parent = found; else anchorEl = null;
   }
   if(!parent.children) parent.children = [];
+  var parentName = '';
+  try{ parentName = String(inlineHtml(parent.topic||'')).replace(/<[^>]*>/g,'').slice(0,14); }catch(e){ parentName=''; }
   var safeAlt = String(alt||'截图').replace(/[\]\[()]/g,'').trim() || '截图';
   var id = 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
   /* 压缩后的像素尺寸仅用于等比缩到导图显示上限 340×170，避免节点内图片过宽 */
@@ -2884,6 +2889,8 @@ function insertImageNode(dataUrl, alt, w, h){
   var size = (dw && dh) ? ' ='+dw+'x'+dh : '';
   var node = { id:id, topic:'!['+safeAlt+']('+dataUrl+size+')', expanded:true, children:[] };
   parent.children.push(node);
+  /* 父节点要是收起的，先展开，否则新图片藏在里头看不见 */
+  try{ parent.expanded = true; }catch(e){}
   try{ mind.bus.fire('operation', {name:'addChild', obj:node}); }catch(e){}
   queueSave();
   setTimeout(function(){
@@ -2893,7 +2900,8 @@ function insertImageNode(dataUrl, alt, w, h){
       try{ centerElInMap(dom); }catch(e2){}
     }
   }, 260);
-  setStatus('已插入图片节点', true);
+  setStatus(anchorEl ? ('已插入图片，挂在「' + (parentName || '所选节点') + '」下面')
+                     : '已插入图片（没选节点，先挂到中心主题末尾；点选节点后再插图就会挂在它下面）', true);
   return node;
 }
 /* 在选中节点下插入一个 Markdown 表格节点：清晰不糊、可双击编辑，替代表格截图 */
@@ -3436,6 +3444,8 @@ function applyWvMode(mode){
   if(b){ b.textContent = mode === 'dock' ? '全屏' : '右侧抽屉'; b.title = mode === 'dock' ? '切换回全屏预览' : '切换为右侧贴边抽屉，导图仍可操作'; }
   try{ localStorage.setItem(WV_MODE_KEY, mode); }catch(e){}
   applyWvWidth();
+  /* 切到抽屉形态后画布又能操作了，把底部节点操作条重新算一次（切回全屏则自动收起） */
+  try{ scheduleNodeOps(); }catch(e){}
 }
 /* 抽屉左边缘拖拽调宽（只在 dock 形态生效）：pointer 事件，鼠标和手指同一套；
    触摸屏没有 hover，手柄在 pointer:coarse 下常显；另有「宽度」按钮切档位，比拖更稳 */
@@ -3565,6 +3575,9 @@ function closeWebview(){
   m.classList.remove('show');
   /* 关闭即置空 src，释放外部页面的内存与进程 */
   if(f){ f.src = 'about:blank'; }
+  try{ scheduleNodeOps(); }catch(e){}
+  /* 焦点交还画布：在 iframe 里点过之后焦点会被它拿走，快捷键（Tab/Enter/Delete）全靠画布收 keydown */
+  try{ ensureMapFocus(); }catch(e){}
 }
 
 /* ===== 卡片复习（Anki 模式）=====
@@ -4075,7 +4088,7 @@ document.addEventListener('keydown', function(e){
     closeWebview();
     return;
   }
-  /* 最后：全屏状态用 Esc 退出（板端没有 Esc，用右下角按钮） */
+  /* 最后：全屏状态用 Esc 退出（板端没有 Esc，用右下角那颗 ⛶ 再点一次） */
   if(document.body.classList.contains('fs-on')){
     e.preventDefault(); e.stopImmediatePropagation();
     exitFs();
@@ -4783,9 +4796,17 @@ function insertRtTextSimple(txt){
 /* ===== 移动端插图：相册 / 拍照 =====
    PC 靠拖拽和 Ctrl+V，手机平板没有这两样，走系统文件选择器（会带出相机）。
    target='node' → 落成图片节点；target='rt' → 插进编辑框光标处 */
-var imgPickTarget = null;
+var imgPickTarget = null, imgPickNodeId = null;
 function openImgPick(target){
   imgPickTarget = target || 'node';
+  /* 记住"点按钮那一刻"选中的是哪个节点：iOS 调起相机/相册会打断页面，
+     回来后库的选中态可能已经没了，只靠插入时再读选中会一路退到根节点（插到最底部） */
+  imgPickNodeId = null;
+  if(imgPickTarget !== 'rt'){
+    var se = (typeof getSelectedEl === 'function') ? getSelectedEl() : null;
+    var t = (typeof nodeOpsTarget !== 'undefined' && nodeOpsTarget) ? nodeOpsTarget : null;
+    imgPickNodeId = (se && se.nodeObj) ? se.nodeObj.id : (t && t.nodeObj ? t.nodeObj.id : null);
+  }
   var f = $('imgPick');
   if(!f){ setStatus('当前浏览器不支持选图', true); return; }
   try{ f.value = ''; }catch(e){}
@@ -4800,6 +4821,8 @@ function bindImgPick(){
     if(!file) return;
     if(!/^image\//.test(file.type)){ setStatus('只能选图片文件（jpg/png/heic）', true); return; }
     var tgt = imgPickTarget; imgPickTarget = null;
+    var anchorDom = imgPickNodeId ? findNodeDom(imgPickNodeId) : null;
+    imgPickNodeId = null;
     setStatus('正在压缩并保存图片…', false);
     fileToImgRef(file, function(ref, w, h){
       if(!ref){ setStatus('图片读取失败，换一张试试', true); return; }
@@ -4807,7 +4830,7 @@ function bindImgPick(){
         insertRtImageRef(ref, file.name || '图片', w, h);
         setStatus('已插入图片，记得点「保存」', true);
       }else{
-        insertImageNode(ref, file.name || '图片', w, h);
+        insertImageNode(ref, file.name || '图片', w, h, anchorDom);
       }
     });
   });
@@ -4929,7 +4952,7 @@ function installDblClickInterceptor(){  try{
         var t = e.target;
         if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
         if(!mind || !mind.editable) return;
-        if(document.querySelector('.modal.show')) return;
+        if(blockingModal()) return;
         var selEl = getSelectedEl();
         if(!selEl || !selEl.nodeObj) return;
         e.preventDefault();
@@ -4975,7 +4998,7 @@ function ensureMapFocus(){
     var ae = document.activeElement;
     /* 输入类与下拉控件都不能抢焦点（SELECT 被抢会立刻收起原生下拉菜单） */
     if(ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || ae.isContentEditable)) return;
-    if(document.querySelector('.modal.show')) return;
+    if(blockingModal()) return;
     var m = document.querySelector('#map .map-canvas');
     if(!m){ m = document.getElementById('map'); }
     if(m && ae !== m) m.focus({preventScroll:true});
@@ -5000,10 +5023,10 @@ function ensureMapFocus(){
 function isTouchUI(){
   try{ return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); }catch(e){ return false; }
 }
-/* ===== 全屏：整页（含工具栏）进全屏，板端靠右下角按钮退出 =====
-   库自带的「全屏」只对 #map 那个盒子 requestFullscreen，工具栏在盒子外 → 全屏后什么工具都点不到，
-   而且退出只能靠 Esc（平板没有）。这里拦下那个按钮，改成 documentElement 全屏 + body.fs-on 兜底：
-   浏览器不支持（iPad Safari）就只铺满视口，工具和退出按钮一直可用。 */
+/* ===== 全屏：整页（含工具栏）进全屏，进出都用原生那颗 ⛶ =====
+   库自带的「全屏」只对 #map 那个盒子 requestFullscreen，工具栏在盒子外 → 全屏后什么工具都点不到。
+   这里拦下那个按钮，改成 documentElement 全屏 + body.fs-on 兜底（浏览器不支持就只铺满视口），
+   并且让同一颗图标变成开关：点一次进、再点一次退。不再单独做「✕ 退出全屏」按钮。 */
 function fsIsOn(){
   return !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
 }
@@ -5023,7 +5046,7 @@ function enterFs(){
           : el.msRequestFullscreen ? el.msRequestFullscreen() : null;
     if(p && p.then) p.catch(function(){ /* 不支持就停在伪全屏 */ });
   }catch(e){}
-  setStatus('已进入全屏：点右下角「✕ 退出全屏」或按 Esc 退出');
+  setStatus('已进入全屏：再点一次右下角 ⛶ 退出');
 }
 function exitFs(){
   fsApplyUi(false);
@@ -5038,22 +5061,15 @@ function toggleFs(){
   if(document.body.classList.contains('fs-on')) exitFs(); else enterFs();
 }
 function bindFs(){
-  var b = $('fsExit');
-  if(b && !b._fsBound){
-    b._fsBound = true;
-    b.onclick = function(e){ e.preventDefault(); e.stopPropagation(); exitFs(); };
-  }
   var map = $('map');
   if(map && !map._fsBound){
     map._fsBound = true;
-    /* 库的 #fullscreen 在 #map 里，捕获阶段抢过来，别让它把工具栏关在外面。
-       退出只留一条路：右下角「✕ 退出全屏」（或系统 Esc），这里再点 ⛶ 只负责进 */
+    /* 库的 #fullscreen 在 #map 里，捕获阶段抢过来：改成整页全屏，并做成开关 */
     map.addEventListener('click', function(e){
       var t = e.target;
       if(t && t.closest && t.closest('#fullscreen')){
         e.preventDefault(); e.stopPropagation();
-        if(fsIsOn()){ setStatus('已全屏：点右下角「✕ 退出全屏」或按 Esc 退出', false); return; }
-        enterFs();
+        toggleFs();
       }
     }, true);
   }
@@ -5122,10 +5138,22 @@ function hideNodeOps(){
   var b = $('nodeOps'); if(b) b.classList.add('hidden');
   nodeOpsTarget = null;
 }
+/* 有没有「真正挡住画布」的弹窗。
+   右侧贴边抽屉（#modalWeb.dock）只盖住右边一条、左边导图照样能点能编辑，
+   所以它不算挡住 —— 否则一开侧边网页，快捷键焦点回填和底部操作条都会被误判成"弹窗打开"而失效 */
+function blockingModal(){
+  var list = document.querySelectorAll('.modal.show');
+  for(var i=0;i<list.length;i++){
+    var m = list[i];
+    if(m.id === 'modalWeb' && m.classList.contains('dock')) continue;
+    return m;
+  }
+  return null;
+}
 function refreshNodeOps(){
   var bar = $('nodeOps');
   if(!bar) return;
-  var modalOpen = !!document.querySelector('.modal.show');
+  var modalOpen = !!blockingModal();
   var els = mselEls();
   var single = !msel.on && els.length === 1 && els[0] && els[0].nodeObj;
   if(!single || !curNote || modalOpen || present.on){ hideNodeOps(); return; }
@@ -5639,6 +5667,7 @@ function initMind(data){
   if(!document._imgDropBound){
     document._imgDropBound = true;
     var mapEl0 = document.getElementById('map');
+    var lastDropNode = null;
     function pickImageFile(files){
       for(var i=0;i<files.length;i++){
         if(/^image\//.test(files[i].type)) return files[i];
@@ -5649,14 +5678,40 @@ function initMind(data){
       mapEl0.addEventListener('dragover', function(e){
         if(e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') >= 0){
           e.preventDefault(); e.dataTransfer.dropEffect = 'copy';
+          /* 高亮手指/鼠标下方那个节点：告诉用户"松手会挂到它下面" */
+          try{
+            var under = document.elementFromPoint(e.clientX, e.clientY);
+            var tpc = under && under.closest ? under.closest('me-tpc') : null;
+            if(tpc !== lastDropNode){
+              if(lastDropNode) lastDropNode.classList.remove('mm-drop-into');
+              lastDropNode = tpc;
+              if(tpc) tpc.classList.add('mm-drop-into');
+            }
+          }catch(err){}
         }
+      });
+      function clearDropHint(){
+        if(lastDropNode){ lastDropNode.classList.remove('mm-drop-into'); lastDropNode = null; }
+      }
+      mapEl0.addEventListener('dragleave', function(e){
+        if(!e.relatedTarget || !mapEl0.contains(e.relatedTarget)) clearDropHint();
       });
       mapEl0.addEventListener('drop', function(e){
         if(!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
         var f = pickImageFile(e.dataTransfer.files);
         if(!f) return;
         e.preventDefault();
-        fileToDataUrl(f, function(url, w, h){ insertImageNode(url, f.name, w, h); });
+        /* 落在哪个节点上就挂到哪个节点下（iPad 从相册拖图进来时靠这个定位，
+           以前一律挂根节点 → 看起来永远插在最底部） */
+        var targetEl = null;
+        try{
+          var under = document.elementFromPoint(e.clientX, e.clientY);
+          var tpc = under && under.closest ? under.closest('me-tpc') : null;
+          if(tpc && tpc.nodeObj) targetEl = tpc;
+        }catch(err){}
+        if(!targetEl && lastDropNode) targetEl = lastDropNode;
+        clearDropHint();
+        fileToDataUrl(f, function(url, w, h){ insertImageNode(url, f.name, w, h, targetEl); });
       });
     }
     /* 结束可能激活的编辑框，并移除浏览器原生插进去的 <img>：
@@ -5672,7 +5727,7 @@ function initMind(data){
     }
     /* 捕获阶段先于浏览器默认行为：剪贴板里有图片就拦截，不往编辑框/页面里原生插入 */
     document.addEventListener('paste', function(e){
-      if(document.querySelector('.modal.show')) return;   /* 弹窗打开时粘贴交给弹窗 */
+      if(blockingModal()) return;   /* 弹窗打开时粘贴交给弹窗（侧边抽屉不算，导图照常贴） */
       var items = e.clipboardData && e.clipboardData.items;
       if(!items) return;
       var file = null;
