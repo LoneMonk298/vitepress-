@@ -2029,6 +2029,7 @@ body.dark .mm-head{border-color:#334155}
 body.dark .mm-head .mm-t{color:#e2e8f0}
 body.dark .mm-head a.mm-new,body.dark .mm-head button,body.dark .mm-btn{background:#1e293b;color:#cbd5e1;border-color:#334155}
 </style>
+<script src="mindmaps/api.js"></script>
 </head>
 <body>
 <div class="container">
@@ -2237,38 +2238,42 @@ body.dark .mm-head a.mm-new,body.dark .mm-head button,body.dark .mm-btn{backgrou
 <div class="modal-overlay sync-modal" id="sync-modal">
   <div class="modal">
     <h3>☁️ 云同步</h3>
-    <p style="font-size:13px;color:#6b7280;margin-bottom:12px">使用 jsonbin.io 多设备同步学习数据</p>
-    
-    <div class="sync-status info" id="sync-status"></div>
-    
-    <div class="form-group">
-      <label>Access Key ID</label>
-      <input autocomplete="off" data-lpignore="true" spellcheck="false" type="text" id="sync-key-id" placeholder="输入你的 Access Key ID">
+    <p style="font-size:13px;color:#6b7280;margin-bottom:12px">登录后同步到自建服务，与「408 思维导图」共用一套账号</p>
+
+    <div class="sync-status" id="sync-status"></div>
+
+    <div id="auth-anon">
+      <div class="form-group">
+        <label>账号</label>
+        <input autocomplete="username" data-lpignore="true" spellcheck="false" type="text" id="acc-user" placeholder="账号">
+      </div>
+      <div class="form-group">
+        <label>密码</label>
+        <input autocomplete="current-password" data-lpignore="true" spellcheck="false" type="password" id="acc-pass" placeholder="密码（至少 8 位）">
+      </div>
+      <div class="modal-actions" style="margin-top:14px">
+        <button class="action-btn primary" onclick="doLogin()">登录</button>
+        <button class="action-btn" id="btnRegister" style="display:none" onclick="doRegister()">注册</button>
+      </div>
     </div>
-    <div class="form-group">
-      <label>X-Access-Key</label>
-      <input autocomplete="off" data-lpignore="true" spellcheck="false" type="password" id="sync-access-key" placeholder="输入你的 X-Access-Key">
+
+    <div id="auth-on" style="display:none">
+      <p style="font-size:13px;color:#374151;margin-bottom:12px">已登录：<b id="acc-name">-</b></p>
+      <div class="sync-btn-group">
+        <button class="sync-btn pull" onclick="syncPull()">⬇️ 从云端拉取</button>
+        <button class="sync-btn push" onclick="syncPush()">⬆️ 推送到云端</button>
+      </div>
     </div>
-    <div class="form-group">
-      <label>Bin ID（第一次使用留空，推送后自动创建）</label>
-      <input autocomplete="off" data-lpignore="true" spellcheck="false" type="text" id="sync-bin-id" placeholder="已有Bin ID则填入，没有则留空">
-    </div>
-    
-    <div class="sync-btn-group">
-      <button class="sync-btn pull" onclick="syncPull()">⬇️ 从云端拉取</button>
-      <button class="sync-btn push" onclick="syncPush()">⬆️ 推送到云端</button>
-    </div>
-    
+
     <div class="sync-last-time" id="sync-last-time"></div>
-    
+
     <div class="sync-info-text">
-      💡 第一次使用：填好两个Key，Bin ID留空，点「推送到云端」会自动创建Bin，然后把Bin ID保存下来。<br>
-      其他设备：填入相同的Key和Bin ID，点「从云端拉取」即可同步。
+      💡 登录后点「推送到云端」上传本机数据；换设备登录后点「从云端拉取」。云端有更新时会先问你，不会直接覆盖。
     </div>
-    
+
     <div class="modal-actions" style="margin-top:14px">
       <button class="action-btn" style="background:#e5e7eb;color:#374151" onclick="closeSyncModal()">关闭</button>
-      <button class="action-btn primary" onclick="saveSyncConfig()">保存配置</button>
+      <button class="action-btn" id="btnLogout" style="display:none" onclick="doLogout()">退出登录</button>
     </div>
   </div>
 </div>
@@ -2666,55 +2671,99 @@ function toggleTheme() {
 
 
 
-// Cloud sync with jsonbin.io
-const SYNC_CONFIG_KEY = 'kaoyan_408_sync_config';
-let syncConfig = { keyId: '', accessKey: '', binId: '' };
+// ===== 云同步：自建 API（server/ + MySQL，与 408 思维导图共用一套账号）=====
+const STUDY_DOC_KEY = 'study-table';
+const LS_STUDY_REV = 'kaoyan_408_rev';
+let syncUser = null;
 
-function loadSyncConfig() {
-  const saved = localStorage.getItem(SYNC_CONFIG_KEY);
-  if (saved) {
-    try { syncConfig = JSON.parse(saved); } catch(e) {}
-  }
+function updateSyncStatus(type, message) {
+  const el = document.getElementById('sync-status');
+  if (!el) return;
+  el.className = 'sync-status ' + (type || '');
+  if (message) { el.textContent = message; el.classList.add('show'); }
+  else { el.textContent = ''; el.classList.remove('show'); }
 }
 
-function saveSyncConfigLocal() {
-  localStorage.setItem(SYNC_CONFIG_KEY, JSON.stringify(syncConfig));
+function syncRev() { return Number(localStorage.getItem(LS_STUDY_REV) || 0); }
+function setSyncRev(v) { localStorage.setItem(LS_STUDY_REV, String(v || 0)); }
+
+function markSyncTime() {
+  const now = new Date().toLocaleString('zh-CN');
+  localStorage.setItem('kaoyan_408_last_sync', now);
+  const el = document.getElementById('sync-last-time');
+  if (el) el.textContent = '上次同步: ' + now;
+}
+
+function renderSyncAuth() {
+  const anon = document.getElementById('auth-anon');
+  const on = document.getElementById('auth-on');
+  if (anon) anon.style.display = syncUser ? 'none' : 'block';
+  if (on) on.style.display = syncUser ? 'block' : 'none';
+  if (syncUser) {
+    const n = document.getElementById('acc-name');
+    if (n) n.textContent = syncUser.displayName || syncUser.username;
+  }
+  const lo = document.getElementById('btnLogout');
+  if (lo) lo.style.display = syncUser ? '' : 'none';
+}
+
+async function refreshSyncUser() {
+  if (!window.MMApi) return null;
+  const r = await MMApi.me();
+  syncUser = r.ok ? r.data.user : null;
+  renderSyncAuth();
+  return syncUser;
 }
 
 function openSyncModal() {
-  loadSyncConfig();
-  document.getElementById('sync-key-id').value = syncConfig.keyId || '';
-  document.getElementById('sync-access-key').value = syncConfig.accessKey || '';
-  document.getElementById('sync-bin-id').value = syncConfig.binId || '';
+  document.getElementById('sync-modal').classList.add('show');
   updateSyncStatus('', '');
-  
   const lastSync = localStorage.getItem('kaoyan_408_last_sync');
   document.getElementById('sync-last-time').textContent = lastSync ? ('上次同步: ' + lastSync) : '';
-  
-  document.getElementById('sync-modal').classList.add('show');
+  if (!window.MMApi) { updateSyncStatus('error', '未加载 api.js，请刷新页面'); return; }
+  refreshSyncUser().then(async () => {
+    const meta = await MMApi.meta();
+    const reg = document.getElementById('btnRegister');
+    if (reg) reg.style.display = meta.ok && meta.data.allowRegister ? '' : 'none';
+    if (syncUser) updateSyncStatus('info', '已登录，本机记录的云端 rev ' + syncRev());
+  });
 }
 
 function closeSyncModal() {
   document.getElementById('sync-modal').classList.remove('show');
 }
 
-function saveSyncConfig() {
-  syncConfig.keyId = document.getElementById('sync-key-id').value.trim();
-  syncConfig.accessKey = document.getElementById('sync-access-key').value.trim();
-  syncConfig.binId = document.getElementById('sync-bin-id').value.trim();
-  saveSyncConfigLocal();
-  updateSyncStatus('success', '✓ 配置已保存');
+async function doLogin() {
+  const u = document.getElementById('acc-user').value.trim();
+  const p = document.getElementById('acc-pass').value;
+  if (!u || !p) { updateSyncStatus('error', '请填写账号和密码'); return; }
+  updateSyncStatus('info', '正在登录…');
+  const r = await MMApi.login(u, p);
+  if (!r.ok) { updateSyncStatus('error', r.message || ('登录失败（' + r.status + '）')); return; }
+  syncUser = r.data.user;
+  document.getElementById('acc-pass').value = '';
+  renderSyncAuth();
+  updateSyncStatus('success', '✓ 已登录：' + (syncUser.displayName || syncUser.username));
 }
 
-function updateSyncStatus(type, message) {
-  const el = document.getElementById('sync-status');
-  el.className = 'sync-status ' + type;
-  if (message) {
-    el.textContent = message;
-    el.classList.add('show');
-  } else {
-    el.classList.remove('show');
-  }
+async function doRegister() {
+  const u = document.getElementById('acc-user').value.trim();
+  const p = document.getElementById('acc-pass').value;
+  if (!u || !p) { updateSyncStatus('error', '先填账号和密码（至少 8 位）再注册'); return; }
+  updateSyncStatus('info', '正在注册…');
+  const r = await MMApi.register(u, p);
+  if (!r.ok) { updateSyncStatus('error', r.message || ('注册失败（' + r.status + '）')); return; }
+  syncUser = r.data.user;
+  document.getElementById('acc-pass').value = '';
+  renderSyncAuth();
+  updateSyncStatus('success', '✓ 注册成功并已登录');
+}
+
+async function doLogout() {
+  await MMApi.logout();
+  syncUser = null;
+  renderSyncAuth();
+  updateSyncStatus('info', '已退出登录，数据仍保存在本机');
 }
 
 // Build full data payload for sync
@@ -2738,112 +2787,58 @@ function applySyncPayload(payload) {
 }
 
 async function syncPush() {
-  saveSyncConfig();
-  
-  if (!syncConfig.keyId || !syncConfig.accessKey) {
-    updateSyncStatus('error', '请先填写 Access Key ID 和 X-Access-Key');
+  if (!window.MMApi) { updateSyncStatus('error', '未加载 api.js，请刷新页面'); return; }
+  if (!syncUser) { updateSyncStatus('error', '请先登录'); return; }
+  updateSyncStatus('info', '正在推送到云端…');
+  const content = JSON.stringify(buildSyncPayload());
+  const baseRev = syncRev();
+  let r = await MMApi.put(STUDY_DOC_KEY, { content: content, kind: 'study', title: '408 考点学习管理表', baseRev: baseRev });
+  if (!r.ok && r.status === 409) {
+    if (confirm('云端已有更新（rev ' + r.data.serverRev + '）。\n用本机数据覆盖云端？取消则保留云端，稍后可再拉取。')) {
+      r = await MMApi.put(STUDY_DOC_KEY, { content: content, kind: 'study', title: '408 考点学习管理表', baseRev: baseRev, force: true });
+    } else {
+      updateSyncStatus('info', '已保留云端版本');
+      return;
+    }
+  }
+  if (!r.ok) {
+    if (r.status === 401) { syncUser = null; renderSyncAuth(); }
+    updateSyncStatus('error', r.message || ('推送失败（' + r.status + '）'));
     return;
   }
-  
-  updateSyncStatus('info', '正在推送数据到云端...');
-  
-  const payload = buildSyncPayload();
-  
-  try {
-    if (syncConfig.binId) {
-      // Update existing bin
-      const response = await fetch('https://api.jsonbin.io/v3/b/' + syncConfig.binId, {
-        method: 'PUT',
-        headers: {
-          'X-Access-Key': syncConfig.accessKey,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(payload)
-      });
-      
-      if (!response.ok) throw new Error('推送失败: ' + response.status);
-      const result = await response.json();
-      updateSyncStatus('success', '✓ 推送成功！数据已同步到云端');
-      
-    } else {
-      // Create new bin
-      const response = await fetch('https://api.jsonbin.io/v3/b', {
-        method: 'POST',
-        headers: {
-          'X-Access-Key': syncConfig.accessKey,
-          'Content-Type': 'application/json',
-          'X-Bin-Name': 'kaoyan_408_data',
-          'X-Bin-Private': 'true'
-        },
-        body: JSON.stringify(payload)
-      });
-      
-      if (!response.ok) throw new Error('创建失败: ' + response.status);
-      const result = await response.json();
-      syncConfig.binId = result.metadata.id;
-      document.getElementById('sync-bin-id').value = syncConfig.binId;
-      saveSyncConfigLocal();
-      updateSyncStatus('success', '✓ 创建成功！Bin ID: ' + syncConfig.binId + '（请保存好）');
-    }
-    
-    const now = new Date().toLocaleString('zh-CN');
-    localStorage.setItem('kaoyan_408_last_sync', now);
-    document.getElementById('sync-last-time').textContent = '上次同步: ' + now;
-    
-  } catch(e) {
-    console.error('Sync push error:', e);
-    updateSyncStatus('error', '推送失败: ' + e.message);
-  }
+  setSyncRev(r.data.rev);
+  markSyncTime();
+  updateSyncStatus('success', '✓ 推送成功，云端 rev ' + r.data.rev);
 }
 
 async function syncPull() {
-  saveSyncConfig();
-  
-  if (!syncConfig.keyId || !syncConfig.accessKey) {
-    updateSyncStatus('error', '请先填写 Access Key ID 和 X-Access-Key');
+  if (!window.MMApi) { updateSyncStatus('error', '未加载 api.js，请刷新页面'); return; }
+  if (!syncUser) { updateSyncStatus('error', '请先登录'); return; }
+  updateSyncStatus('info', '正在从云端拉取…');
+  const r = await MMApi.get(STUDY_DOC_KEY);
+  if (!r.ok) {
+    if (r.status === 404) { updateSyncStatus('error', '云端还没有数据，先点「推送到云端」'); return; }
+    if (r.status === 401) { syncUser = null; renderSyncAuth(); }
+    updateSyncStatus('error', r.message || ('拉取失败（' + r.status + '）'));
     return;
   }
-  
-  if (!syncConfig.binId) {
-    updateSyncStatus('error', '请先填写 Bin ID（首次使用请先推送）');
+  const rev = Number(r.data.doc.rev);
+  if (!confirm('确定用云端数据覆盖本机数据吗？（云端 rev ' + rev + '）')) {
+    updateSyncStatus('info', '已取消');
     return;
   }
-  
-  updateSyncStatus('info', '正在从云端拉取数据...');
-  
   try {
-    const response = await fetch('https://api.jsonbin.io/v3/b/' + syncConfig.binId + '/latest', {
-      method: 'GET',
-      headers: {
-        'X-Access-Key': syncConfig.accessKey
-      }
-    });
-    
-    if (!response.ok) throw new Error('拉取失败: ' + response.status);
-    const result = await response.json();
-    
-    if (!result.record) throw new Error('数据格式不正确');
-    
-    if (!confirm('确定要用云端数据覆盖本地数据吗？此操作不可撤销。')) {
-      updateSyncStatus('info', '已取消');
-      return;
-    }
-    
-    applySyncPayload(result.record);
-    renderTabs();
-    renderTable();
-    updateStats();
-    
-    const now = new Date().toLocaleString('zh-CN');
-    localStorage.setItem('kaoyan_408_last_sync', now);
-    document.getElementById('sync-last-time').textContent = '上次同步: ' + now;
-    
-    updateSyncStatus('success', '✓ 拉取成功！数据已更新');
-    
-  } catch(e) {
-    console.error('Sync pull error:', e);
-    updateSyncStatus('error', '拉取失败: ' + e.message);
+    applySyncPayload(JSON.parse(r.data.doc.content));
+  } catch (e) {
+    updateSyncStatus('error', '云端数据解析失败：' + e.message);
+    return;
   }
+  renderTabs();
+  renderTable();
+  updateStats();
+  setSyncRev(rev);
+  markSyncTime();
+  updateSyncStatus('success', '✓ 拉取成功，云端 rev ' + rev);
 }
 
 // Pomodoro timer (mini floating window, work 45min / break 5min)

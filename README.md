@@ -215,8 +215,10 @@ isTop: false
 
 - 左侧按科目/章节切换，点击加载对应章节
 - 支持展开、折叠、拖拽与直接编辑
-- 编辑结果自动保存到浏览器，可通过 jsonbin 多端同步
+- 本地优先：编辑即时存本机（localStorage），登录后按 `rev` 增量同步到自建服务（`server/` + MySQL）
 - 支持 URL 定位：`/mindmaps/#0-1|线性表的应用`
+
+同步服务见 [`server/README.md`](server/README.md)：Node/Fastify + MySQL，账号体系 + 乐观锁增量同步（`users` / `sessions` / `docs` 三张表），与「学习管理表」共用一套账号。
 
 ### 学习管理表（`docs/public/考研408考点学习管理表.html`）
 

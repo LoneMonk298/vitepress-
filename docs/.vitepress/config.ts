@@ -1,9 +1,38 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { defineConfig } from 'vitepress';
 import { withMermaid } from 'vitepress-plugin-mermaid'
 import { metaData } from './config/constants';
 import { head } from './config/head';
 import { markdown } from './config/markdown';
 import { themeConfig } from './config/theme';
+
+/**
+ * 开发服务器把 /notes/、/mindmaps/ 这类「静态目录」映射到 index.html。
+ * 生产环境由静态服务器做目录索引，行为一致；否则 dev 下会落到 VitePress 的 404 页。
+ */
+const servePublicDirIndex = () => ({
+  name: 'local:serve-public-dir-index',
+  apply: 'serve' as const,
+  configureServer(server: any) {
+    const pubDir = path.resolve(process.cwd(), 'docs/public');
+    server.middlewares.use((req: any, _res: any, next: any) => {
+      const raw = req.url || '';
+      const q = raw.indexOf('?');
+      const pathname = q >= 0 ? raw.slice(0, q) : raw;
+      const search = q >= 0 ? raw.slice(q) : '';
+      if (pathname.length > 1 && pathname.endsWith('/')) {
+        let decoded = pathname;
+        try {
+          decoded = decodeURIComponent(pathname);
+        } catch {}
+        const candidate = path.join(pubDir, decoded, 'index.html');
+        if (fs.existsSync(candidate)) req.url = pathname + 'index.html' + search;
+      }
+      next();
+    });
+  },
+});
 
 export default withMermaid(
   defineConfig({
@@ -49,6 +78,18 @@ export default withMermaid(
 
     head, // <head>内标签配置
     markdown: markdown, // Markdown配置
+    // 本地开发：把 /api 转发到自建同步服务（server/），生产环境由 nginx 反代
+    vite: {
+      plugins: [servePublicDirIndex()],
+      server: {
+        proxy: {
+          '/api': {
+            target: 'http://127.0.0.1:8787',
+            changeOrigin: false,
+          },
+        },
+      },
+    },
     vue: {
       template: {
         compilerOptions: {

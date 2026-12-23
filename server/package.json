@@ -1,0 +1,21 @@
+{
+  "name": "lonemonk-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Lonemonk 自建同步服务：账号 + 增量文档同步（MySQL）",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "db:start": "node scripts/start-db.mjs",
+    "db:init": "node scripts/init-db.mjs",
+    "db:seed": "node scripts/seed.mjs"
+  },
+  "dependencies": {
+    "fastify": "^5.2.1",
+    "mysql2": "^3.11.5"
+  }
+}

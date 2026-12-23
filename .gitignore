@@ -42,3 +42,7 @@ admin-dist/
 
 # npm lock（本项目使用 pnpm）
 package-lock.json
+
+# 本地临时产物：老版本备份、调试截图，不进仓库
+docs/public/_backup/
+docs/public/_shots/

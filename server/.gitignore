@@ -1,0 +1,7 @@
+node_modules/
+.env
+*.log
+
+# 根 .gitignore 统一忽略 package-lock.json，但服务端用 npm，
+# 锁文件要跟着走，否则另一台机器装出来的依赖版本会漂
+!package-lock.json

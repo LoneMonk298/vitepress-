@@ -88,27 +88,28 @@ button.pri{background:var(--pri);color:#fff;border-color:var(--pri)}
 <div class="modal" id="modal">
   <div class="mbox">
     <h3>☁️ 云同步</h3>
-    <p>使用 jsonbin.io 多设备同步导图编辑（与「408学习表」同一套凭证）。<br>
-    <b>请用独立的 Bin</b>，勿与学习管理表共用，否则会互相覆盖。</p>
+    <p>登录后自动增量同步到自建服务（Fastify + MySQL）。未登录时编辑只存在本机，功能不受影响。</p>
 
-    <div id="sync-status"></div>
+    <div id="sync-status" class="sync-status"></div>
 
-    <label>Access Key ID</label>
-    <input autocomplete="off" data-lpignore="true" spellcheck="false" type="text" id="sync-key-id" placeholder="输入你的 Access Key ID">
-    <label>X-Access-Key</label>
-    <input autocomplete="off" data-lpignore="true" spellcheck="false" type="password" id="sync-access-key" placeholder="输入你的 X-Access-Key">
-    <label>Bin ID（第一次使用留空，推送后自动创建）</label>
-    <input autocomplete="off" data-lpignore="true" spellcheck="false" type="text" id="sync-bin-id" placeholder="已有Bin ID则填入，没有则留空">
+    <div id="auth-anon">
+      <label>账号</label>
+      <input autocomplete="username" data-lpignore="true" spellcheck="false" type="text" id="acc-user" placeholder="账号">
+      <label>密码</label>
+      <input autocomplete="current-password" data-lpignore="true" spellcheck="false" type="password" id="acc-pass" placeholder="密码（至少 8 位）">
+      <div class="row"><button class="pri" id="btnLogin">登录</button><button id="btnRegister">注册</button></div>
+    </div>
 
-    <div class="row">
-      <button id="btnDown">⬇️ 从云端拉取</button>
-      <button class="pri" id="btnUp">⬆️ 推送到云端</button>
+    <div id="auth-on" style="display:none">
+      <p style="margin-bottom:12px">已登录：<b id="acc-name">-</b></p>
+      <div class="row"><button id="btnPullAll">⬇️ 拉取云端</button><button class="pri" id="btnPushAll">⬆️ 推送本机</button></div>
+      <div class="row"><button id="btnLogout">退出登录</button></div>
     </div>
 
     <div id="sync-last-time" style="font-size:12px;color:var(--text2);margin-top:12px"></div>
 
     <p style="font-size:12px;color:var(--text2);line-height:1.7;margin:10px 0 0">
-      ❓ 第一次使用：填好两个 Key，Bin ID 留空，点「推送到云端」会自动创建 Bin，然后把 Bin ID 保存下来。
+      编辑即时存本机，登录后约 2 秒自动推这一章；两端都改过会弹窗让你决定用哪一份。
     </p>
 
     <div class="row"><button id="btnClose">关闭</button></div>
@@ -116,6 +117,7 @@ button.pri{background:var(--pri);color:#fff;border-color:var(--pri)}
 </div>
 
 <script src="./vendor/mind-elixir.global.js"></script>
+<script src="./api.js"></script>
 <script>
 (function(){
 var LS_CFG='mm408_cfg', LS_PFX='mm408:';
@@ -130,7 +132,7 @@ function setStatus(t,keep){
   if(keep) return;
   clearTimeout(timer); timer=setTimeout(function(){ $('status').textContent=''; },4000);
 }
-function edited(f){ return !!localStorage.getItem(LS_PFX+f); }
+function edited(f){ return isDirty(f) || (!authUser && !!localStorage.getItem(LS_PFX+f)); }
 
 function loadScript(src){
   return new Promise(function(res,rej){
@@ -238,14 +240,16 @@ function queueSave(){
   queueSave._t=setTimeout(function(){
     try{
       localStorage.setItem(LS_PFX+curFile, JSON.stringify(mind.getData()));
+      setDirty(curFile,true);
       setStatus('已自动保存到本机',true);
       var els=document.querySelectorAll('.ch');
       for(var i=0;i<els.length;i++) if(els[i].dataset.f===curFile) els[i].classList.add('edited');
+      schedulePush(curFile);
     }catch(e){ setStatus('保存失败：'+e.message); }
   },800);
 }
 
-function loadChapter(item, keyword){
+function loadChapter(item, keyword, opts){
   curFile=item.file; curChapter=item.chapter; curSheet=item.sheet;
   $('cur').textContent=item.sheet+' · '+item.chapter + (keyword? ' · 定位「'+keyword+'」':'');
   var els=document.querySelectorAll('.ch');
@@ -273,11 +277,12 @@ function loadChapter(item, keyword){
   }
 
   var local=localStorage.getItem(LS_PFX+item.file);
-  if(local){ try{ render(JSON.parse(local),'已载入本机编辑版本'); return; }catch(e){} }
+  if(local){ try{ render(JSON.parse(local),'已载入本机编辑版本'); if(!(opts&&opts.nocheck)) remoteCheck(item.file); return; }catch(e){} }
   window.MM_DATA=null;
   loadScript('./data/'+item.file+'.js').then(function(){
     if(!window.MM_DATA){ setStatus('数据为空'); return; }
     render(window.MM_DATA, '已载入原版 · 共 '+item.nodes+' 个节点');
+    if(!(opts&&opts.nocheck)) remoteCheck(item.file);
   }).catch(function(e){ setStatus('加载失败：'+e.message); });
 }
 
@@ -309,148 +314,275 @@ function renderList(){
   }
 }
 
-// ===== 云同步：完全照搬「考研408考点学习管理表」的实现 =====
-const SYNC_CONFIG_KEY = 'mm408_sync_config';
-let syncConfig = { keyId: '', accessKey: '', binId: '' };
+// ===== 云同步：自建 API（server/ + MySQL）=====
+// 原则：本地优先。编辑先落 localStorage，再按 rev 增量推/拉；未登录时纯本地，功能不退化。
+var LS_REV = 'mm408_rev:', LS_DIRTY = 'mm408_dirty:', LS_SYNC_TIME = 'mm408_last_sync';
+var authUser = null, metaCache = null, listCache = { at: 0, map: null }, pushTimers = {};
 
-function loadSyncConfig() {
-  var saved = localStorage.getItem(SYNC_CONFIG_KEY);
-  if (saved) { try { syncConfig = JSON.parse(saved); } catch(e) {} }
-}
-function saveSyncConfigLocal() {
-  localStorage.setItem(SYNC_CONFIG_KEY, JSON.stringify(syncConfig));
-}
-function saveSyncConfig() {
-  syncConfig.keyId = $('sync-key-id').value.trim();
-  syncConfig.accessKey = $('sync-access-key').value.trim();
-  syncConfig.binId = $('sync-bin-id').value.trim();
-  saveSyncConfigLocal();
-  updateSyncStatus('success', '\u2713 配置已保存');
-}
 function updateSyncStatus(type, message) {
   var el = $('sync-status');
+  if (!el) return;
   el.className = 'sync-status' + (type ? ' ' + type : '');
-  if (message) { el.textContent = message; el.classList.add('show'); }
-  else { el.textContent = ''; el.classList.remove('show'); }
+  el.textContent = message || '';
+  el.classList.toggle('show', !!message);
+}
+function revOf(file) { return Number(localStorage.getItem(LS_REV + file) || 0); }
+function setRev(file, rev) { localStorage.setItem(LS_REV + file, String(rev || 0)); }
+function isDirty(file) { return localStorage.getItem(LS_DIRTY + file) === '1'; }
+function setDirty(file, on) {
+  if (on) localStorage.setItem(LS_DIRTY + file, '1');
+  else localStorage.removeItem(LS_DIRTY + file);
+}
+function chapterMeta(file) {
+  for (var i = 0; i < index.length; i++) if (index[i].file === file) return index[i];
+  return null;
+}
+function docTitle(file) {
+  var it = chapterMeta(file);
+  return it ? (it.sheet + ' · ' + it.chapter) : file;
+}
+function editedFiles() {
+  var out = [];
+  for (var k in localStorage) if (k.indexOf(LS_PFX) === 0) out.push(k.slice(LS_PFX.length));
+  return out.sort();
+}
+function markSyncTime() {
+  var now = new Date().toLocaleString('zh-CN');
+  localStorage.setItem(LS_SYNC_TIME, now);
+  if ($('sync-last-time')) $('sync-last-time').textContent = '上次同步: ' + now;
 }
 
-// 打包本机修改过的章节（只推修改过的，不推全量）
-function buildSyncPayload() {
-  var payload = {}, n = 0;
-  for (var k in localStorage) {
-    if (k.indexOf(LS_PFX) === 0) {
-      try { payload[k.slice(LS_PFX.length)] = JSON.parse(localStorage.getItem(k)); n++; } catch(e) {}
-    }
-  }
-  return { payload: payload, count: n };
+function renderAuth() {
+  if (!$('auth-anon')) return;
+  $('auth-anon').style.display = authUser ? 'none' : 'block';
+  $('auth-on').style.display = authUser ? 'block' : 'none';
+  if (authUser) $('acc-name').textContent = authUser.displayName || authUser.username;
+  var b = $('btnSync');
+  if (b) b.title = authUser ? ('已登录：' + authUser.username) : '未登录，只保存在本机';
 }
 
-async function syncPush() {
-  saveSyncConfig();
-  if (!syncConfig.keyId || !syncConfig.accessKey) {
-    updateSyncStatus('error', '请先填写 Access Key ID 和 X-Access-Key');
-    return;
-  }
-  var p = buildSyncPayload();
-  if (!p.count) {
-    updateSyncStatus('error', '本机还没有编辑过任何章节，先编辑导图再推送');
-    return;
-  }
-  updateSyncStatus('info', '正在推送数据到云端...');
-  try {
-    if (syncConfig.binId) {
-      var response = await fetch('https://api.jsonbin.io/v3/b/' + syncConfig.binId, {
-        method: 'PUT',
-        headers: {
-          'X-Access-Key': syncConfig.accessKey,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(p.payload)
-      });
-      if (!response.ok) throw new Error('推送失败: ' + response.status);
-      updateSyncStatus('success', '\u2713 推送成功！' + p.count + ' 个章节已同步到云端');
-    } else {
-      var response = await fetch('https://api.jsonbin.io/v3/b', {
-        method: 'POST',
-        headers: {
-          'X-Access-Key': syncConfig.accessKey,
-          'Content-Type': 'application/json',
-          'X-Bin-Name': 'mm408_mindmap_data',
-          'X-Bin-Private': 'true'
-        },
-        body: JSON.stringify(p.payload)
-      });
-      if (!response.ok) throw new Error('创建失败: ' + response.status);
-      var result = await response.json();
-      syncConfig.binId = result.metadata.id;
-      $('sync-bin-id').value = syncConfig.binId;
-      saveSyncConfigLocal();
-      updateSyncStatus('success', '\u2713 创建成功！Bin ID: ' + syncConfig.binId + '（请保存好）');
-    }
-    var now = new Date().toLocaleString('zh-CN');
-    localStorage.setItem('mm408_last_sync', now);
-    $('sync-last-time').textContent = '上次同步: ' + now;
-  } catch(e) {
-    console.error('Sync push error:', e);
-    updateSyncStatus('error', '推送失败: ' + e.message);
-  }
+async function refreshMe() {
+  if (!window.MMApi) return null;
+  var r = await MMApi.me();
+  authUser = r.ok ? r.data.user : null;
+  renderAuth();
+  return authUser;
 }
 
-async function syncPull() {
-  saveSyncConfig();
-  if (!syncConfig.keyId || !syncConfig.accessKey) {
-    updateSyncStatus('error', '请先填写 Access Key ID 和 X-Access-Key');
-    return;
+async function ensureMeta() {
+  if (metaCache) return metaCache;
+  var r = await MMApi.meta();
+  metaCache = r.ok ? r.data : { allowRegister: false };
+  return metaCache;
+}
+
+// 只拉元信息（key / rev），缓存 30 秒；打开章节时用它对账
+async function ensureList(force) {
+  var now = Date.now();
+  if (!force && listCache.map && now - listCache.at < 30000) return listCache.map;
+  var r = await MMApi.list('mindmap');
+  if (!r.ok) {
+    if (r.status === 401) { authUser = null; renderAuth(); }
+    return null;
   }
-  if (!syncConfig.binId) {
-    updateSyncStatus('error', '请先填写 Bin ID（首次使用请先推送）');
-    return;
+  var map = {};
+  (r.data.docs || []).forEach(function (d) { map[d.key] = d; });
+  listCache = { at: now, map: map };
+  return map;
+}
+
+async function doLogin() {
+  var u = $('acc-user').value.trim(), p = $('acc-pass').value;
+  if (!u || !p) { updateSyncStatus('error', '请填写账号和密码'); return; }
+  updateSyncStatus('info', '正在登录…');
+  var r = await MMApi.login(u, p);
+  if (!r.ok) { updateSyncStatus('error', r.message || ('登录失败（' + r.status + '）')); return; }
+  authUser = r.data.user;
+  $('acc-pass').value = '';
+  listCache = { at: 0, map: null };
+  renderAuth();
+  updateSyncStatus('success', '✓ 已登录：' + (authUser.displayName || authUser.username));
+  await pullAll(true);
+}
+
+async function doRegister() {
+  var u = $('acc-user').value.trim(), p = $('acc-pass').value;
+  if (!u || !p) { updateSyncStatus('error', '先填账号和密码（至少 8 位）再注册'); return; }
+  updateSyncStatus('info', '正在注册…');
+  var r = await MMApi.register(u, p);
+  if (!r.ok) { updateSyncStatus('error', r.message || ('注册失败（' + r.status + '）')); return; }
+  authUser = r.data.user;
+  $('acc-pass').value = '';
+  listCache = { at: 0, map: null };
+  renderAuth();
+  updateSyncStatus('success', '✓ 注册成功并已登录');
+}
+
+async function doLogout() {
+  await MMApi.logout();
+  authUser = null;
+  listCache = { at: 0, map: null };
+  renderAuth();
+  updateSyncStatus('info', '已退出登录，编辑只保存在本机');
+}
+
+// 推送单章：baseRev 对不上就返回冲突，不擅自覆盖
+async function pushDoc(file) {
+  if (!authUser) return { skipped: true };
+  var raw = localStorage.getItem(LS_PFX + file);
+  if (!raw) return { skipped: true };
+  var sentRev = revOf(file);
+  var r = await MMApi.put(file, { content: raw, kind: 'mindmap', title: docTitle(file), baseRev: sentRev });
+  if (r.ok) {
+    setRev(file, r.data.rev);
+    setDirty(file, false);
+    if (listCache.map) listCache.map[file] = { key: file, rev: Number(r.data.rev) };
+    return { ok: true, rev: r.data.rev };
   }
-  updateSyncStatus('info', '正在从云端拉取数据...');
-  try {
-    var response = await fetch('https://api.jsonbin.io/v3/b/' + syncConfig.binId + '/latest', {
-      method: 'GET',
-      headers: {
-        'X-Access-Key': syncConfig.accessKey
+  if (r.status === 401) { authUser = null; renderAuth(); return { ok: false, error: 'unauthorized' }; }
+  if (r.status === 409) return { conflict: true, serverRev: r.data.serverRev || 0 };
+  return { ok: false, error: r.error, message: r.message };
+}
+
+async function forcePush(file) {
+  var raw = localStorage.getItem(LS_PFX + file);
+  if (!raw) return { skipped: true };
+  var r = await MMApi.put(file, { content: raw, kind: 'mindmap', title: docTitle(file), baseRev: revOf(file), force: true });
+  if (r.ok) {
+    setRev(file, r.data.rev);
+    setDirty(file, false);
+    if (listCache.map) listCache.map[file] = { key: file, rev: Number(r.data.rev) };
+    return { ok: true, rev: r.data.rev };
+  }
+  return { ok: false, error: r.error, message: r.message };
+}
+
+// 拉取单章
+async function pullDoc(file) {
+  var r = await MMApi.get(file);
+  if (!r.ok) {
+    if (r.status === 404) return { ok: true, empty: true };
+    if (r.status === 401) { authUser = null; renderAuth(); }
+    return { ok: false, error: r.error };
+  }
+  var doc = r.data.doc;
+  localStorage.setItem(LS_PFX + file, doc.content);
+  setRev(file, doc.rev);
+  setDirty(file, false);
+  if (listCache.map) listCache.map[file] = { key: file, rev: Number(doc.rev) };
+  return { ok: true, changed: true, rev: Number(doc.rev) };
+}
+
+async function pushAll() {
+  if (!authUser) { updateSyncStatus('error', '请先登录'); return; }
+  var files = editedFiles();
+  if (!files.length) { updateSyncStatus('error', '本机还没有编辑过任何章节'); return; }
+  updateSyncStatus('info', '正在推送 ' + files.length + ' 个章节…');
+  var ok = 0, conflicts = [], errs = [];
+  for (var i = 0; i < files.length; i++) {
+    var res = await pushDoc(files[i]);
+    if (res.ok || res.skipped) ok++;
+    else if (res.conflict) conflicts.push(files[i]);
+    else if (res.error === 'unauthorized') { updateSyncStatus('error', '登录已失效，请重新登录'); return; }
+    else errs.push(docTitle(files[i]) + '：' + (res.message || res.error));
+  }
+  if (conflicts.length) {
+    var names = conflicts.map(function (f) { return '「' + docTitle(f) + '」'; }).join('、');
+    if (confirm('以下章节云端已有更新：\n' + names + '\n\n确定用本机版本覆盖云端？取消则保留云端，下次打开该章会拉取。')) {
+      var forced = 0;
+      for (var j = 0; j < conflicts.length; j++) {
+        var f2 = await forcePush(conflicts[j]);
+        if (f2.ok) forced++;
       }
-    });
-    if (!response.ok) throw new Error('拉取失败: ' + response.status);
-    var result = await response.json();
-    if (!result.record) throw new Error('数据格式不正确');
+      ok += forced;
+      conflicts = [];
+    }
+  }
+  markSyncTime();
+  listCache = { at: 0, map: null };
+  var msg = '✓ 推送完成：成功 ' + ok + ' 章';
+  if (conflicts.length) msg += '，待处理冲突 ' + conflicts.length + ' 章';
+  if (errs.length) msg += '，失败 ' + errs.length + ' 章（' + errs[0] + '）';
+  updateSyncStatus(errs.length || conflicts.length ? 'info' : 'success', msg);
+  renderList();
+}
 
-    if (!confirm('确定要用云端数据覆盖本地数据吗？此操作不可撤销。')) {
-      updateSyncStatus('info', '已取消');
+async function pullAll(silent) {
+  if (!authUser) { if (!silent) updateSyncStatus('error', '请先登录'); return; }
+  if (!silent) updateSyncStatus('info', '正在从云端拉取…');
+  var map = await ensureList(true);
+  if (!map) { if (!silent) updateSyncStatus('error', '拉取云端列表失败'); return; }
+  var keys = Object.keys(map), pulled = 0, kept = 0, failed = 0;
+  for (var i = 0; i < keys.length; i++) {
+    var key = keys[i];
+    if (isDirty(key)) { kept++; continue; } // 本机有未同步改动，一律不覆盖
+    var r = await pullDoc(key);
+    if (r.ok && r.changed) pulled++;
+    else if (!r.ok) failed++;
+  }
+  markSyncTime();
+  renderList();
+  if (curFile) loadChapter({ sheet: curSheet, chapter: curChapter, file: curFile, nodes: '-' }, '', { nocheck: true });
+  if (!silent) {
+    updateSyncStatus(failed ? 'error' : 'success',
+      (failed ? '部分失败：' : '✓ ') + '云端 ' + keys.length + ' 章，更新 ' + pulled + ' 章，保留本机改动 ' + kept + ' 章');
+  }
+}
+
+// 打开章节时的对账：远端更新且本地无改动 → 静默替换；两边都改过 → 提示，不自动覆盖
+async function remoteCheck(file) {
+  if (!authUser || !file) return;
+  var map = await ensureList(false);
+  if (!map) return;
+  var remote = map[file];
+  var hasLocal = !!localStorage.getItem(LS_PFX + file);
+  var lv = revOf(file);
+
+  if (!remote) {
+    if (hasLocal) await pushDoc(file);
+    return;
+  }
+  if (hasLocal && isDirty(file) && lv < Number(remote.rev)) {
+    setStatus('⚠「' + docTitle(file) + '」云端已更新（rev ' + remote.rev + '），本机也有改动，点「云同步」处理', true);
+    return;
+  }
+  if (Number(remote.rev) > lv) {
+    var r = await pullDoc(file);
+    if (r.ok && r.changed) {
+      loadChapter({ sheet: curSheet, chapter: curChapter, file: file, nodes: '-' }, '', { nocheck: true });
+      setStatus('已载入云端最新版 rev ' + remote.rev, true);
       return;
     }
+  }
+  if (hasLocal && isDirty(file)) await pushDoc(file);
+}
 
-    var n = 0;
-    for (var f in result.record) {
-      localStorage.setItem(LS_PFX + f, JSON.stringify(result.record[f]));
-      n++;
-    }
-    updateSyncStatus('success', '\u2713 拉取成功！已从云端载入 ' + n + ' 个章节');
-    renderList();
-    if (curFile && result.record[curFile]) loadChapter({sheet:curSheet, chapter:curChapter, file:curFile, nodes:'-'}, '');
+// 编辑后 1.5 秒自动推这一章
+function schedulePush(file) {
+  if (!authUser) return;
+  clearTimeout(pushTimers[file]);
+  pushTimers[file] = setTimeout(async function () {
+    var r = await pushDoc(file);
+    if (r.ok) setStatus('已同步到云端 rev ' + r.rev, true);
+    else if (r.conflict) setStatus('⚠ 云端已更新，点「云同步」处理冲突', true);
+    else if (r.error === 'unauthorized') setStatus('登录已失效，点「云同步」重新登录', true);
+  }, 1500);
+}
 
-    var now = new Date().toLocaleString('zh-CN');
-    localStorage.setItem('mm408_last_sync', now);
-    $('sync-last-time').textContent = '上次同步: ' + now;
-  } catch(e) {
-    console.error('Sync pull error:', e);
-    updateSyncStatus('error', '拉取失败: ' + e.message);
+async function openSyncModal() {
+  $('modal').classList.add('show');
+  updateSyncStatus('', '');
+  var last = localStorage.getItem(LS_SYNC_TIME);
+  $('sync-last-time').textContent = last ? ('上次同步: ' + last) : '';
+  await refreshMe();
+  var meta = await ensureMeta();
+  if ($('btnRegister')) $('btnRegister').style.display = meta.allowRegister ? '' : 'none';
+  if (authUser) {
+    var m = await ensureList(true);
+    if (m) updateSyncStatus('info', '云端已有 ' + Object.keys(m).length + ' 章，本机编辑 ' + editedFiles().length + ' 章');
   }
 }
 
-function openSyncModal() {
-  loadSyncConfig();
-  $('sync-key-id').value = syncConfig.keyId || '';
-  $('sync-access-key').value = syncConfig.accessKey || '';
-  $('sync-bin-id').value = syncConfig.binId || '';
-  updateSyncStatus('', '');
-  var lastSync = localStorage.getItem('mm408_last_sync');
-  $('sync-last-time').textContent = lastSync ? ('上次同步: ' + lastSync) : '';
-  $('modal').classList.add('show');
-}
 document.addEventListener('DOMContentLoaded', function(){
   $('btnSide').onclick=function(){ $('sidebar').classList.toggle('hide'); $('mask').classList.toggle('hide'); };
   $('mask').onclick=function(){ $('sidebar').classList.add('hide'); $('mask').classList.add('hide'); };
@@ -459,6 +591,7 @@ document.addEventListener('DOMContentLoaded', function(){
     if(!curFile) return;
     if(!confirm('确定放弃本机对这个章节的修改，恢复原版吗？')) return;
     localStorage.removeItem(LS_PFX+curFile);
+    setDirty(curFile,false);
     var it=null;
     for(var i=0;i<index.length;i++) if(index[i].file===curFile) it=index[i];
     if(it) loadChapter(it, '');
@@ -466,8 +599,13 @@ document.addEventListener('DOMContentLoaded', function(){
   };
   $('btnSync').onclick=function(){ openSyncModal(); };
   $('btnClose').onclick=function(){ $('modal').classList.remove('show'); };
-  $('btnUp').onclick=function(){ syncPush(); };
-  $('btnDown').onclick=function(){ syncPull(); };
+  $('btnLogin').onclick=function(){ doLogin(); };
+  $('btnRegister').onclick=function(){ doRegister(); };
+  $('btnLogout').onclick=function(){ doLogout(); };
+  $('btnPushAll').onclick=function(){ pushAll(); };
+  $('btnPullAll').onclick=function(){ pullAll(false); };
+  $('acc-pass').addEventListener('keydown',function(e){ if(e.key==='Enter') doLogin(); });
+
 
   /* 节点搜索 */
   $('find').addEventListener('keydown', function(e){
@@ -489,6 +627,7 @@ document.addEventListener('DOMContentLoaded', function(){
     index=window.MM_INDEX||[];
     renderList();
     setStatus('共 '+index.length+' 章 · 选择左侧章节开始');
+    refreshMe();
     if(window.innerWidth>768) $('sidebar').classList.remove('hide');
     var want=decodeURIComponent((location.hash||'').replace('#','')) || (new URLSearchParams(location.search)).get('ch') || '';
     if(want){

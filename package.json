@@ -20,7 +20,12 @@
     "preview": "vitepress preview docs",
     "admin:dev": "vite --config admin/vite.config.js",
     "admin:build": "vite build --config admin/vite.config.js",
-    "admin:preview": "vite preview --config admin/vite.config.js"
+    "admin:preview": "vite preview --config admin/vite.config.js",
+    "api:dev": "node --watch server/src/index.js",
+    "api:start": "node server/src/index.js",
+    "api:db": "node server/scripts/init-db.mjs",
+    "api:seed": "node server/scripts/seed.mjs",
+    "db:start": "node server/scripts/start-db.mjs"
   },
   "devDependencies": {
     "@arco-design/web-vue": "2.57.0",
