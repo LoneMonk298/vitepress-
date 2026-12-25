@@ -8914,11 +8914,9 @@ function initPage(){
   /* 旧数据迁移：localStorage → IndexedDB（完成后刷新列表） */
   migrateLocalToIDB();
   /* 升级到「按账号分库」后，老数据还留在匿名库：登录态下若账号库为空而匿名库有货，
-     先问怎么处理，别让人以为笔记丢了 */
-  if(!notes.length && AUTH && AUTH.id && anonNoteCount() > 0 && !localStorage.getItem('mm_scope_asked_u' + AUTH.id)){
-    try{ localStorage.setItem('mm_scope_asked_u' + AUTH.id, '1'); }catch(e){}
+     先问怎么处理。这里不能 return——静默同步（含「首次先拉」）挂在后面的 setTimeout 上 */
+  if(!notes.length && AUTH && AUTH.id && anonNoteCount() > 0 && !localStorage.getItem('mm_need_pull_first@u' + AUTH.id)){
     setTimeout(function(){ openScopeDialog(anonNoteCount()); }, 600);
-    return;
   }
   if(!notes.length){
     /* 索引空但正文还在库里（早先拉取只写了正文）：先自救，救不回来才算真·空 */
