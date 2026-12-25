@@ -46,3 +46,5 @@ package-lock.json
 # 本地临时产物：老版本备份、调试截图，不进仓库
 docs/public/_backup/
 docs/public/_shots/
+# 课件 PDF（580MB）：只留在本机/服务器，不进仓库；线上走 https://mind.lonemonk.xyz/kejian/
+docs/public/kejian/

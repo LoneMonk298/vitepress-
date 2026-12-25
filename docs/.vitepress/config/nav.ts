@@ -49,8 +49,7 @@ export const nav: DefaultTheme.Config["nav"] = [
     text: "AI赋能",
     items: [
       { text: "408学习表", link: "/考研408考点学习管理表.html", target: "_blank" },
-      { text: "草稿纸", link: "https://draft.lonemonk.xyz/", target: "_blank" },
-      { text: "思维导图", link: "/mindmaps/", target: "_blank" },
+      { text: "思维导图", link: "https://mind.lonemonk.xyz/notes/", target: "_blank" },
     ],
   },
   {
