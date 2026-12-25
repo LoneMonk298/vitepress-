@@ -116,8 +116,21 @@
 
     var p0 = pts[0], pn = pts[pts.length - 1];
     var chord = Math.sqrt(Math.pow(pn[0] - p0[0], 2) + Math.pow(pn[1] - p0[1], 2));
+
+    /* 成形后的粗细要跟原来那一笔一致：
+       手写的线宽随压力在 0.5~1.5 倍之间浮动，如果图形统一按 0.5 描，
+       横线会比旁边的字粗一截（看着像换了一支笔）。所以先算出这一笔的
+       平均有效线宽，反解成压力值，图形上每个点都用它。 */
+    var sw = stroke.w || 2.4, sumW = 0;
+    for (i = 0; i < pts.length; i++) sumW += widthOf(stroke, pts[i][2]);
+    var avgPr = sumW / pts.length / sw - 0.5;
+    if (!(avgPr > 0.05)) avgPr = 0.05;
+    if (avgPr > 0.95) avgPr = 0.95;
+
     var mk = function (points) {
-      return { t: 'p', c: stroke.c, w: stroke.w, shape: 1, p: points };
+      var out = [], j;
+      for (j = 0; j < points.length; j++) out.push([points[j][0], points[j][1], avgPr]);
+      return { t: 'p', c: stroke.c, w: stroke.w, shape: 1, pr: round(avgPr, 3), p: out };
     };
 
     if (chord > diag * 0.25) {

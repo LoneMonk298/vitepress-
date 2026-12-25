@@ -328,6 +328,11 @@ me-tpc.mm-drop-into{outline:2px dashed var(--pri);outline-offset:3px;border-radi
    纸张按 A4 逻辑页(1000×1414)等比铺满抽屉宽度，笔迹坐标与设备宽度无关 */
 .ink{position:fixed;top:0;right:0;bottom:0;width:clamp(320px,42vw,760px);max-width:92vw;background:var(--card);border-left:1px solid var(--bd);box-shadow:-12px 0 36px rgba(0,0,0,.22);display:flex;flex-direction:column;z-index:68;transform:translateX(103%);transition:transform .26s cubic-bezier(.4,0,.2,1)}
 .ink.open{transform:none}
+/* 抽屉打开时收起页面级浮动条：平板上抽屉接近铺满，nodeOps / 多选条 / 库的右下角工具
+   会压在抽屉底栏上面（层级 132/130/120 > 68），既挡「已保存」读数，也容易误触 */
+body.ink-open .node-ops,
+body.ink-open .msel-bar,
+body.ink-open .mind-elixir-toolbar.rb{display:none!important}
 .ink.resizing{transition:none;cursor:col-resize}
 .ink-resizer{position:absolute;left:0;top:0;bottom:0;width:26px;cursor:col-resize;z-index:9;background:transparent;touch-action:none;-webkit-user-select:none;user-select:none}
 .ink-resizer::after{content:'';position:absolute;left:7px;top:0;bottom:0;width:3px;border-radius:2px;background:var(--pri);opacity:0;transition:opacity .18s}
@@ -5442,6 +5447,171 @@ function inkKeysOfNote(noteId,cb){
   });
 }
 
+/* ---------- 笔迹云端同步 ----------
+   本地 IndexedDB 仍是权威副本，云端只是同一份数据的副本 + 跨设备通道。
+   一个节点一条记录：note_key = 'note:<笔记id>'，node_id = 导图节点 id。
+   本地记录带 rev（云端版本号）：改完先落盘，再推；409 以本机为准强制覆盖
+   —— 笔迹只有一个人在写，冲突基本都是「另一台机器先推过一版」。 */
+function inkCloudKey(noteId){ return 'note:' + String(noteId); }
+/* 后端 KEY_RE 只认 [A-Za-z0-9._:~-]，节点 id 里若有别的字符先换掉，保证两边键一致 */
+function inkSafeId(v){
+  var t = String(v == null ? '' : v).replace(/[^A-Za-z0-9._:~-]/g,'_').slice(0,64);
+  return t || '_';
+}
+function inkApiUrl(noteId, nodeId){
+  var u = API_BASE + '/api/ink/' + encodeURIComponent(inkCloudKey(noteId));
+  if(nodeId != null) u += '/' + encodeURIComponent(inkSafeId(nodeId));
+  return u;
+}
+function inkApiList(noteId){
+  return API_BASE + '/api/ink?noteKey=' + encodeURIComponent(inkCloudKey(noteId));
+}
+function inkGetRecP(key){ return new Promise(function(res){ inkGetRec(key,res); }); }
+function inkPutRecP(rec){ return new Promise(function(res){ inkPutRec(rec,function(){ res(rec); }); }); }
+
+/* 一篇笔记下所有本地笔迹记录 */
+function inkRecsOfNote(noteId, cb){
+  var out=[];
+  inkDB(function(db){
+    if(!db){
+      try{
+        for(var i=0;i<localStorage.length;i++){
+          var k=localStorage.key(i);
+          if(!k||k.indexOf('mm_ink:')!==0) continue;
+          var r=null; try{ r=JSON.parse(localStorage.getItem(k)); }catch(e){}
+          if(r&&r.noteId===noteId) out.push(r);
+        }
+      }catch(e){}
+      cb(out); return;
+    }
+    try{
+      var rq=db.transaction(INK_STORE,'readonly').objectStore(INK_STORE).index('noteId').openCursor(IDBKeyRange.only(noteId));
+      rq.onsuccess=function(e){
+        var cur=e.target.result;
+        if(!cur){ cb(out); return; }
+        out.push(cur.value);
+        cur.continue();
+      };
+      rq.onerror=function(){ cb(out); };
+    }catch(e){ cb(out); }
+  });
+}
+
+/* 推一个节点。409 = 云端被别的设备改过，直接 force 覆盖（笔迹没有合并可言） */
+async function inkPushRec(rec){
+  if(!rec || !rec.noteId || rec.nodeId == null) return { ok:false, skip:true };
+  if(!inkRecHasInk(rec.data)) return { ok:false, skip:true };
+  var url = inkApiUrl(rec.noteId, rec.nodeId);
+  var opt = {
+    method:'PUT',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ content: JSON.stringify(rec.data), baseRev: Number(rec.rev)||0 })
+  };
+  var r = await apiFetch(url, opt);
+  if(r.status === 409) r = await apiFetch(url + '?force=1', opt);
+  if(!r.ok) return { ok:false, status:r.status };
+  var j=null; try{ j = await r.json(); }catch(e){}
+  if(j && j.rev){
+    rec.rev = Number(j.rev);
+    /* 把 rev 写回本地记录：下次推才知道基线版本，不用每次都撞 409 */
+    await inkPutRecP({ key:rec.key, noteId:rec.noteId, nodeId:rec.nodeId, data:rec.data, updated:rec.updated||Date.now(), rev:rec.rev });
+  }
+  return { ok:true, rev:rec.rev };
+}
+
+/* 推一篇笔记的全部笔迹 */
+async function inkPushNote(noteId){
+  if(!noteId || !AUTH) return { ok:0, fail:0 };
+  var recs = await new Promise(function(res){ inkRecsOfNote(noteId,res); });
+  var ok=0, fail=0;
+  for(var i=0;i<recs.length;i++){
+    if(!inkRecHasInk(recs[i].data)) continue;
+    var r=null;
+    try{ r = await inkPushRec(recs[i]); }catch(e){ r=null; }
+    if(r && r.ok) ok++; else fail++;
+  }
+  return { ok:ok, fail:fail };
+}
+
+/* 本机清空了笔迹 → 云端也删掉（墓碑，rev+1） */
+async function inkCloudDelete(noteId, nodeId){
+  if(!AUTH) return false;
+  try{
+    var r = await apiFetch(inkApiUrl(noteId,nodeId), { method:'DELETE' });
+    return r.ok;
+  }catch(e){ return false; }
+}
+
+/* 取单个节点的正文 */
+async function inkFetchOne(noteId, nodeId){
+  try{
+    var r = await apiFetch(inkApiUrl(noteId,nodeId), { cache:'no-store' });
+    if(!r.ok) return null;
+    var j = await r.json();
+    var data=null;
+    try{ data = (typeof j.content === 'string') ? JSON.parse(j.content) : j.content; }catch(e){ data=null; }
+    if(!data || !inkRecHasInk(data)) return null;
+    return { data:data, rev:Number(j.rev)||0, updated: Date.parse(j.updatedAt) || Date.now() };
+  }catch(e){ return null; }
+}
+
+/* 抽屉打开时本机没有这份笔迹：按节点去云端捞一次 */
+function inkPullNode(noteId, nodeId, cb){
+  if(!AUTH || !noteId || nodeId == null){ cb(false); return; }
+  inkFetchOne(noteId,nodeId).then(function(got){
+    if(!got){ cb(false); return; }
+    inkPutRecP({ key:noteId+'::'+nodeId, noteId:noteId, nodeId:nodeId, data:got.data, updated:got.updated, rev:got.rev })
+      .then(function(){
+        (inkHas[noteId]||(inkHas[noteId]={}))[nodeId]=1;
+        try{ refreshInkMarks(); }catch(e){}
+        cb(true);
+      });
+  }).catch(function(){ cb(false); });
+}
+
+/* 拉一篇笔记的全部笔迹：只补「本机没有」和「云端更晚」的；
+   本机改得更晚的留着，等下次推送覆盖上去 */
+async function inkPullNote(noteId, quiet){
+  if(!AUTH || !noteId) return { ok:false, reason:'noauth' };
+  var items=[];
+  try{
+    var r = await apiFetch(inkApiList(noteId), { cache:'no-store' });
+    if(!r.ok) return { ok:false, status:r.status };
+    var j = await r.json();
+    items = (j && j.items) || [];
+  }catch(e){ return { ok:false, error:String(e&&e.message) }; }
+
+  var got=0, removed=0;
+  for(var i=0;i<items.length;i++){
+    var it = items[i];
+    var nid = String(it.nodeId||'');
+    if(!nid) continue;
+    var key = noteId + '::' + nid;
+    var rec = await inkGetRecP(key);
+    if(it.deleted){
+      if(rec && Number(rec.rev||0) <= Number(it.rev||0)){
+        await new Promise(function(res){ inkDelRec(key,res); });
+        if(inkHas[noteId]) delete inkHas[noteId][nid];
+        removed++;
+      }
+      continue;
+    }
+    if(rec && Number(it.rev) <= Number(rec.rev||0)) continue;          /* 本地不比云端旧 */
+    var cloudT = Date.parse(it.updatedAt) || 0;
+    if(rec && Number(rec.updated||0) > cloudT + 2000) continue;        /* 本地改得更晚，等它推上去 */
+    var one = await inkFetchOne(noteId,nid);
+    if(!one) continue;
+    await inkPutRecP({ key:key, noteId:noteId, nodeId:nid, data:one.data, updated:one.updated, rev:one.rev });
+    (inkHas[noteId]||(inkHas[noteId]={}))[nid]=1;
+    got++;
+  }
+  if(got || removed){
+    try{ refreshInkMarks(); }catch(e){}
+    if(!quiet) setStatus('笔迹：补下 '+got+' 个节点'+(removed?('，清掉 '+removed+' 个'):''), true);
+  }
+  return { ok:true, got:got, removed:removed };
+}
+
 /* ---------- 题目图 ----------
    写草稿多半是对着题目写，所以把节点里的截图提到抽屉上方。
    插图默认挂在选中节点下面，所以既看自己 topic 里的图，
@@ -5568,7 +5738,11 @@ function inkLoadMarks(noteId){
 function inkSwitchNote(note){
   if(inkOpen) closeInk();
   inkHas={};
-  if(note) inkLoadMarks(note.id);
+  if(note){
+    inkLoadMarks(note.id);
+    /* 换到一篇笔记就顺手补一次笔迹：平板写在另一个设备上的，这边也能拿到 */
+    if(AUTH){ try{ inkPullNote(note.id,true).catch(function(){}); }catch(e){} }
+  }
 }
 
 /* ---------- 抽屉宽度：拖左沿改宽，记进 localStorage ---------- */
@@ -5613,6 +5787,7 @@ function openInk(el){
   try{ if(typeof srsClose==='function') srsClose(); }catch(e){}   /* 右侧同时只留一个抽屉 */
   dock.classList.add('open');
   dock.setAttribute('aria-hidden','false');
+  document.body.classList.add('ink-open');
   inkOpen=true;
   applyInkWidth();
 
@@ -5625,13 +5800,24 @@ function openInk(el){
   try{ inkShowSrc(el.nodeObj); }catch(e){}
 
   inkPaintUI(); inkInfo();
-  inkGetRec(inkKey,function(rec){
-    if(seq!==inkSeq||!ink) return;   // 已经切到别的节点了
+  var applyRec=function(rec){
+    if(seq!==inkSeq||!ink) return;
     inkPages=inkRecToPages(rec&&rec.data);
     inkPageIdx=Math.min(Math.max(0,((rec&&rec.data&&rec.data.cur)||0)), inkPages.length-1);
     ink.load({ w:ink.doc.width, h:ink.doc.height, strokes:inkPages[inkPageIdx]||[] });
     inkPaintUI(); inkInfo(); inkPageUI();
     if($('inkSave')) $('inkSave').textContent = inkAllStrokeCount() ? '已载入' : '新的一页';
+  };
+  inkGetRec(inkKey,function(rec){
+    if(seq!==inkSeq||!ink) return;   // 已经切到别的节点了
+    if(rec){ applyRec(rec); return; }
+    /* 本机没有这份笔迹：问一次云端（平板写的、这台机器刚拉下来的） */
+    if(!AUTH){ applyRec(null); return; }
+    inkPullNode(inkNote,inkNode,function(got){
+      if(seq!==inkSeq||!ink) return;
+      if(!got){ applyRec(null); return; }
+      inkGetRec(inkKey,applyRec);
+    });
   });
   /* 抽屉滑入动画（.26s）结束后再量一次容器宽度，避免按收缩前的宽度铺纸 */
   setTimeout(function(){ if(seq===inkSeq&&ink){ try{ ink.relayout(); }catch(e){} } }, 320);
@@ -5642,6 +5828,7 @@ function closeInk(noFlush){
   inkOpen=false;
   dock.classList.remove('open');
   dock.setAttribute('aria-hidden','true');
+  document.body.classList.remove('ink-open');
   clearTimeout(inkSaveTimer);
   if(ink){ try{ ink.destroy(); }catch(e){} ink=null; }
   $('inkPage').innerHTML='';
@@ -5674,20 +5861,30 @@ function inkFlush(){
   var total=0, pi;
   for(pi=0;pi<inkPages.length;pi++) total+=inkPages[pi].length;
   if(!total){
-    inkDelRec(key,function(){
-      if(inkHas[nid]) delete inkHas[nid][node];
-      refreshInkMarks();
-      if($('inkSave')) $('inkSave').textContent='已清空';
+    inkGetRec(key,function(old){
+      var oldRev=(old&&old.rev)||0;
+      inkDelRec(key,function(){
+        if(inkHas[nid]) delete inkHas[nid][node];
+        refreshInkMarks();
+        if($('inkSave')) $('inkSave').textContent='已清空';
+      });
+      /* 本机清空了 → 云端那份也删掉，免得下次拉取又把它补回来 */
+      if(AUTH&&oldRev>0){ try{ inkCloudDelete(nid,node).catch(function(){}); }catch(e){} }
     });
     return;
   }
   var data={ v:2, w:ink.doc.width, h:ink.doc.height, pages:inkPages, cur:inkPageIdx };
-  inkPutRec({ key:key, noteId:nid, nodeId:node, data:data, updated:Date.now() },function(){
-    (inkHas[nid]||(inkHas[nid]={}))[node]=1;
-    refreshInkMarks();
-    var d=new Date();
-    var hh=('0'+d.getHours()).slice(-2), mm=('0'+d.getMinutes()).slice(-2), ss=('0'+d.getSeconds()).slice(-2);
-    if($('inkSave')) $('inkSave').textContent='已保存 '+hh+':'+mm+':'+ss;
+  inkGetRec(key,function(old){
+    var rec={ key:key, noteId:nid, nodeId:node, data:data, updated:Date.now(), rev:(old&&old.rev)||0 };
+    inkPutRec(rec,function(){
+      (inkHas[nid]||(inkHas[nid]={}))[node]=1;
+      refreshInkMarks();
+      var d=new Date();
+      var hh=('0'+d.getHours()).slice(-2), mm=('0'+d.getMinutes()).slice(-2), ss=('0'+d.getSeconds()).slice(-2);
+      if($('inkSave')) $('inkSave').textContent='已保存 '+hh+':'+mm+':'+ss;
+      /* 本地落盘成功后再推云端：本地失败也不影响云端，云端失败下次同步补 */
+      if(AUTH){ try{ inkPushRec(rec).catch(function(){}); }catch(e){} }
+    });
   });
 }
 /* ---------- 多页 ----------
@@ -7920,6 +8117,19 @@ async function syncPushAll(silent, selective){
     else if(window._syncToast && done % 3 === 0) _syncToast('同步笔记 '+done+'/'+ids.length+'…');
   }
 
+  /* ===== 第二步半：笔迹（一个节点一条，量比整篇小得多） ===== */
+  var inkOk = 0, inkFail = 0;
+  if(!_syncCancel && ids.length && AUTH){
+    for(var vi=0; vi<ids.length; vi++){
+      if(_syncCancel) break;
+      if(!silent) syncProgressSet(imgDone + done, ids.length + imgIds.length, '（笔迹 '+(vi+1)+'/'+ids.length+'）');
+      try{
+        var vr = await inkPushNote(ids[vi]);
+        inkOk += vr.ok; inkFail += vr.fail;
+      }catch(e){ inkFail++; }
+    }
+  }
+
   /* ===== 第三步：清理云端孤儿笔记（本地已删除的） ===== */
   var removed = -1;
   if(!fail && !imgFail){
@@ -7941,6 +8151,8 @@ async function syncPushAll(silent, selective){
     syncProgressHide();
     if(totalFail === 0){
       var msg = '推送成功！'+ok+' 篇笔记、'+imgOk+' 张图片已同步';
+      if(inkOk) msg += '、'+inkOk+' 份笔迹';
+      if(inkFail) msg += '（笔迹失败 '+inkFail+' 份，可重推）';
       if(removed > 0) msg += '；云端已删除 '+removed+' 篇本地已不存在的笔记';
       updateSyncStatus('success', msg);
     }else updateSyncStatus('error','推送完成：'+ok+' 篇笔记、'+imgOk+' 张图成功；'+fail+' 篇、'+imgFail+' 张图失败'+(failList.length?'。可重新推送重试':''));
@@ -8052,6 +8264,17 @@ async function syncPull(){
     });
   }
 
+  /* 正文落盘后再把笔迹补下来（一篇一批请求，量小） */
+  var inkGot = 0;
+  if(AUTH){
+    for(var qx=0; qx<ids.length; qx++){
+      try{
+        var qr = await inkPullNote(ids[qx], true);
+        if(qr && qr.got) inkGot += qr.got;
+      }catch(e){}
+    }
+  }
+
   /* 本地独有的笔记继续留在列表里（不再像全量覆盖那样把它们移出） */
   var keepLocal = 0;
   for(var li=0; li<oldList.length; li++){
@@ -8063,6 +8286,7 @@ async function syncPull(){
   renderList();
   syncProgressHide();
   var msg = '增量拉取完成：新增 '+stat.add+' 篇、更新 '+stat.upd+' 篇、'+stat.same+' 篇无变化';
+  if(inkGot) msg += '；补下 '+inkGot+' 份笔迹';
   if(keepLocal) msg += '；本地独有 '+keepLocal+' 篇保留';
   if(stat.conflict) msg += '；'+stat.conflict+' 篇本机更新更晚，未覆盖（可推送上去）';
   updateSyncStatus(stat.conflict ? 'info' : 'success', msg);
