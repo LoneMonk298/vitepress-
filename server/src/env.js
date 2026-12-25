@@ -41,6 +41,10 @@ export const env = {
     password: process.env.DB_PASSWORD || '',
     database: process.env.DB_NAME || 'lonemonk',
   },
+  /** 图片等二进制文件落盘目录；宝塔部署时指到站点数据目录，别放在 dist 里 */
+  dataDir: path.resolve(ROOT, process.env.DATA_DIR || 'data'),
+  /** 单张图片上传上限 */
+  imgMaxBytes: Number(process.env.IMG_MAX_MB || 12) * 1024 * 1024,
   /** 关闭时 /auth/register 返回 403；将来开放注册改成 1 即可 */
   allowRegister: bool(process.env.ALLOW_REGISTER, false),
   cookieName: process.env.COOKIE_NAME || 'nk_sid',

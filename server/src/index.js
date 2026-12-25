@@ -1,6 +1,7 @@
 import Fastify from 'fastify';
 import { env, REPO_ROOT } from './env.js';
 import { q, tx, pool } from './db.js';
+import { registerObjectRoutes, logChange } from './objects.js';
 import {
   hashPassword,
   verifyPassword,
@@ -15,7 +16,7 @@ const VERSION = '1.0.0';
 
 const app = Fastify({
   logger: { level: process.env.LOG_LEVEL || 'info' },
-  bodyLimit: 8 * 1024 * 1024, // 单篇正文最大 8MB，撑得住整份学习表
+  bodyLimit: 16 * 1024 * 1024, // 正文/图片 base64 上限；单篇正文另有 7MB 校验
   trustProxy: true,
 });
 
@@ -227,6 +228,7 @@ app.put('/api/docs/:key', async (req, reply) => {
         'INSERT INTO docs (owner_id, doc_key, kind, title, content, rev, deleted) VALUES (?, ?, ?, ?, ?, 1, 0)',
         [user.id, key, kind, title, content],
       );
+      await logChange(conn, user.id, 'doc', key, 'put', 1);
       return { rev: 1, created: true };
     }
 
@@ -238,7 +240,9 @@ app.put('/api/docs/:key', async (req, reply) => {
       'UPDATE docs SET content = ?, title = IF(? = \'\', title, ?), kind = ?, rev = rev + 1, deleted = 0, updated_at = NOW() WHERE id = ?',
       [content, title, title, kind, row.id],
     );
-    return { rev: Number(row.rev) + 1, created: false };
+    const nextRev = Number(row.rev) + 1;
+    await logChange(conn, user.id, 'doc', key, 'put', nextRev);
+    return { rev: nextRev, created: false };
   });
 
   if (result.conflict) {
@@ -255,11 +259,24 @@ app.put('/api/docs/:key', async (req, reply) => {
 app.delete('/api/docs/:key', async (req, reply) => {
   const user = await requireUser(req, reply);
   if (!user) return;
-  const rows = await q('SELECT id FROM docs WHERE owner_id = ? AND doc_key = ? LIMIT 1', [user.id, String(req.params.key)]);
-  if (!rows.length) return { ok: true, rev: 0 };
-  await q('UPDATE docs SET deleted = 1, rev = rev + 1, updated_at = NOW() WHERE id = ?', [rows[0].id]);
-  return { ok: true };
+  const key = String(req.params.key || '');
+  if (!/^[A-Za-z0-9._:-]{1,64}$/.test(key)) return fail(reply, 400, 'bad_key', '文档标识不合法');
+  const rev = await tx(async (conn) => {
+    const [rows] = await conn.query('SELECT id, rev FROM docs WHERE owner_id = ? AND doc_key = ? FOR UPDATE', [
+      user.id,
+      key,
+    ]);
+    if (!rows.length) return 0;
+    const nextRev = Number(rows[0].rev) + 1;
+    await conn.query('UPDATE docs SET deleted = 1, rev = ?, updated_at = NOW() WHERE id = ?', [nextRev, rows[0].id]);
+    await logChange(conn, user.id, 'doc', key, 'del', nextRev);
+    return nextRev;
+  });
+  return { ok: true, rev };
 });
+
+/* ---------------- 阶段1：笔迹 / 图片 / 增量同步 / 旧版笔记同步 ---------------- */
+registerObjectRoutes(app, { fail, requireUser });
 
 /* ---------------- 启动 ---------------- */
 

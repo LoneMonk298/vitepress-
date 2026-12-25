@@ -649,6 +649,7 @@ html.dark .s-badge.run{color:#fbbf24}
           <button id="btnBkImport" title="从备份 JSON 恢复。会覆盖本机当前数据">从备份恢复</button>
           <input type="file" id="bkFile" accept=".json,application/json" hidden>
           <button id="btnSync">云同步</button>
+          <button id="btnAuth">登录账号</button>
           <button id="btnEditSrc">编辑源</button>
           <button id="btnReset">重置</button>
         </div>
@@ -1863,7 +1864,7 @@ var _imgCloudTry = {};
 function fetchImgFromCloud(id){
   if(!id || _imgCloudTry[id] || !navigator.onLine) return;
   _imgCloudTry[id] = 1;
-  fetch(SYNC_URL.replace('/notes/sync','/notes/img/')+encodeURIComponent(id))
+  apiFetch(SYNC_URL.replace('/notes/sync','/notes/img/')+encodeURIComponent(id))
     .then(function(r){ return r.ok ? r.json() : null; })
     .then(function(j){
       if(!j || !j.base64) return;
@@ -7648,7 +7649,144 @@ function buildSyncPayload(onlyIds){
   });
 }
 
-var SYNC_URL = 'https://web.lonemonk.xyz/api-review/notes/sync';
+/* ---------- 账号与接口地址 ----------
+   站点在 GitHub Pages、接口在宝塔时是跨子域：apiFetch 统一带 credentials，
+   服务端 CORS_ORIGINS 要放行本站来源。整站搬到宝塔后自动走同源。
+   临时换地址可在 URL 加 ?api=https://xxx 调试。 */
+var API_BASE = (function(){
+  try{
+    var q = new URLSearchParams(location.search).get('api');
+    if(q) return String(q).replace(/\/+$/,'');
+  }catch(e){}
+  var h = String(location.hostname || '');
+  if(/^(localhost|127\.0\.0\.1|\[::1\])$/i.test(h)) return location.origin;
+  if(/^api\./i.test(h) || /^mind\./i.test(h)) return location.origin;
+  return 'https://api.lonemonk.xyz';
+})();
+function apiFetch(url, opts){
+  opts = opts || {};
+  opts.credentials = 'include';
+  return fetch(url, opts);
+}
+var SYNC_URL = API_BASE + '/api/notes/sync';
+
+var AUTH = null;
+function escAuth(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
+  });
+}
+async function authMe(){
+  try{
+    var r = await apiFetch(API_BASE + '/api/auth/me', { cache:'no-store' });
+    if(!r.ok){ AUTH = null; return null; }
+    var j = await r.json();
+    AUTH = (j && j.user) || null;
+    return AUTH;
+  }catch(e){ AUTH = null; return null; }
+}
+async function ensureAuth(){
+  if(AUTH) return AUTH;
+  var u = await authMe();
+  if(u) return u;
+  openAuthDialog();
+  return null;
+}
+function authPaint(){
+  var b = $('btnAuth');
+  if(b) b.textContent = AUTH ? ('账号：' + (AUTH.displayName || AUTH.username)) : '登录账号';
+}
+function closeAuthDialog(){
+  var d = document.getElementById('authDlg');
+  if(d) d.remove();
+}
+function openAuthDialog(){
+  closeAuthDialog();
+  var logged = !!AUTH;
+  var btn = 'padding:8px 14px;border-radius:8px;border:1px solid #dbe2ea;background:#fff;font-size:14px;cursor:pointer;color:#1f2937';
+  var pri = btn + ';background:#2563eb;border-color:#2563eb;color:#fff';
+  var inp = 'width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #dbe2ea;border-radius:8px;margin-bottom:8px;font-size:15px;background:#fff;color:#1f2937';
+  var body = logged
+    ? '<div style="font-size:12.5px;color:#6b7280;margin-bottom:14px">当前账号：<b>' + escAuth(AUTH.username) + '</b></div>'
+      + '<div style="display:flex;gap:8px;justify-content:flex-end">'
+      + '<button id="authOut" style="' + btn + '">退出登录</button>'
+      + '<button id="authClose" style="' + pri + '">关闭</button></div>'
+    : '<input id="authU" placeholder="账号" autocomplete="username" style="' + inp + '">'
+      + '<input id="authP" type="password" placeholder="密码" autocomplete="current-password" style="' + inp + '">'
+      + '<div id="authMsg" style="color:#ef4444;font-size:12.5px;min-height:18px"></div>'
+      + '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">'
+      + '<button id="authCancel" style="' + btn + '">取消</button>'
+      + '<button id="authGo" style="' + pri + '">登录</button></div>';
+  var d = document.createElement('div');
+  d.id = 'authDlg';
+  d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML = '<div style="width:min(360px,92vw);background:#fff;border-radius:14px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.25);font:14px/1.6 -apple-system,\'Segoe UI\',system-ui,sans-serif;color:#1f2937">'
+    + '<div style="font-weight:700;font-size:15px;margin-bottom:8px">' + (logged ? '账号' : '登录同步账号') + '</div>'
+    + '<div style="font-size:12px;color:#9ca3af;margin-bottom:12px">接口：' + escAuth(API_BASE) + '</div>'
+    + body + '</div>';
+  document.body.appendChild(d);
+  d.addEventListener('click', function(e){ if(e.target === d) closeAuthDialog(); });
+  var cancel = document.getElementById('authCancel');
+  if(cancel) cancel.onclick = closeAuthDialog;
+  var close = document.getElementById('authClose');
+  if(close) close.onclick = closeAuthDialog;
+  var out = document.getElementById('authOut');
+  if(out) out.onclick = function(){ doAuthLogout(); };
+  var go = document.getElementById('authGo');
+  if(go) go.onclick = function(){ doAuthLogin(); };
+  var p = document.getElementById('authP');
+  if(p) p.addEventListener('keydown', function(e){ if(e.key === 'Enter') doAuthLogin(); });
+  var u = document.getElementById('authU');
+  if(u){
+    try{ u.focus(); }catch(e){}
+  }
+}
+async function doAuthLogin(){
+  var uel = document.getElementById('authU'), pel = document.getElementById('authP');
+  var msg = document.getElementById('authMsg'), go = document.getElementById('authGo');
+  if(!uel || !pel || !msg) return;
+  var name = String(uel.value || '').trim(), pass = String(pel.value || '');
+  if(!name || !pass){ msg.style.color = '#ef4444'; msg.textContent = '请填写账号和密码'; return; }
+  if(go) go.disabled = true;
+  msg.style.color = '#6b7280'; msg.textContent = '登录中…';
+  try{
+    var r = await apiFetch(API_BASE + '/api/auth/login', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ username:name, password:pass })
+    });
+    var j = {};
+    try{ j = await r.json(); }catch(e){}
+    if(!r.ok){
+      msg.style.color = '#ef4444';
+      msg.textContent = j.message || ('登录失败（HTTP ' + r.status + '）');
+      if(go) go.disabled = false;
+      return;
+    }
+    AUTH = j.user || null;
+    authPaint();
+    closeAuthDialog();
+    setStatus('已登录：' + ((AUTH && (AUTH.displayName || AUTH.username)) || name), true);
+  }catch(e){
+    msg.style.color = '#ef4444';
+    msg.textContent = '网络错误：' + e.message;
+    if(go) go.disabled = false;
+  }
+}
+async function doAuthLogout(){
+  try{ await apiFetch(API_BASE + '/api/auth/logout', { method:'POST' }); }catch(e){}
+  AUTH = null;
+  authPaint();
+  closeAuthDialog();
+  setStatus('已退出登录', true);
+}
+function bindAuthUI(){
+  var b = $('btnAuth');
+  if(b && !b._authBound){
+    b._authBound = 1;
+    b.onclick = function(){ authMe().then(function(){ authPaint(); openAuthDialog(); }); };
+  }
+  authMe().then(authPaint);
+}
 
 async function syncPush(){
   return syncPushAll(false);
@@ -7673,7 +7811,7 @@ var _syncCancel = false;
 /* 云端是否已有数据（决定首次同步是否全量） */
 async function syncGetServerState(){
   try{
-    var r = await fetch(SYNC_URL,{ method:'GET' });
+    var r = await apiFetch(SYNC_URL,{ method:'GET' });
     if(!r.ok) return { imgs:{}, noteIds:[] };
     var j = await r.json();
     return { imgs: j.imgs || {}, noteIds: Object.keys(j.payload || {}) };
@@ -7690,6 +7828,7 @@ function localNoteList(){
 }
 
 async function syncPushAll(silent, selective){
+  if(!AUTH){ var _au = await authMe(); if(!_au){ if(!silent) updateSyncStatus('error','请先用 ⋯ → 登录账号，再同步'); return {ok:false, count:0, needLogin:true}; } }
   if(_syncRunning){ return {ok:false, count:0, fail:0, busy:true}; }
   _syncRunning = true;
   _syncCancel = false;
@@ -7740,7 +7879,7 @@ async function syncPushAll(silent, selective){
       for(var att=0; att<3; att++){
         if(att>0){ await new Promise(function(r){ setTimeout(r, 800*att); }); }
         try{
-          var ir = await fetch(SYNC_URL.replace('/notes/sync','/notes/img/')+encodeURIComponent(iid),{
+          var ir = await apiFetch(SYNC_URL.replace('/notes/sync','/notes/img/')+encodeURIComponent(iid),{
             method:'POST', headers:{'Content-Type':'application/json'},
             body: JSON.stringify({ base64:b64 })
           });
@@ -7766,7 +7905,7 @@ async function syncPushAll(silent, selective){
     for(var attempt=0; attempt<3; attempt++){
       if(attempt>0){ await new Promise(function(r){ setTimeout(r, 1000*attempt); }); }
       try{
-        var resp = await fetch(SYNC_URL,{ method:'POST', headers:{'Content-Type':'application/json'}, body:body });
+        var resp = await apiFetch(SYNC_URL,{ method:'POST', headers:{'Content-Type':'application/json'}, body:body });
         if(resp.ok){ success = true; break; }
         throw new Error('HTTP '+resp.status);
       }catch(e){
@@ -7785,7 +7924,7 @@ async function syncPushAll(silent, selective){
   var removed = -1;
   if(!fail && !imgFail){
     try{
-      var dr = await fetch(SYNC_URL+'/delete',{
+      var dr = await apiFetch(SYNC_URL+'/delete',{
         method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({ keep: localNotes.map(function(x){ return x.id; }) })
       });
@@ -7820,7 +7959,8 @@ async function syncPushAll(silent, selective){
    服务器 GET 返回 {"payload":{正文…},"imgs":{图片 base64…}}，正文在前、图片在后。
    读到 "imgs" 就掐断连接：正文约几百 KB，图片按需走 /notes/img/<id>。 */
 async function fetchCloudPayload(){
-  var resp = await fetch(SYNC_URL, { method:'GET', cache:'no-store' });
+  var resp = await apiFetch(SYNC_URL, { method:'GET', cache:'no-store' });
+  if(resp.status === 401){ AUTH = null; authPaint(); openAuthDialog(); throw new Error('登录已过期，请重新登录后再拉取'); }
   if(!resp.ok) throw new Error('拉取失败: '+resp.status);
   if(!resp.body || !resp.body.getReader || typeof TextDecoder === 'undefined'){
     return await resp.json();
@@ -7846,6 +7986,7 @@ async function fetchCloudPayload(){
 
 /* 增量拉取：只写云端新增/改过的笔记；本地独有的保留，不删不覆盖 */
 async function syncPull(){
+  if(!(await ensureAuth())){ updateSyncStatus('error','请先登录账号再拉取'); return; }
   if(_syncRunning){ updateSyncStatus('error','正在同步中，请稍候'); return; }
   _syncRunning = true;
   updateSyncStatus('info','正在读取云端正文（跳过图片）…');
@@ -7938,7 +8079,7 @@ async function syncPullFull(){
   if(_syncRunning){ updateSyncStatus('error','正在同步中，请稍候'); return; }
   updateSyncStatus('info','正在全量拉取（含所有图片，较慢）…');
   try{
-    var response = await fetch(SYNC_URL,{
+    var response = await apiFetch(SYNC_URL,{
       method:'GET'
     });
     if(!response.ok) throw new Error('拉取失败: '+response.status);
@@ -8238,6 +8379,7 @@ document.addEventListener('DOMContentLoaded', function(){
     loadNote(curNote);
   };
   $('btnSync').onclick = openSyncModal;
+  bindAuthUI();
   bindFs();                    /* 全屏按钮 / 退出按钮：进页面就绑好，库的工具栏一出就能用 */
   bindMsel();                  /* 多选浮动条 / Ctrl+点加选：纯 DOM 绑定，不用等笔记加载 */
   bindNodeOps();                /* 单选框操作条 + 常驻「＋」：选中节点即出条 */
