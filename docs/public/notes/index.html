@@ -323,6 +323,67 @@ me-tpc.mm-drop-into{outline:2px dashed var(--pri);outline-offset:3px;border-radi
 /* 原生工具栏里塞的「加子节点」图标：复用库自己的 icon-zijiedian，和旁边四个图标同一套字体/尺寸 */
 .mind-elixir-toolbar.rb #tbAddChild{display:inline-block;cursor:pointer;vertical-align:middle}
 .mind-elixir-toolbar.rb #tbAddChild svg{width:1em;height:1em}
+/* ===== 手写草稿抽屉（选中节点 → ✎ 草稿）=====
+   和「卡片复习」抽屉同一套骨架：贴右边缘、左沿可拖宽、宽度记 localStorage；
+   纸张按 A4 逻辑页(1000×1414)等比铺满抽屉宽度，笔迹坐标与设备宽度无关 */
+.ink{position:fixed;top:0;right:0;bottom:0;width:clamp(320px,42vw,760px);max-width:92vw;background:var(--card);border-left:1px solid var(--bd);box-shadow:-12px 0 36px rgba(0,0,0,.22);display:flex;flex-direction:column;z-index:68;transform:translateX(103%);transition:transform .26s cubic-bezier(.4,0,.2,1)}
+.ink.open{transform:none}
+.ink.resizing{transition:none;cursor:col-resize}
+.ink-resizer{position:absolute;left:0;top:0;bottom:0;width:26px;cursor:col-resize;z-index:9;background:transparent;touch-action:none;-webkit-user-select:none;user-select:none}
+.ink-resizer::after{content:'';position:absolute;left:7px;top:0;bottom:0;width:3px;border-radius:2px;background:var(--pri);opacity:0;transition:opacity .18s}
+.ink-resizer::before{content:'⋮';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:14px;line-height:1;color:var(--pri);opacity:0;transition:opacity .18s;pointer-events:none}
+.ink-resizer:hover::after{opacity:.5}
+.ink-resizer:hover::before{opacity:.8}
+.ink.resizing .ink-resizer::after{opacity:1}
+.ink-wbadge{position:absolute;left:16px;top:52px;padding:3px 9px;border-radius:7px;background:rgba(17,24,39,.88);color:#fff;font-size:12px;font-variant-numeric:tabular-nums;opacity:0;transition:opacity .12s;pointer-events:none;z-index:10}
+.ink-wbadge.show{opacity:1}
+.ink-bar{display:flex;align-items:center;gap:8px;padding:12px 14px 10px;border-bottom:1px solid var(--bd);flex:none}
+.ink-title{font-size:14px;font-weight:600;color:var(--text);white-space:nowrap;max-width:40%;overflow:hidden;text-overflow:ellipsis}
+.ink-sub{flex:1;min-width:0;font-size:11.5px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ink-btn{padding:5px 11px;border:1px solid var(--bd);border-radius:7px;background:var(--bg);color:var(--text);font-size:12px;cursor:pointer;white-space:nowrap}
+.ink-btn:hover{border-color:var(--text2)}
+.ink-tools{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--bd);flex:none;flex-wrap:wrap}
+.ink-tb{padding:5px 9px;border:1px solid var(--bd);border-radius:7px;background:var(--bg);color:var(--text);font-size:12.5px;cursor:pointer;white-space:nowrap;font-family:inherit}
+.ink-tb:hover{border-color:var(--text2)}
+.ink-tb.on{border-color:var(--pri);color:var(--pri);font-weight:600;background:rgba(102,126,234,.12)}
+.ink-tb:disabled{opacity:.35;cursor:default}
+.ink-sw{width:22px;height:22px;border-radius:50%;border:2px solid var(--bd);background:var(--c);cursor:pointer;padding:0;flex:none}
+.ink-sw.on{border-color:var(--pri);box-shadow:0 0 0 2px rgba(102,126,234,.25)}
+.ink-sep{width:1px;height:18px;background:var(--bd);margin:0 2px;flex:none}
+.ink-body{position:relative;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;background:var(--bg);padding:12px}
+.ink-selbar{position:absolute;left:50%;bottom:62px;transform:translateX(-50%);z-index:9;display:flex;flex-direction:column;gap:4px;max-width:calc(100% - 20px);padding:5px 7px;border-radius:10px;background:rgba(255,255,255,.97);border:1px solid var(--pri);box-shadow:0 6px 18px rgba(31,41,55,.16)}
+.ink-sel-row{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:nowrap}
+.ink-selbar .ink-sw{width:18px;height:18px}
+.ink-selbar .ink-tb{padding:2px 6px;font-size:12px}
+.ink-selbar[hidden]{display:none}
+.ink-sel-n{font-size:12px;color:var(--pri);font-weight:600;white-space:nowrap}
+.ink-sel-sw{display:flex;gap:4px}
+.ink-sel-del{color:var(--err);border-color:#fecaca}
+.ink-page{background:#fff;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.08);overflow:hidden;touch-action:pan-y}
+.ink-foot{flex:none;padding:6px 12px;border-top:1px solid var(--bd);font-size:11.5px;color:var(--text2);display:flex;justify-content:space-between;gap:8px}
+/* 抽屉里的「题目」：把节点截图提到纸上方照着写，点图进灯箱放大 */
+.ink-src{flex:none;display:none;max-height:42vh;overflow:auto;padding:8px 12px;border-bottom:1px solid var(--bd);background:var(--card)}
+.ink-src.show{display:block}
+.ink-src figure{margin:0 0 8px}
+.ink-src figure:last-child{margin-bottom:0}
+.ink-src img{display:block;width:100%;height:auto;margin:0 auto;border:1px solid var(--bd);border-radius:6px;background:#fff;cursor:zoom-in}
+.ink-src figcaption{margin:0 0 4px;font-size:11px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ink-btn.on{border-color:var(--pri);color:var(--pri)}
+.ink-pager{display:flex;align-items:center;gap:3px}
+.ink-pg{padding:1px 6px;border:1px solid var(--bd);border-radius:5px;background:var(--bg);color:var(--text2);font-size:11px;line-height:1.5;cursor:pointer;font-family:inherit}
+.ink-pg:disabled{opacity:.38;cursor:default}
+#inkPnum{min-width:42px;text-align:center;cursor:default;color:var(--text)}
+/* 有手写草稿的节点：右上角一枚 ✎。只是 CSS 角标，不占布局、不进节点数据 */
+me-tpc.ink-has{position:relative}
+me-tpc.ink-has::after{content:'✎';position:absolute;top:-9px;right:-9px;width:18px;height:18px;border-radius:50%;background:#667eea;color:#fff;font-size:11px;line-height:18px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.3);pointer-events:none;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
+.node-ops button.has{border-color:var(--pri);color:var(--pri);font-weight:600}
+@media (pointer:coarse){
+  .ink{width:min(92vw,560px)}
+  .ink-resizer{width:34px}
+  .ink-tb{padding:7px 11px}
+  .ink-sw{width:26px;height:26px}
+}
+
 /* 空白处长按后的框选矩形（fixed，直接跟手指的屏幕坐标） */
 .box-sel{position:fixed;display:none;pointer-events:none;border:1.5px dashed var(--pri);background:rgba(91,99,211,.12);border-radius:4px;z-index:145}
 @media (pointer:coarse){
@@ -584,6 +645,9 @@ html.dark .s-badge.run{color:#fbbf24}
           <button id="btnInsertImg">插入图片（拍照/相册）</button>
           <button id="btnMerge">合并笔记</button>
           <button id="btnRaw">导出文本</button>
+          <button id="btnBkExport" title="把本机所有笔记、图片、笔迹、标签打包成一个 JSON。换域名或换设备时用这个">备份全部数据</button>
+          <button id="btnBkImport" title="从备份 JSON 恢复。会覆盖本机当前数据">从备份恢复</button>
+          <input type="file" id="bkFile" accept=".json,application/json" hidden>
           <button id="btnSync">云同步</button>
           <button id="btnEditSrc">编辑源</button>
           <button id="btnReset">重置</button>
@@ -605,6 +669,7 @@ html.dark .s-badge.run{color:#fbbf24}
       <button id="noChild" class="pri" title="给这个节点加一个子节点，加完直接打字">＋ 子节点</button>
       <button id="noSib" title="在它后面加一个同级节点">＋ 同级</button>
       <button id="noImg" title="拍照或从相册选图，挂到这个节点下">图</button>
+      <button id="noInk" title="给这个节点写手写草稿：右侧抽屉里用笔/手指写，自动存本机">✎ 草稿</button>
       <button id="noDel" class="danger" title="删除这个节点（Ctrl+Z 可撤销）">删</button>
     </div>
     <div id="outline" class="hidden"></div>
@@ -998,6 +1063,72 @@ html.dark .s-badge.run{color:#fbbf24}
   <button class="wv-reopen" id="wvReopen" title="展开网页抽屉">‹ 网页</button>
 </div>
 
+<aside class="ink" id="inkDock" aria-hidden="true" aria-label="手写草稿">
+  <div class="ink-resizer" id="inkResizer" title="按住左右拖动调整宽度，双击恢复自适应"></div>
+  <div class="ink-wbadge" id="inkWBadge"></div>
+  <div class="ink-bar">
+    <span class="ink-title" id="inkTitle">草稿</span>
+    <span class="ink-sub" id="inkSub"></span>
+    <button class="ink-btn" id="inkIns" title="把这一页手写存成图片节点，直接进导图">存图</button>
+    <button class="ink-btn" id="inkSrcBtn" title="把节点里的题目截图放到抽屉上方照着写；点图可放大">题目</button>
+    <button class="ink-btn" id="inkExp" title="把这一页导出成 PNG（2 倍图，白底）">导出 PNG</button>
+    <button class="ink-btn" id="inkClose" title="收起（笔迹已自动保存）">收起 ›</button>
+  </div>
+  <div class="ink-src" id="inkSrc"></div>
+  <div class="ink-tools" id="inkTools">
+    <button class="ink-tb on" data-tool="pen" title="笔：触控笔有压感，压得重线更粗">✏️ 笔</button>
+    <button class="ink-tb" data-tool="eraser-point" title="橡皮：拖过哪里擦哪里">橡皮</button>
+    <button class="ink-tb" data-tool="eraser-stroke" title="整笔擦：点中哪一笔就整笔删掉">整笔擦</button>
+    <span class="ink-sep"></span>
+    <button class="ink-sw on" data-color="#1f2430" style="--c:#1f2430" title="黑"></button>
+    <button class="ink-sw" data-color="#d92d20" style="--c:#d92d20" title="红"></button>
+    <button class="ink-sw" data-color="#1d4ed8" style="--c:#1d4ed8" title="蓝"></button>
+    <button class="ink-sw" data-color="#059669" style="--c:#059669" title="绿"></button>
+    <span class="ink-sep"></span>
+    <button class="ink-tb" data-size="2" title="细">细</button>
+    <button class="ink-tb on" data-size="4" title="中">中</button>
+    <button class="ink-tb" data-size="7" title="粗">粗</button>
+    <span class="ink-sep"></span>
+    <button class="ink-tb" id="inkUndo" title="撤销一笔">↶</button>
+    <button class="ink-tb" id="inkRedo" title="重做">↷</button>
+    <button class="ink-tb" id="inkClear" title="清空这一页（可撤销）">清空</button>
+    <button class="ink-tb" id="inkPen" title="打开后只有触控笔能写，手指/手掌不落笔（平板防误触）">仅笔</button>
+    <button class="ink-tb" id="inkSnap" title="一笔成形：歪歪扭扭的一笔自动变成直线/矩形/椭圆（写汉字嫌它多事就关掉）">成形</button>
+    <button class="ink-tb" data-tool="select" title="框选：圈住笔画后可删除、换色、拖动、拉角缩放（手指也能圈）">框选</button>
+    <button class="ink-tb" id="inkGSnap" title="吸附：拖动时对齐到网格（40 单位），画表格、对齐图省事">吸附</button>
+  </div>
+  <div class="ink-body" id="inkBody">
+    <div class="ink-page" id="inkPage"></div>
+  </div>
+  <div class="ink-selbar" id="inkSelBar" hidden>
+    <span class="ink-sel-row"><span class="ink-sel-n" id="inkSelN">已选 0 笔</span>
+    <span class="ink-sel-sw">
+      <button class="ink-sw" data-selcolor="#1f2430" style="--c:#1f2430" title="改成黑色"></button>
+      <button class="ink-sw" data-selcolor="#d92d20" style="--c:#d92d20" title="改成红色"></button>
+      <button class="ink-sw" data-selcolor="#1d4ed8" style="--c:#1d4ed8" title="改成蓝色"></button>
+      <button class="ink-sw" data-selcolor="#059669" style="--c:#059669" title="改成绿色"></button>
+    </span></span>
+    <span class="ink-sel-row">
+    <button class="ink-tb" id="inkSelUndo" hidden title="撤销上一次跨页操作">撤销</button>
+    <button class="ink-tb" id="inkSelCut" title="把选中的笔画剪切到下一页（没有下一页会自动建一页），挪完自动翻过去并保持选中">挪下一页</button>
+    <button class="ink-tb ink-sel-del" id="inkSelDel" title="删除选中的笔画（Del / Backspace，可撤销）">删除</button>
+    <button class="ink-tb" id="inkSelNone" title="取消选择">取消</button>
+    </span>
+  </div>
+  <div class="ink-foot">
+    <span id="inkInfo">—</span>
+    <span class="ink-pager">
+      <button class="ink-pg" id="inkPrev" title="上一页">‹</button>
+      <button class="ink-pg" id="inkPnum" title="这是第几页">1/1</button>
+      <button class="ink-pg" id="inkNext" title="下一页">›</button>
+      <button class="ink-pg" id="inkAddP" title="在后面加一页">＋</button>
+      <button class="ink-pg" id="inkDelP" title="删掉这一页">－</button>
+    </span>
+    <span id="inkSave"></span>
+  </div>
+</aside>
+
+
 <aside class="srs" id="srs" tabindex="-1" aria-label="卡片复习">
   <div class="srs-resizer" id="srsResizer" title="按住左右拖动调整宽度，双击恢复自适应"></div>
   <div class="srs-wbadge" id="srsWBadge"></div>
@@ -1085,6 +1216,7 @@ html.dark .s-badge.run{color:#fbbf24}
 <script src="./vendor/mind-elixir.global.js"></script>
 <script src="./vendor/katex/katex.min.js"></script>
 <script src="./vendor/fflate.min.js"></script>
+<script src="../shared/ink.js"></script>
 <script>
 (function(){
 var LS_LIST='mm_notes_list', LS_PFX='mm_notes:';
@@ -1958,6 +2090,7 @@ function bindViewControls(){
 
 function loadNote(note, cb){
   curNote = note;
+  try{ inkSwitchNote(note); }catch(e){}   /* 手写草稿：切笔记就关抽屉、重载角标 */
   /* 切换笔记时重置标签过滤（临时视图不跨笔记，且过滤期间的数据是剪枝副本不能走保存流程） */
   if(filterBackup){ filterBackup = null; try{ if(mind && mind.enableEdit) mind.enableEdit(); }catch(e){} }
   if(filterTags.length){ filterTags = []; updateFilterBadge(); }
@@ -5165,7 +5298,7 @@ function refreshNodeOps(){
 }
 function scheduleNodeOps(){
   clearTimeout(nodeOpsTimer);
-  nodeOpsTimer = setTimeout(refreshNodeOps, 60);
+  nodeOpsTimer = setTimeout(function(){ refreshNodeOps(); try{ refreshInkMarks(); }catch(e){} }, 60);
 }
 /* 给当前选中节点加子节点（操作条的「＋子节点」和右下角常驻「＋」共用） */
 function addChildToSelected(){
@@ -5212,6 +5345,754 @@ function watchToolbar(){
   }catch(e){}
 }
 
+/* ===== 手写草稿（选中节点 → ✎ 草稿 → 右侧抽屉书写）=====
+   笔迹独立存放：IndexedDB 'mm-ink-db' / store 'pages'，key = <笔记id>::<节点id>。
+   不写进节点树、不进 mind.getData()，所以不动导图的 rev 乐观锁；
+   以后要上云，把一条记录整体 PUT 过去就行。 */
+var INK_DB='mm-ink-db', INK_STORE='pages', INK_W_KEY='mm_ink_w', INK_PREF_KEY='mm_ink_pref';
+var _inkDB=null, _inkWait=[], ink=null, inkOpen=false, inkKey='', inkNote='', inkNode='';
+var inkHas={}, inkSaveTimer=0, inkCfg=null, inkSeq=0;
+
+function inkDB(cb){
+  if(_inkDB){ cb(_inkDB); return; }
+  if(!window.indexedDB){ cb(null); return; }
+  _inkWait.push(cb);
+  if(_inkWait.length>1) return;
+  try{
+    var req=indexedDB.open(INK_DB,1);
+    req.onupgradeneeded=function(e){
+      var db=e.target.result;
+      if(!db.objectStoreNames.contains(INK_STORE)){
+        var st=db.createObjectStore(INK_STORE,{keyPath:'key'});
+        st.createIndex('noteId','noteId',{unique:false});
+      }
+    };
+    req.onsuccess=function(e){
+      _inkDB=e.target.result;
+      var q=_inkWait; _inkWait=[];
+      for(var i=0;i<q.length;i++){ try{ q[i](_inkDB); }catch(err){} }
+    };
+    req.onerror=function(){
+      var q=_inkWait; _inkWait=[];
+      for(var i=0;i<q.length;i++){ try{ q[i](null); }catch(err){} }
+    };
+  }catch(e){ _inkWait=[]; cb(null); }
+}
+/* localStorage 兜底（隐私模式 / 无 IndexedDB）：容量小，只保证不丢 */
+function inkLSKey(key){ return 'mm_ink:'+key; }
+function inkGetRec(key,cb){
+  inkDB(function(db){
+    if(!db){ var raw=null; try{ raw=localStorage.getItem(inkLSKey(key)); }catch(e){} var o=null; if(raw){ try{ o=JSON.parse(raw); }catch(e){} } cb(o); return; }
+    try{
+      var rq=db.transaction(INK_STORE,'readonly').objectStore(INK_STORE).get(key);
+      rq.onsuccess=function(){ cb(rq.result||null); };
+      rq.onerror=function(){ cb(null); };
+    }catch(e){ cb(null); }
+  });
+}
+function inkPutRec(rec,cb){
+  inkDB(function(db){
+    if(!db){ try{ localStorage.setItem(inkLSKey(rec.key),JSON.stringify(rec)); }catch(e){} cb&&cb(); return; }
+    try{
+      var tx=db.transaction(INK_STORE,'readwrite');
+      tx.objectStore(INK_STORE).put(rec);
+      tx.oncomplete=function(){ cb&&cb(); };
+      tx.onerror=function(){ cb&&cb(); };
+    }catch(e){ cb&&cb(); }
+  });
+}
+function inkDelRec(key,cb){
+  inkDB(function(db){
+    if(!db){ try{ localStorage.removeItem(inkLSKey(key)); }catch(e){} cb&&cb(); return; }
+    try{
+      var tx=db.transaction(INK_STORE,'readwrite');
+      tx.objectStore(INK_STORE).delete(key);
+      tx.oncomplete=function(){ cb&&cb(); };
+      tx.onerror=function(){ cb&&cb(); };
+    }catch(e){ cb&&cb(); }
+  });
+}
+/* 一篇笔记里哪些节点有草稿 → { nodeId: 1 }，只用来挂角标 */
+function inkKeysOfNote(noteId,cb){
+  var out={};
+  inkDB(function(db){
+    if(!db){
+      try{
+        for(var i=0;i<localStorage.length;i++){
+          var k=localStorage.key(i);
+          if(!k||k.indexOf('mm_ink:')!==0) continue;
+          var r=null; try{ r=JSON.parse(localStorage.getItem(k)); }catch(e){}
+          if(r&&r.noteId===noteId&&inkRecHasInk(r.data)) out[r.nodeId]=1;
+        }
+      }catch(e){}
+      cb(out); return;
+    }
+    try{
+      var rq=db.transaction(INK_STORE,'readonly').objectStore(INK_STORE).index('noteId').openCursor(IDBKeyRange.only(noteId));
+      rq.onsuccess=function(e){
+        var cur=e.target.result;
+        if(!cur){ cb(out); return; }
+        var v=cur.value;
+        if(v&&inkRecHasInk(v.data)) out[v.nodeId]=1;
+        cur.continue();
+      };
+      rq.onerror=function(){ cb(out); };
+    }catch(e){ cb(out); }
+  });
+}
+
+/* ---------- 题目图 ----------
+   写草稿多半是对着题目写，所以把节点里的截图提到抽屉上方。
+   插图默认挂在选中节点下面，所以既看自己 topic 里的图，
+   也看子节点里“整节点就是一张图”的那种。 */
+var inkSrcOpen = true, inkSrcImgs = [];
+
+function inkCollectImages(nodeObj){
+  var out = [];
+  function take(topic){
+    var re = /!\[([^\]]*)\]\(([^)\s]+)(?:\s*=\d+x\d+)?\)/g, m;
+    while ((m = re.exec(String(topic || '')))) out.push({ alt: m[1] || '', src: m[2] });
+  }
+  if (!nodeObj) return out;
+  take(nodeObj.topic);
+  var kids = nodeObj.children || [];
+  for (var i = 0; i < kids.length; i++){
+    var tp = String(kids[i].topic || '');
+    if (/^\s*!\[[^\]]*\]\([^)]*\)\s*$/.test(tp)) take(tp);
+  }
+  return out;
+}
+/* mmimg:// → objectURL：借用页面的图片缓存，同一张图不重复建 URL */
+function inkSrcUrl(src, cb){
+  var s = String(src || '');
+  if (s.indexOf(IMG_PREFIX) !== 0){ cb(s); return; }
+  var id = s.slice(IMG_PREFIX.length);
+  try{ if (_imgUrlCache[id]){ cb(_imgUrlCache[id]); return; } }catch(e){}
+  imgStoreGet(id, function(blob){
+    if (!blob){ cb(''); return; }
+    var u = '';
+    try{ u = URL.createObjectURL(blob); _imgUrlCache[id] = u; }catch(e){}
+    cb(u);
+  });
+}
+function inkRenderSrc(){
+  var box = $('inkSrc'), btn = $('inkSrcBtn');
+  if (!box || !btn) return;
+  var n = inkSrcImgs.length;
+  btn.style.display = n ? '' : 'none';
+  btn.textContent = n ? ('题目 ' + n) : '题目';
+  if (btn.classList) btn.classList.toggle('on', n > 0 && inkSrcOpen);
+  box.innerHTML = '';
+  box.classList.toggle('show', n > 0 && inkSrcOpen);
+  if (!n) return;
+  for (var i = 0; i < n; i++){
+    (function(it, idx){
+      var fig = document.createElement('figure');
+      var img = document.createElement('img');
+      img.alt = it.alt || ('题目' + (idx + 1));
+      img.title = '点一下放大：可滚轮缩放、拖动、双击复位';
+      var cap = document.createElement('figcaption');
+      cap.textContent = it.alt || ('题目' + (idx + 1));
+      /* 说明文字放在图上方：长截图会滚到看不见底部 */
+      fig.appendChild(cap);
+      fig.appendChild(img);
+      box.appendChild(fig);
+      inkSrcUrl(it.src, function(url){
+        if (!url){ cap.textContent = '图片暂时取不到（联网后会从云端补下来）'; return; }
+        img.src = url;
+        img.onclick = function(){ try{ openLightbox(url, img.alt); }catch(e){} };
+      });
+    })(inkSrcImgs[i], i);
+  }
+}
+function inkShowSrc(nodeObj){
+  inkSrcImgs = inkCollectImages(nodeObj);
+  inkRenderSrc();
+}
+/* ---------- 偏好（工具/颜色/粗细/仅笔） ---------- */
+function inkCfgLoad(){
+  if(inkCfg) return inkCfg;
+  var d={ tool:'pen', color:'#1f2430', size:4, penOnly:false, snap:true, gsnap:false };
+  try{ if(navigator.maxTouchPoints>0) d.penOnly=true; }catch(e){}
+  try{
+    var s=JSON.parse(localStorage.getItem(INK_PREF_KEY)||'null');
+    if(s) for(var k in d) if(s[k]!==undefined) d[k]=s[k];
+  }catch(e){}
+  inkCfg=d;
+  return inkCfg;
+}
+function inkCfgSave(){ try{ localStorage.setItem(INK_PREF_KEY,JSON.stringify(inkCfg)); }catch(e){} }
+
+function inkPaintUI(){
+  if(!inkCfg) return;
+  var i, els;
+  els=document.querySelectorAll('#inkTools [data-tool]');
+  for(i=0;i<els.length;i++) els[i].classList.toggle('on', els[i].getAttribute('data-tool')===inkCfg.tool);
+  els=document.querySelectorAll('#inkTools [data-color]');
+  for(i=0;i<els.length;i++) els[i].classList.toggle('on', els[i].getAttribute('data-color')===inkCfg.color);
+  els=document.querySelectorAll('#inkTools [data-size]');
+  for(i=0;i<els.length;i++) els[i].classList.toggle('on', Number(els[i].getAttribute('data-size'))===Number(inkCfg.size));
+  var pn=$('inkPen'); if(pn) pn.classList.toggle('on', !!inkCfg.penOnly);
+  var sn=$('inkSnap'); if(sn) sn.classList.toggle('on', inkCfg.snap!==false);
+  var gs=$('inkGSnap'); if(gs) gs.classList.toggle('on', inkCfg.gsnap===true);
+  var u=$('inkUndo'), r=$('inkRedo');
+  if(u) u.disabled=!(ink&&ink.canUndo());
+  if(r) r.disabled=!(ink&&ink.canRedo());
+}
+function inkInfo(){
+  var n=ink?ink.strokeCount():0;
+  var pg = inkPages.length>1 ? (' · 第'+(inkPageIdx+1)+'/'+inkPages.length+'页') : '';
+  if($('inkInfo')) $('inkInfo').textContent = (n ? (n+' 笔') : '空白页 · 直接在纸上写') + pg;
+  if($('inkSub')) $('inkSub').textContent = inkCfg&&inkCfg.penOnly ? '仅触控笔' : '手指/鼠标也能写';
+}
+
+/* ---------- 节点角标：哪些节点已经有草稿 ---------- */
+function refreshInkMarks(){
+  if(!curNote) return;
+  var m=inkHas[curNote.id]||{};
+  var els=document.querySelectorAll('#map me-tpc[data-nodeid]');
+  for(var i=0;i<els.length;i++){
+    var el=els[i];
+    var id=(el.nodeObj&&el.nodeObj.id) || String(el.getAttribute('data-nodeid')||'').replace(/^me/,'');
+    el.classList.toggle('ink-has', !!m[id]);
+  }
+  var ni=$('noInk');
+  if(ni) ni.classList.toggle('has', !!(nodeOpsTarget&&nodeOpsTarget.nodeObj&&m[nodeOpsTarget.nodeObj.id]));
+}
+function inkLoadMarks(noteId){
+  if(!noteId) return;
+  inkKeysOfNote(noteId,function(map){ inkHas[noteId]=map||{}; refreshInkMarks(); });
+}
+/* 切笔记：先把上一页的草稿落盘再关抽屉 */
+function inkSwitchNote(note){
+  if(inkOpen) closeInk();
+  inkHas={};
+  if(note) inkLoadMarks(note.id);
+}
+
+/* ---------- 抽屉宽度：拖左沿改宽，记进 localStorage ---------- */
+function applyInkWidth(){
+  var dock=$('inkDock'); if(!dock) return;
+  var w=parseInt(localStorage.getItem(INK_W_KEY)||'',10);
+  if(w>240){
+    dock.style.width=Math.min(w,Math.round(window.innerWidth*0.92))+'px';
+    dock.style.maxWidth='92vw';
+  }else{
+    dock.style.width='';
+    dock.style.maxWidth='';
+  }
+}
+
+/* ---------- 打开 / 关闭 ---------- */
+function openInk(el){
+  if(!window.Ink){ setStatus('手写模块没加载成功：shared/ink.js', true); return; }
+  if(!el||!el.nodeObj){ setStatus('先点选一个节点，再点「✎ 草稿」', true); return; }
+  if(!curNote){ setStatus('请先打开一篇笔记', true); return; }
+  var dock=$('inkDock'); if(!dock) return;
+
+  inkNote=curNote.id; inkNode=el.nodeObj.id; inkKey=inkNote+'::'+inkNode; inkSeq++;
+  inkPages=[[]]; inkPageIdx=0; inkSelMap={}; inkCrossUndo=null;
+  var seq=inkSeq;
+  inkCfgLoad();
+
+  /* 换节点就重建引擎：省得把上一页的笔迹、历史、橡皮状态带过来 */
+  if(ink){ try{ ink.destroy(); }catch(e){} ink=null; }
+  $('inkPage').innerHTML='';
+  ink=Ink.create({
+    container:$('inkPage'), bg:'grid',
+    tool:inkCfg.tool, color:inkCfg.color, size:inkCfg.size, penOnly:inkCfg.penOnly,
+    shapeSnap:inkCfg.snap!==false, gridSnap:inkCfg.gsnap===true
+  });
+  ink.on('change', function(){ if(inkCrossUndo){ inkCrossUndo=null; inkSelUI(); } onInkChange(); });
+  ink.on('tool', inkPaintUI);
+  ink.on('select', function(){ inkSelSync(); inkSelUI(); });
+  inkSelMap={}; inkCrossUndo=null;
+  inkSelUI();
+
+  try{ if(typeof srsClose==='function') srsClose(); }catch(e){}   /* 右侧同时只留一个抽屉 */
+  dock.classList.add('open');
+  dock.setAttribute('aria-hidden','false');
+  inkOpen=true;
+  applyInkWidth();
+
+  var topic=String(el.nodeObj.topic||'')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g,'[图]')
+    .replace(/\[\$[^\]]*\]/g,'[公式]')
+    .replace(/[*_~`#>]/g,'').replace(/\s+/g,' ').trim();
+  $('inkTitle').textContent='草稿 · '+(topic.slice(0,18)||'节点');
+  $('inkSave').textContent='';
+  try{ inkShowSrc(el.nodeObj); }catch(e){}
+
+  inkPaintUI(); inkInfo();
+  inkGetRec(inkKey,function(rec){
+    if(seq!==inkSeq||!ink) return;   // 已经切到别的节点了
+    inkPages=inkRecToPages(rec&&rec.data);
+    inkPageIdx=Math.min(Math.max(0,((rec&&rec.data&&rec.data.cur)||0)), inkPages.length-1);
+    ink.load({ w:ink.doc.width, h:ink.doc.height, strokes:inkPages[inkPageIdx]||[] });
+    inkPaintUI(); inkInfo(); inkPageUI();
+    if($('inkSave')) $('inkSave').textContent = inkAllStrokeCount() ? '已载入' : '新的一页';
+  });
+  /* 抽屉滑入动画（.26s）结束后再量一次容器宽度，避免按收缩前的宽度铺纸 */
+  setTimeout(function(){ if(seq===inkSeq&&ink){ try{ ink.relayout(); }catch(e){} } }, 320);
+}
+function closeInk(noFlush){
+  var dock=$('inkDock'); if(!dock) return;
+  if(inkOpen&&!noFlush){ try{ inkFlush(); }catch(e){} }
+  inkOpen=false;
+  dock.classList.remove('open');
+  dock.setAttribute('aria-hidden','true');
+  clearTimeout(inkSaveTimer);
+  if(ink){ try{ ink.destroy(); }catch(e){} ink=null; }
+  $('inkPage').innerHTML='';
+  inkKey=''; inkNote=''; inkNode='';
+  inkSeq++;
+}
+function openInkForSelected(){
+  var el=nodeOpsTarget;
+  if(!el){
+    var list=(typeof mselEls==='function')?mselEls():[];
+    el=list.length?list[0]:null;
+  }
+  if(!el){ setStatus('先点选一个节点，再点「✎ 草稿」', true); return; }
+  openInk(el);
+}
+
+/* ---------- 落盘 ---------- */
+function onInkChange(){
+  inkPaintUI(); inkInfo();
+  if(!inkOpen||!ink||!inkKey) return;
+  if($('inkSave')) $('inkSave').textContent='保存中…';
+  clearTimeout(inkSaveTimer);
+  inkSaveTimer=setTimeout(inkFlush,450);
+}
+function inkFlush(){
+  if(!ink||!inkKey) return;
+  clearTimeout(inkSaveTimer);
+  var key=inkKey, nid=inkNote, node=inkNode;
+  inkSyncPage();
+  var total=0, pi;
+  for(pi=0;pi<inkPages.length;pi++) total+=inkPages[pi].length;
+  if(!total){
+    inkDelRec(key,function(){
+      if(inkHas[nid]) delete inkHas[nid][node];
+      refreshInkMarks();
+      if($('inkSave')) $('inkSave').textContent='已清空';
+    });
+    return;
+  }
+  var data={ v:2, w:ink.doc.width, h:ink.doc.height, pages:inkPages, cur:inkPageIdx };
+  inkPutRec({ key:key, noteId:nid, nodeId:node, data:data, updated:Date.now() },function(){
+    (inkHas[nid]||(inkHas[nid]={}))[node]=1;
+    refreshInkMarks();
+    var d=new Date();
+    var hh=('0'+d.getHours()).slice(-2), mm=('0'+d.getMinutes()).slice(-2), ss=('0'+d.getSeconds()).slice(-2);
+    if($('inkSave')) $('inkSave').textContent='已保存 '+hh+':'+mm+':'+ss;
+  });
+}
+/* ---------- 多页 ----------
+   一个节点的草稿可能写成好几页。记录结构 v2：
+   { v:2, w, h, pages:[[stroke,...],...], cur:0 }
+   老记录（v1，只有 strokes）按单页读，不丢笔迹。 */
+var inkPages = [[]], inkPageIdx = 0;
+var inkSelMap = {};       /* 页码 -> 选中的笔画下标（跨页累积） */
+var inkCrossUndo = null;  /* 跨页操作的快照，只能撤一步 */
+
+function inkRecToPages(data){
+  if(!data) return [[]];
+  if(data.pages && data.pages.length){
+    return data.pages.map(function(pg){ return Array.isArray(pg) ? pg : []; });
+  }
+  return [Array.isArray(data.strokes) ? data.strokes : []];
+}
+function inkRecHasInk(data){
+  if(!data) return false;
+  if(data.pages && data.pages.length){
+    for(var i=0;i<data.pages.length;i++){ if(data.pages[i] && data.pages[i].length) return true; }
+    return false;
+  }
+  return !!(data.strokes && data.strokes.length);
+}
+/* 把画布上当前的笔迹写回 inkPages[inkPageIdx] */
+function inkSyncPage(){
+  if(!ink || !inkPages.length) return;
+  if(inkPageIdx<0 || inkPageIdx>=inkPages.length) inkPageIdx=0;
+  var j = ink.toJSON();
+  inkPages[inkPageIdx] = (j && j.strokes) || [];
+}
+function inkAllStrokeCount(){
+  inkSyncPage();
+  var n=0;
+  for(var i=0;i<inkPages.length;i++) n+=inkPages[i].length;
+  return n;
+}
+function inkLoadPage(i){
+  if(!ink) return;
+  inkPageIdx = Math.max(0, Math.min(i, inkPages.length-1));
+  ink.load({ w:ink.doc.width, h:ink.doc.height, strokes:inkPages[inkPageIdx]||[] });
+  /* 还原这一页之前的选中（跨页累积） */
+  var keep=inkSelMap[inkPageIdx];
+  if(keep && keep.length && ink.setSelection){
+    if(!ink.setSelection(keep)) delete inkSelMap[inkPageIdx];
+  }
+  inkSelUI();
+  inkPageUI(); inkInfo(); inkPaintUI();
+}
+function inkGoPage(i){
+  if(!ink) return;
+  if(i<0 || i>=inkPages.length || i===inkPageIdx) return;
+  inkSyncPage();
+  inkLoadPage(i);
+  onInkChange();
+}
+function inkAddPage(){
+  if(!ink) return;
+  inkSyncPage();
+  inkPages.splice(inkPageIdx+1, 0, []);
+  inkSelShift(inkPageIdx+1, 1);
+  inkCrossUndo=null;
+  inkLoadPage(inkPageIdx+1);
+  onInkChange();
+  setStatus('加了一页，写不下的接着写', true);
+}
+function inkDelPage(){
+  if(!ink) return;
+  inkSyncPage();
+  if(inkPages.length<=1){
+    inkPages=[[]];
+    inkLoadPage(0);
+    onInkChange();
+    return;
+  }
+  if(!confirm('删掉第 '+(inkPageIdx+1)+' 页？这一页的笔迹会一起没掉')) return;
+  delete inkSelMap[inkPageIdx];
+  inkSelShift(inkPageIdx+1, -1);
+  inkCrossUndo=null;
+  inkPages.splice(inkPageIdx,1);
+  inkLoadPage(Math.min(inkPageIdx, inkPages.length-1));
+  onInkChange();
+  setStatus('删掉了一页', true);
+}
+function inkPageUI(){
+  if($('inkPnum')) $('inkPnum').textContent = (inkPageIdx+1)+'/'+inkPages.length;
+  if($('inkPrev')) $('inkPrev').disabled = inkPageIdx<=0;
+  if($('inkNext')) $('inkNext').disabled = inkPageIdx>=inkPages.length-1;
+  if($('inkDelP')) $('inkDelP').disabled = inkPages.length<=1;
+}
+
+/* ---------- 存为节点图 ----------
+   把这一页导出成图 → 压进图片库 → 插成当前节点的子节点图片。
+   草稿直接变成导图里的一张图，不用先存桌面再拖回来。 */
+function inkInsertNode(){
+  if(!ink || !ink.strokeCount()){ setStatus('这一页还是空白', true); return; }
+  if(!curNote){ setStatus('请先打开一篇笔记', true); return; }
+  if(filterBackup){ setStatus('过滤视图里不能插图，先取消过滤', true); return; }
+  var url='';
+  try{ url = ink.toDataURL({ scale:2, bg:'#ffffff' }); }catch(e){ setStatus('生成图片失败：'+(e&&e.message), true); return; }
+  var blob=null;
+  try{ blob = dataUrlToBlob(url); }catch(e){}
+  if(!blob){ setStatus('生成图片失败', true); return; }
+  var alt = '草稿' + (inkPages.length>1 ? (' 第'+(inkPageIdx+1)+'页') : '');
+  var host=null;
+  try{ host = document.querySelector('#map me-tpc[data-nodeid="me'+inkNode+'"]'); }catch(e){}
+  fileToImgRef(blob, function(ref, w, h){
+    if(!ref){ setStatus('图片入库失败', true); return; }
+    insertImageNode(ref, alt, w, h, host || null);
+    setStatus('已存成节点图片，挂在所选节点下面', true);
+  });
+}
+function inkExport(){
+  if(!ink||!ink.strokeCount()){ setStatus('这一页还是空白', true); return; }
+  var url='';
+  try{ url=ink.toDataURL({ scale:2, bg:'#ffffff' }); }catch(e){ setStatus('导出失败：'+(e&&e.message), true); return; }
+  var pgTag=inkPages.length>1?('-p'+(inkPageIdx+1)):'';
+  var name=(curNote?String(curNote.name).replace(/[\\/:*?"<>|]/g,'_').slice(0,20)+'-':'')+inkNode+pgTag;
+  var a=document.createElement('a');
+  a.href=url; a.download='草稿-'+name+'.png';
+  document.body.appendChild(a); a.click(); a.remove();
+  setStatus('已导出 PNG', true);
+}
+
+/* ---------- 绑定 ---------- */
+function bindInkResize(){
+  var r=$('inkResizer'); if(!r||r._bound) return; r._bound=true;
+  var dock=$('inkDock'), badge=$('inkWBadge'), drag=null;
+  function showW(w){ if(!badge) return; badge.textContent=Math.round(w)+'px · '+Math.round(w/window.innerWidth*100)+'%'; badge.classList.add('show'); }
+  function hideW(){ if(badge) badge.classList.remove('show'); }
+  r.addEventListener('pointerdown',function(e){
+    if(!dock) return;
+    if(e.pointerType==='mouse'&&e.button!==0) return;
+    e.preventDefault(); e.stopPropagation();
+    try{ r.setPointerCapture(e.pointerId); }catch(err){}
+    drag={ id:e.pointerId, x:e.clientX, w:dock.getBoundingClientRect().width };
+    dock.classList.add('resizing');
+    document.body.style.userSelect='none';
+    showW(drag.w);
+  },{ passive:false });
+  r.addEventListener('pointermove',function(e){
+    if(!drag||e.pointerId!==drag.id) return;
+    e.preventDefault();
+    var w=Math.round(drag.w+(drag.x-e.clientX));
+    w=Math.max(280,Math.min(Math.round(window.innerWidth*0.92),w));
+    dock.style.width=w+'px'; dock.style.maxWidth='92vw';
+    showW(w);
+  });
+  function end(e){
+    if(!drag||(e&&e.pointerId!==undefined&&e.pointerId!==drag.id)) return;
+    try{ r.releasePointerCapture(drag.id); }catch(err){}
+    dock.classList.remove('resizing');
+    document.body.style.userSelect='';
+    hideW();
+    try{ localStorage.setItem(INK_W_KEY,String(Math.round(dock.getBoundingClientRect().width))); }catch(err){}
+    drag=null;
+  }
+  r.addEventListener('pointerup',end);
+  r.addEventListener('pointercancel',end);
+  r.addEventListener('dblclick',function(e){
+    e.preventDefault();
+    try{ localStorage.removeItem(INK_W_KEY); }catch(err){}
+    applyInkWidth();
+  });
+}
+/* 框选浮条：选中几笔就露出来几个操作。
+   选中按页记在 inkSelMap 里，所以切页不丢，能跨页删/换色。 */
+function inkSelSync(){
+  if(!ink||!ink.getSelection) return;
+  var cur=ink.getSelection();
+  if(cur && cur.length) inkSelMap[inkPageIdx]=cur; else delete inkSelMap[inkPageIdx];
+}
+function inkSelTotal(){
+  var n=0, pages=0, k;
+  for(k in inkSelMap){
+    var pi=Number(k), arr=inkSelMap[k];
+    if(!arr||!arr.length) continue;
+    if(pi<0||pi>=inkPages.length){ delete inkSelMap[k]; continue; }
+    n+=arr.length; pages++;
+  }
+  return { n:n, pages:pages };
+}
+function inkSelUI(){
+  var bar=$('inkSelBar'); if(!bar) return;
+  var t=inkSelTotal();
+  bar.hidden = t.n<=0;
+  var el=$('inkSelN');
+  if(el) el.textContent='已选 '+t.n+' 笔'+(t.pages>1?(' · '+t.pages+' 页'):'');
+  var un=$('inkSelUndo'); if(un) un.hidden = !inkCrossUndo;
+}
+/* 选中要跟着页码挪：加页/删页之后把 key 整体平移 */
+function inkSelShift(at, delta){
+  var m={}, k;
+  for(k in inkSelMap){
+    var i=Number(k);
+    var ni = i>=at ? i+delta : i;
+    if(ni>=0) m[ni]=inkSelMap[k];
+  }
+  inkSelMap=m;
+}
+/* 跨页删除/换色前先拍个快照，能一次性撤销 */
+function inkSelSnapshot(){
+  var snap={ pages:{} }, k;
+  for(k in inkSelMap){
+    var pi=Number(k);
+    if(inkSelMap[k] && inkSelMap[k].length && inkPages[pi]) snap.pages[pi]=inkPages[pi].slice();
+  }
+  return snap;
+}
+function inkCrossRestore(){
+  if(!inkCrossUndo) return;
+  var k;
+  for(k in inkCrossUndo.pages) inkPages[Number(k)] = inkCrossUndo.pages[k].slice();
+  inkCrossUndo=null;
+  inkSelMap={};
+  ink.load({ w:ink.doc.width, h:ink.doc.height, strokes:inkPages[inkPageIdx]||[] });
+  inkSelUI(); inkInfo(); inkPageUI();
+  onInkChange();
+  setStatus('撤销完成', true);
+}
+/* 删除：单页走引擎（可逐笔撤销），多页直接改各页并给一次快照 */
+function inkDelSelection(){
+  if(!ink) return;
+  var t=inkSelTotal();
+  if(t.n<=0) return;
+  inkSyncPage();
+  if(t.pages>1){
+    var snap=inkSelSnapshot(), k;
+    for(k in inkSelMap){
+      var pi=Number(k), arr=(inkSelMap[k]||[]).slice().sort(function(a,b){ return b-a; });
+      var pg=inkPages[pi]; if(!pg) continue;
+      for(var i=0;i<arr.length;i++) pg.splice(arr[i],1);
+    }
+    inkCrossUndo=snap;
+    inkSelMap={};
+    ink.load({ w:ink.doc.width, h:ink.doc.height, strokes:inkPages[inkPageIdx]||[] });
+    inkSelUI(); inkInfo();
+    onInkChange();
+    setStatus('删掉了 '+t.n+' 笔（'+t.pages+' 页），浮条上能撤销这一次', true);
+    return;
+  }
+  if(ink.deleteSelection()){ inkSelSync(); inkSelUI(); inkInfo(); }
+}
+/* 剪切到下一页：把当前页选中的笔画搬到下页末尾，挪完翻过去并保持选中。
+   跨页选中时不做（会同时改动多页，容易搬乱），先提示取消。 */
+function inkCutToNextPage(){
+  if(!ink) return;
+  var cur=ink.getSelection();
+  if(!cur || !cur.length){ setStatus('先在当前页框选要挪的笔画', true); return; }
+  if(inkSelTotal().pages>1){ setStatus('跨页选中时不能剪切：先点「取消」，只选当前页的笔画', true); return; }
+  inkSyncPage();
+  var from=inkPageIdx, to=from+1;
+  if(to>=inkPages.length) inkPages.push([]);        /* 没有下一页就补一页 */
+  var src=inkPages[from]||[], dst=inkPages[to]||(inkPages[to]=[]);
+  var snap={ pages:{} };
+  snap.pages[from]=src.slice();
+  snap.pages[to]=dst.slice();
+
+  var idx=cur.slice().sort(function(a,b){ return a-b; });
+  var moved=[], i;
+  for(i=idx.length-1;i>=0;i--){ moved.unshift(src.splice(idx[i],1)[0]); }
+  var base=dst.length;
+  for(i=0;i<moved.length;i++) dst.push(moved[i]);
+
+  inkCrossUndo=snap;
+  inkSelMap={};
+  ink.load({ w:ink.doc.width, h:ink.doc.height, strokes:src });   /* 先把引擎的当前页同步掉 */
+  inkLoadPage(to);
+  var sel=[];
+  for(i=0;i<moved.length;i++) sel.push(base+i);
+  ink.setSelection(sel);
+  inkSelMap[to]=sel;
+  inkSelUI(); inkPageUI(); inkInfo();
+  onInkChange();
+  setStatus('把 '+moved.length+' 笔挪到第 '+(to+1)+' 页了，还选着，可以接着拖/缩放', true);
+}
+
+/* 换色：同样分单页/多页 */
+function inkRecolorSelection(c){
+  if(!ink||!c) return;
+  var t=inkSelTotal();
+  if(t.n<=0) return;
+  inkSyncPage();
+  if(t.pages>1){
+    var snap=inkSelSnapshot(), k;
+    for(k in inkSelMap){
+      var pi=Number(k), arr=inkSelMap[k]||[], pg=inkPages[pi];
+      if(!pg) continue;
+      for(var i=0;i<arr.length;i++){
+        var s=pg[arr[i]];
+        if(s) pg[arr[i]]={ t:s.t, c:c, w:s.w, p:s.p, shape:s.shape };
+      }
+    }
+    inkCrossUndo=snap;
+    ink.load({ w:ink.doc.width, h:ink.doc.height, strokes:inkPages[inkPageIdx]||[] });
+    inkSelUI();
+    onInkChange();
+    setStatus('换了 '+t.n+' 笔的颜色（'+t.pages+' 页）', true);
+    return;
+  }
+  if(ink.recolorSelection(c)) inkInfo();
+}
+function bindInkDock(){
+  var dock=$('inkDock'); if(!dock||dock._bound) return; dock._bound=true;
+  inkCfgLoad();
+  $('inkClose').onclick=function(){ closeInk(); };
+  $('inkExp').onclick=inkExport;
+  if($('inkSrcBtn')) $('inkSrcBtn').onclick=function(){
+    inkSrcOpen=!inkSrcOpen;
+    inkRenderSrc();
+  };
+  if($('inkIns')) $('inkIns').onclick=inkInsertNode;
+  if($('inkSnap')) $('inkSnap').onclick=function(){
+    inkCfgLoad(); inkCfg.snap = inkCfg.snap===false; inkCfgSave();
+    if(ink) ink.setShapeSnap(inkCfg.snap);
+    inkPaintUI();
+    setStatus(inkCfg.snap?'一笔成形已打开：歪的一笔会变成直线/矩形/椭圆':'一笔成形已关闭，手写原样保留', true);
+  };
+  if($('inkGSnap')) $('inkGSnap').onclick=function(){
+    inkCfgLoad(); inkCfg.gsnap = inkCfg.gsnap!==true; inkCfgSave();
+    if(ink) ink.setGridSnap(inkCfg.gsnap);
+    inkPaintUI();
+    setStatus(inkCfg.gsnap?'吸附打开：拖动会贴到网格上':'吸附关闭：拖动按手感自由移', true);
+  };
+  if($('inkPrev')) $('inkPrev').onclick=function(){ inkGoPage(inkPageIdx-1); };
+  if($('inkNext')) $('inkNext').onclick=function(){ inkGoPage(inkPageIdx+1); };
+  if($('inkAddP')) $('inkAddP').onclick=inkAddPage;
+  if($('inkDelP')) $('inkDelP').onclick=inkDelPage;
+  $('inkUndo').onclick=function(){ if(ink) ink.undo(); };
+  $('inkRedo').onclick=function(){ if(ink) ink.redo(); };
+  $('inkClear').onclick=function(){
+    if(!ink||!ink.strokeCount()) return;
+    if(!confirm('清空这一页的手写？（可以撤销）')) return;
+    ink.clear();
+  };
+  $('inkPen').onclick=function(){
+    inkCfgLoad(); inkCfg.penOnly=!inkCfg.penOnly; inkCfgSave();
+    if(ink) ink.setPenOnly(inkCfg.penOnly);
+    inkPaintUI(); inkInfo();
+    setStatus(inkCfg.penOnly?'只认触控笔：手指导航、手掌不落笔':'手指也可以写（平板拿笔时建议开「仅笔」）', true);
+  };
+  var i, els;
+  els=dock.querySelectorAll('[data-tool]');
+  for(i=0;i<els.length;i++) els[i].onclick=function(){
+    inkCfgLoad(); inkCfg.tool=this.getAttribute('data-tool'); inkCfgSave();
+    if(ink) ink.setTool(inkCfg.tool);
+    inkPaintUI();
+    if(inkCfg.tool==='select') setStatus('框选：框内按住=移动，四角白块=等比缩放，顶上圆点=旋转（每 15° 吸附）；切页后选中还在，能跨页删/换色', true);
+  };
+  els=dock.querySelectorAll('[data-color]');
+  for(i=0;i<els.length;i++) els[i].onclick=function(){
+    inkCfgLoad(); inkCfg.color=this.getAttribute('data-color'); inkCfgSave();
+    if(ink) ink.setColor(inkCfg.color);
+    inkPaintUI();
+  };
+  els=dock.querySelectorAll('[data-size]');
+  for(i=0;i<els.length;i++) els[i].onclick=function(){
+    inkCfgLoad(); inkCfg.size=Number(this.getAttribute('data-size'))||4; inkCfgSave();
+    if(ink) ink.setSize(inkCfg.size);
+    inkPaintUI();
+  };
+  /* 框选浮条：有选中才出现 */
+  var sb=$('inkSelBar');
+  if(sb){
+    $('inkSelNone').onclick=function(){
+      if(ink) ink.clearSelection();
+      inkSelMap={}; inkCrossUndo=null; inkSelUI();
+    };
+    $('inkSelDel').onclick=inkDelSelection;
+    if($('inkSelCut')) $('inkSelCut').onclick=inkCutToNextPage;
+    if($('inkSelUndo')) $('inkSelUndo').onclick=inkCrossRestore;
+    var sc=sb.querySelectorAll('[data-selcolor]');
+    for(i=0;i<sc.length;i++) sc[i].onclick=function(){
+      var c=this.getAttribute('data-selcolor');
+      inkCfgLoad(); inkCfg.color=c; inkCfgSave(); inkPaintUI();
+      if(ink) ink.setColor(c);
+      inkRecolorSelection(c);
+    };
+  }
+  bindInkResize();
+  /* 抽屉里 Ctrl/⌘+Z 撤销、加 Shift 重做；别让导图或浏览器抢走 */
+  dock.addEventListener('keydown',function(e){
+    if(!ink) return;
+    if((e.key==='Delete'||e.key==='Backspace') && ink.selectCount && ink.selectCount()>0){
+      e.preventDefault(); e.stopPropagation(); inkDelSelection(); return;
+    }
+    if((e.ctrlKey||e.metaKey)&&(e.key==='z'||e.key==='Z')){
+      e.preventDefault(); e.stopPropagation();
+      if(e.shiftKey) ink.redo(); else ink.undo();
+    }
+  });
+  /* 点画布不会给抽屉焦点，所以删除键挂到 document 上；只在这个抽屉开着且有选中时接管 */
+  document.addEventListener('keydown',function(e){
+    if(!inkOpen||!ink||!document.getElementById('inkDock').classList.contains('open')) return;
+    if(!ink.selectCount||ink.selectCount()<=0) return;
+    var tg=e.target, tag=(tg&&tg.tagName||'').toUpperCase();
+    if(tag==='INPUT'||tag==='TEXTAREA'||(tg&&tg.isContentEditable)) return;
+    if(e.key==='Delete'||e.key==='Backspace'){ e.preventDefault(); inkDelSelection(); }
+    else if(e.key==='Escape'){ e.preventDefault(); ink.clearSelection(); }
+  });
+  /* 关窗口/切后台前把没落盘的一笔补上 */
+  window.addEventListener('visibilitychange',function(){ if(document.hidden&&inkOpen&&ink) inkFlush(); });
+  window.addEventListener('beforeunload',function(){ if(inkOpen&&ink) inkFlush(); });
+}
+
 function bindNodeOps(){
   var bar = $('nodeOps');
   if(!bar || bar._nodeOpsBound) return;
@@ -5235,6 +6116,8 @@ function bindNodeOps(){
     openImgPick('node');
     scheduleNodeOps();
   };
+  var noInk = $('noInk');
+  if(noInk) noInk.onclick = function(){ openInkForSelected(); };
   var noDel = $('noDel');
   if(noDel) noDel.onclick = function(){
     var t = nodeOpsTarget;
@@ -5523,6 +6406,201 @@ function recoverIndexFromStore(cb){
     saveNotes(list);
     cb && cb(list.length);
   });
+}
+
+/* ---------- 全量备份 / 恢复 ----------
+   轻量云同步只带笔记树，图片在图片库、笔迹在另一个库、标签偏好散在 localStorage，
+   换域名（origin 变了 IndexedDB 就读不到）时会整批丢。这里把整个 origin 的本地数据
+   打成一份 JSON：localStorage 全部键 + 每个 IndexedDB 库每条记录（Blob 转 data URL）。
+   恢复时按备份里的版本重建库和对象仓库，再逐条写回。 */
+var BK_APP = 'mindmap-notes', BK_V = 1;
+var BK_KNOWN_DB = ['mm-notes-db', 'mm-imgs', 'mm-ink-db'];
+
+/* 把一条记录里的 Blob 换成 data URL（图片库的 blob 字段），其余原样 */
+function bkPackRecord(v, cb){
+  if(v instanceof Blob){
+    blobToBase64(v, function(u){ cb({ __blob:1, dataUrl:u||'', type:v.type||'' }); });
+    return;
+  }
+  if(v && typeof v==='object' && !Array.isArray(v)){
+    var keys=Object.keys(v), out={}, i=0;
+    (function step(){
+      if(i>=keys.length){ cb(out); return; }
+      var k=keys[i++], val=v[k];
+      if(val instanceof Blob){
+        blobToBase64(val, function(u){ out[k]={ __blob:1, dataUrl:u||'', type:val.type||'' }; step(); });
+      } else { out[k]=val; step(); }
+    })();
+    return;
+  }
+  cb(v);
+}
+function bkUnpackRecord(v){
+  if(!v || typeof v!=='object') return v;
+  if(v.__blob) return base64ToBlob(v.dataUrl) || new Blob([]);
+  if(Array.isArray(v)) return v;
+  var out={}, k;
+  for(k in v){
+    if(v[k] && typeof v[k]==='object' && v[k].__blob) out[k]=base64ToBlob(v[k].dataUrl) || new Blob([]);
+    else out[k]=v[k];
+  }
+  return out;
+}
+
+/* 把一个库整体读出来：{version, stores:{名字:{keyPath,autoIncrement,records:[]}}} */
+function bkDumpDB(name, cb){
+  if(!window.indexedDB){ cb(null); return; }
+  var req;
+  try{ req=indexedDB.open(name); }catch(e){ cb(null); return; }
+  req.onerror=function(){ cb(null); };
+  req.onsuccess=function(e){
+    var db=e.target.result, out={ version:db.version, stores:{} }, names=[], i;
+    for(i=0;i<db.objectStoreNames.length;i++) names.push(db.objectStoreNames[i]);
+    if(!names.length){ db.close(); cb(out); return; }
+    var idx=0;
+    (function nextStore(){
+      if(idx>=names.length){ db.close(); cb(out); return; }
+      var sname=names[idx++], st, rq;
+      try{ st=db.transaction(sname,'readonly').objectStore(sname); rq=st.getAll(); }
+      catch(err){ nextStore(); return; }
+      rq.onerror=function(){ nextStore(); };
+      rq.onsuccess=function(){
+        var recs=rq.result||[], packed=[];
+        out.stores[sname]={ keyPath:(st.keyPath===undefined?null:st.keyPath), autoIncrement:!!st.autoIncrement, records:packed };
+        var j=0;
+        (function nextRec(){
+          if(j>=recs.length){ nextStore(); return; }
+          bkPackRecord(recs[j++], function(v){ packed.push(v); nextRec(); });
+        })();
+      };
+    })();
+  };
+}
+
+function bkCountRecords(idb){
+  var n=0, k, s;
+  for(k in (idb||{})){
+    var stores=(idb[k]&&idb[k].stores)||{};
+    for(s in stores) n += ((stores[s]&&stores[s].records)||[]).length;
+  }
+  return n;
+}
+
+function bkExportAll(){
+  setStatus('正在打包本地数据（含图片，可能要几秒）…', false);
+  var ls={}, i;
+  try{
+    for(i=0;i<localStorage.length;i++){
+      var k=localStorage.key(i);
+      ls[k]=localStorage.getItem(k);
+    }
+  }catch(e){}
+  var names=BK_KNOWN_DB.slice(), idb={}, qi=0;
+  (function nextDB(){
+    if(qi>=names.length){
+      var dump={ app:BK_APP, v:BK_V, at:new Date().toISOString(), origin:location.origin,
+                 ua:(navigator.userAgent||'').slice(0,140), ls:ls, idb:idb };
+      var txt;
+      try{ txt=JSON.stringify(dump); }catch(e){ setStatus('打包失败：'+((e&&e.message)||e), true); return; }
+      var stamp=new Date().toISOString().slice(0,16).replace(/[-:T]/g,'');
+      var fname='mindmap-backup-'+stamp+'.json';
+      try{
+        var blob=new Blob([txt], { type:'application/json' });
+        var url=URL.createObjectURL(blob), a=document.createElement('a');
+        a.href=url; a.download=fname;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} }, 5000);
+        var kb=Math.max(1, Math.round(txt.length/1024));
+        setStatus('已导出 '+fname+'（约 '+kb+' KB，'+Object.keys(ls).length+' 个本地键、'+bkCountRecords(idb)+' 条库记录）', true);
+      }catch(e){ setStatus('下载失败：'+((e&&e.message)||e), true); }
+      return;
+    }
+    var name=names[qi++];
+    bkDumpDB(name, function(d){ if(d) idb[name]=d; nextDB(); });
+  })();
+}
+
+/* Promise 版 open，恢复流程里用 */
+function bkIdbOpen(name, ver, upgrade){
+  return new Promise(function(res, rej){
+    var req = ver ? indexedDB.open(name, ver) : indexedDB.open(name);
+    if(upgrade) req.onupgradeneeded = upgrade;
+    req.onsuccess=function(){ res(req.result); };
+    req.onerror=function(){ rej(req.error || new Error('open failed')); };
+    req.onblocked=function(){ rej(new Error('数据库被占用，先关掉其它标签页')); };
+  });
+}
+
+/* 按备份重建库/仓库，逐条写回；返回写入条数 */
+async function bkRestoreIDB(idbDump){
+  var names=Object.keys(idbDump||{}), total=0, n;
+  for(n=0;n<names.length;n++){
+    var name=names[n], d=idbDump[name]||{}, stores=d.stores||{}, snames=Object.keys(stores);
+    if(!snames.length) continue;
+    var db;
+    try{ db=await bkIdbOpen(name); }catch(e){ continue; }
+    var missing=snames.filter(function(s){ return !db.objectStoreNames.contains(s); });
+    if(missing.length){
+      var ver=db.version+1;
+      db.close();
+      db=await bkIdbOpen(name, ver, function(ev){
+        var dd=ev.target.result;
+        missing.forEach(function(s){
+          var m=stores[s]||{};
+          var opt=(m.keyPath===null||m.keyPath===undefined) ? { autoIncrement:!!m.autoIncrement }
+                                                              : { keyPath:m.keyPath, autoIncrement:!!m.autoIncrement };
+          try{ dd.createObjectStore(s, opt); }catch(e){}
+        });
+      });
+    }
+    for(var s2=0;s2<snames.length;s2++){
+      var sname=snames[s2], recs=(stores[sname]&&stores[sname].records)||[];
+      await new Promise(function(res){
+        var tx, st;
+        try{ tx=db.transaction(sname,'readwrite'); st=tx.objectStore(sname); st.clear(); }
+        catch(e){ res(); return; }
+        for(var r=0;r<recs.length;r++){
+          try{ st.put(bkUnpackRecord(recs[r])); }catch(e){}
+        }
+        tx.oncomplete=function(){ total+=recs.length; res(); };
+        tx.onerror=function(){ res(); };
+        tx.onabort=function(){ res(); };
+      });
+    }
+    db.close();
+  }
+  return total;
+}
+
+async function bkImportFile(file){
+  var txt=await file.text();
+  var dump=JSON.parse(txt);
+  if(!dump || dump.app!==BK_APP) throw new Error('不是本应用的备份文件');
+  var ls=dump.ls||{}, k;
+  for(k in ls){ try{ localStorage.setItem(k, ls[k]); }catch(e){} }
+  return await bkRestoreIDB(dump.idb);
+}
+
+function bindBackupUI(){
+  var be=$('btnBkExport'), bi=$('btnBkImport'), fi=$('bkFile');
+  if(be && !be._bk){ be._bk=1; be.onclick=function(){ try{ bkExportAll(); }catch(e){ setStatus('导出失败：'+((e&&e.message)||e), true); } }; }
+  if(bi && !bi._bk){ bi._bk=1; bi.onclick=function(){ if(fi) fi.click(); }; }
+  if(fi && !fi._bk){
+    fi._bk=1;
+    fi.onchange=function(){
+      var f=fi.files && fi.files[0];
+      if(!f) return;
+      if(!confirm('导入会覆盖本机当前的笔记 / 图片 / 笔迹（'+f.name+'），继续？')){ fi.value=''; return; }
+      setStatus('正在恢复，别关页面…', false);
+      bkImportFile(f).then(function(n){
+        setStatus('恢复完成：写入 '+n+' 条记录，正在刷新…', true);
+        setTimeout(function(){ location.reload(); }, 900);
+      }).catch(function(e){
+        setStatus('恢复失败：'+((e&&e.message)||e), true);
+      });
+      fi.value='';
+    };
+  }
 }
 
 function bindMoreMenu(){
@@ -7146,6 +8224,7 @@ document.addEventListener('DOMContentLoaded', function(){
   };
   $('btnMerge').onclick = openMergeModal;
   $('btnRaw').onclick = openRawModal;
+  bindBackupUI();
   $('rw-close').onclick = function(){ $('modalRaw').classList.remove('show'); };
   $('rw-scope').onchange = refreshRawPreview;
   $('rw-dl').onclick = downloadRawText;
@@ -7298,6 +8377,7 @@ document.addEventListener('DOMContentLoaded', function(){
   });
 
   renderList();
+  try{ bindInkDock(); applyInkWidth(); }catch(e){ console.error('ink bind failed', e); }
   /* 「⋯ 更多」下拉在这里先绑一次：没有笔记时也要能打开云同步 / 使用说明 */
   bindMoreMenu();
   /* 空列表里的「从云端拉取」入口（列表每次重绘都会重建，用委托） */
