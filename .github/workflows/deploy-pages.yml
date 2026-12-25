@@ -43,4 +43,7 @@ jobs:
         with:
           branch: pages
           folder: docs/.vitepress/dist
+          # 每次部署只留一个提交：pages 分支是产物分支，历史没有意义。
+          # 不这样的话每推一次就多一份 130MB+ 的 dist，仓库很快就爆
+          single-commit: true
           # cname 参数在v4中已不支持，在GitHub Pages设置中配置自定义域名
