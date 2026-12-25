@@ -1228,6 +1228,34 @@ html.dark .s-badge.run{color:#fbbf24}
 var LS_LIST='mm_notes_list', LS_PFX='mm_notes:';
 var mind=null, curNote=null, notes=[], timer=null, lastHit=null, curFolder=null, curTag=null;
 
+/* ===== 本地库归属（按账号隔离）=====
+   匿名态沿用历史库名（mm_notes_list / mm-notes-db / mm-imgs / mm-ink-db），
+   登录后库名统一加后缀 @u<id>，两套数据物理隔离、互相看不见。
+   applyScope() 只换名字；把匿名数据并入某个账号由 mergeAnonIntoScope() 显式执行。 */
+var SCOPE='anon';
+var NOTE_DB='mm-notes-db', IMG_DB='mm-imgs';
+function scopeSuffix(){ return SCOPE==='anon' ? '' : '@'+SCOPE; }
+function scopeOfUser(u){ return (u && u.id) ? ('u'+u.id) : 'anon'; }
+function applyScope(){
+  SCOPE = scopeOfUser(AUTH);
+  var s = scopeSuffix();
+  LS_LIST = 'mm_notes_list' + s;
+  LS_PFX  = 'mm_notes:' + s;
+  NOTE_DB = 'mm-notes-db' + s;
+  IMG_DB  = 'mm-imgs' + s;
+  INK_DB  = 'mm-ink-db' + s;
+  /* 连接按库名缓存，换库必须丢掉旧连接，否则会继续读写上一个账号的库 */
+  try{ if(_idbDB) _idbDB.close(); }catch(e){}
+  try{ if(_imgDB) _imgDB.close(); }catch(e){}
+  try{ if(_inkDB) _inkDB.close(); }catch(e){}
+  _idbDB = null; _imgDB = null; _inkDB = null;
+  try{ localStorage.setItem('mm_scope', SCOPE); }catch(e){}
+}
+function scopeMatchesAuth(){ return !!AUTH && SCOPE === ('u'+AUTH.id); }
+function lsLastSync(){ return 'mm_notes_last_sync' + scopeSuffix(); }
+function lsImgMig(){ return 'mm_img_mig_v1' + scopeSuffix(); }
+function lsMigKey(){ return lsImgMig(); }
+
 function $(id){ return document.getElementById(id); }
 /* 外观：auto 跟随系统 / light 强制浅色 / dark 强制深色，存在 localStorage['mm_theme']。
    以前只跟系统走：PC 系统是深色 → 画布黑底，平板是浅色 → 白底，同一篇笔记两端看着完全不一样。 */
@@ -1666,7 +1694,7 @@ function mdToNodeData(md){
 var _idbDB = null, _idbWait = [];
 function _idbOpen(cb){
   if(_idbDB || !window.indexedDB){ cb&&cb(); return; }
-  var req = indexedDB.open('mm-notes-db', 1);
+  var req = indexedDB.open(NOTE_DB, 1);
   req.onupgradeneeded = function(e){
     var db = e.target.result;
     if(!db.objectStoreNames.contains('notes')) db.createObjectStore('notes', { keyPath:'id' });
@@ -1763,7 +1791,7 @@ function _imgOpen(cb){
     var q = _imgWait; _imgWait = [];
     for(var i=0;i<q.length;i++){ try{ q[i](); }catch(e){} }
   }
-  var req = indexedDB.open('mm-imgs', 1);
+  var req = indexedDB.open(IMG_DB, 1);
   req.onupgradeneeded = function(e){
     var db = e.target.result;
     if(!db.objectStoreNames.contains('imgs')) db.createObjectStore('imgs', { keyPath:'id' });
@@ -1993,11 +2021,11 @@ function migrateNoteImages(data, cb){
    内存峰值只有单篇数据。这样「一打开就 OOM」的大笔记能先被瘦下来 */
 function autoMigrateAll(){
   if(!window.indexedDB) return;
-  try{ if(localStorage.getItem('mm_img_mig_v1') === 'done') return; }catch(e){}
+  try{ if(localStorage.getItem(lsMigKey()) === 'done') return; }catch(e){}
   var arr = loadNotes(), i = 0, done = 0;
   function next(){
     if(i >= arr.length){
-      try{ localStorage.setItem('mm_img_mig_v1','done'); }catch(e){}
+      try{ localStorage.setItem(lsMigKey(),'done'); }catch(e){}
       if(done) setStatus('已整理 '+done+' 篇笔记的截图，之后打开更快', true);
       return;
     }
@@ -5385,7 +5413,7 @@ function inkDB(cb){
   }catch(e){ _inkWait=[]; cb(null); }
 }
 /* localStorage 兜底（隐私模式 / 无 IndexedDB）：容量小，只保证不丢 */
-function inkLSKey(key){ return 'mm_ink:'+key; }
+function inkLSKey(key){ return 'mm_ink:'+key+scopeSuffix(); }
 function inkGetRec(key,cb){
   inkDB(function(db){
     if(!db){ var raw=null; try{ raw=localStorage.getItem(inkLSKey(key)); }catch(e){} var o=null; if(raw){ try{ o=JSON.parse(raw); }catch(e){} } cb(o); return; }
@@ -5500,6 +5528,7 @@ function inkRecsOfNote(noteId, cb){
 /* 推一个节点。409 = 云端被别的设备改过，直接 force 覆盖（笔迹没有合并可言） */
 async function inkPushRec(rec){
   if(!rec || !rec.noteId || rec.nodeId == null) return { ok:false, skip:true };
+  if(!scopeMatchesAuth()) return { ok:false, skip:true, needScope:true };
   if(!inkRecHasInk(rec.data)) return { ok:false, skip:true };
   var url = inkApiUrl(rec.noteId, rec.nodeId);
   var opt = {
@@ -5521,7 +5550,7 @@ async function inkPushRec(rec){
 
 /* 推一篇笔记的全部笔迹 */
 async function inkPushNote(noteId){
-  if(!noteId || !AUTH) return { ok:0, fail:0 };
+  if(!noteId || !AUTH || !scopeMatchesAuth()) return { ok:0, fail:0 };
   var recs = await new Promise(function(res){ inkRecsOfNote(noteId,res); });
   var ok=0, fail=0;
   for(var i=0;i<recs.length;i++){
@@ -5535,7 +5564,7 @@ async function inkPushNote(noteId){
 
 /* 本机清空了笔迹 → 云端也删掉（墓碑，rev+1） */
 async function inkCloudDelete(noteId, nodeId){
-  if(!AUTH) return false;
+  if(!AUTH || !scopeMatchesAuth()) return false;
   try{
     var r = await apiFetch(inkApiUrl(noteId,nodeId), { method:'DELETE' });
     return r.ok;
@@ -5557,7 +5586,7 @@ async function inkFetchOne(noteId, nodeId){
 
 /* 抽屉打开时本机没有这份笔迹：按节点去云端捞一次 */
 function inkPullNode(noteId, nodeId, cb){
-  if(!AUTH || !noteId || nodeId == null){ cb(false); return; }
+  if(!AUTH || !scopeMatchesAuth() || !noteId || nodeId == null){ cb(false); return; }
   inkFetchOne(noteId,nodeId).then(function(got){
     if(!got){ cb(false); return; }
     inkPutRecP({ key:noteId+'::'+nodeId, noteId:noteId, nodeId:nodeId, data:got.data, updated:got.updated, rev:got.rev })
@@ -5572,7 +5601,7 @@ function inkPullNode(noteId, nodeId, cb){
 /* 拉一篇笔记的全部笔迹：只补「本机没有」和「云端更晚」的；
    本机改得更晚的留着，等下次推送覆盖上去 */
 async function inkPullNote(noteId, quiet){
-  if(!AUTH || !noteId) return { ok:false, reason:'noauth' };
+  if(!AUTH || !scopeMatchesAuth() || !noteId) return { ok:false, reason:'noauth' };
   var items=[];
   try{
     var r = await apiFetch(inkApiList(noteId), { cache:'no-store' });
@@ -7962,7 +7991,7 @@ async function doAuthLogin(){
     AUTH = j.user || null;
     authPaint();
     closeAuthDialog();
-    setStatus('已登录：' + ((AUTH && (AUTH.displayName || AUTH.username)) || name), true);
+    afterLogin(name);
   }catch(e){
     msg.style.color = '#ef4444';
     msg.textContent = '网络错误：' + e.message;
@@ -7975,6 +8004,8 @@ async function doAuthLogout(){
   authPaint();
   closeAuthDialog();
   setStatus('已退出登录', true);
+  /* 退出后回到匿名库：重载一次，别让界面上还留着上一个账号的笔记 */
+  setTimeout(function(){ location.reload(); }, 300);
 }
 function bindAuthUI(){
   var b = $('btnAuth');
@@ -7983,6 +8014,119 @@ function bindAuthUI(){
     b.onclick = function(){ authMe().then(function(){ authPaint(); openAuthDialog(); }); };
   }
   authMe().then(authPaint);
+}
+
+/* ---------- 登录后的本地库归属决策 ----------
+   本机只有一套匿名库；登录后如果这个账号的库是空的，
+   让用户自己决定：并入此账号 / 只拉云端 / 先不登录。 */
+function anonNoteCount(){
+  try{ return (JSON.parse(localStorage.getItem('mm_notes_list')||'[]')||[]).length; }catch(e){ return 0; }
+}
+function scopedNoteCount(uid){
+  try{ return (JSON.parse(localStorage.getItem('mm_notes_list@u'+uid)||'[]')||[]).length; }catch(e){ return 0; }
+}
+
+/* IndexedDB 整店复制：登录时把匿名库搬进账号库 */
+function idbCopyStore(srcDb, srcStore, dstDb, dstStore, keyPath, cb){
+  if(!window.indexedDB){ cb(false); return; }
+  var src=null, dst=null, rows=null, settled=false;
+  function finish(ok){
+    if(settled) return;
+    settled = true;
+    try{ if(src) src.close(); }catch(e){}
+    try{ if(dst) dst.close(); }catch(e){}
+    cb(ok);
+  }
+  function run(){
+    if(!src || !dst || !rows) return;
+    try{
+      var tx = dst.transaction(dstStore,'readwrite'), os = tx.objectStore(dstStore);
+      for(var i=0;i<rows.length;i++) os.put(rows[i]);
+      tx.oncomplete = function(){ finish(true); };
+      tx.onerror = function(){ finish(false); };
+    }catch(e){ finish(false); }
+  }
+  try{
+    var r1 = indexedDB.open(srcDb,1);
+    r1.onupgradeneeded = function(e){ var db=e.target.result; if(!db.objectStoreNames.contains(srcStore)) db.createObjectStore(srcStore,{keyPath:keyPath}); };
+    r1.onsuccess = function(e){
+      src = e.target.result;
+      try{
+        var g = src.transaction(srcStore,'readonly').objectStore(srcStore).getAll();
+        g.onsuccess = function(){ rows = g.result||[]; run(); };
+        g.onerror = function(){ finish(false); };
+      }catch(err){ finish(false); }
+    };
+    r1.onerror = function(){ finish(false); };
+    var r2 = indexedDB.open(dstDb,1);
+    r2.onupgradeneeded = function(e){ var db=e.target.result; if(!db.objectStoreNames.contains(dstStore)) db.createObjectStore(dstStore,{keyPath:keyPath}); };
+    r2.onsuccess = function(e){ dst = e.target.result; run(); };
+    r2.onerror = function(){ finish(false); };
+  }catch(e){ finish(false); }
+}
+
+function mergeAnonIntoScope(uid, done){
+  var suf = '@u'+uid, left = 3, bad = 0;
+  function step(){ if(--left > 0) return; done(bad === 0); }
+  function copy(a, b, keyPath){
+    idbCopyStore(a, b, a+suf, b, keyPath, function(ok){ if(!ok) bad++; step(); });
+  }
+  copy('mm-notes-db','notes','id');
+  copy('mm-imgs','imgs','id');
+  copy('mm-ink-db','pages','key');
+  try{
+    var anon = JSON.parse(localStorage.getItem('mm_notes_list')||'[]')||[];
+    localStorage.setItem('mm_notes_list'+suf, JSON.stringify(anon));
+    for(var i=0;i<anon.length;i++){
+      var raw = localStorage.getItem('mm_notes:'+anon[i].id);
+      if(raw) localStorage.setItem('mm_notes:'+anon[i].id+suf, raw);
+    }
+    /* 清掉同步时间戳：并库后要全量推一次，而不是只推「上次之后改过的」 */
+    localStorage.removeItem('mm_notes_last_sync'+suf);
+    /* 并库后第一次同步必须先拉再推：否则 keep 清理会把云端独有的笔记当成本机已删 */
+    localStorage.setItem('mm_need_pull_first'+suf, 'merge');
+  }catch(e){ bad++; }
+}
+
+function afterLogin(name){
+  setStatus('已登录：' + ((AUTH && (AUTH.displayName || AUTH.username)) || name), true);
+  var uid = AUTH && AUTH.id;
+  if(!uid){ location.reload(); return; }
+  if(scopedNoteCount(uid) > 0 || anonNoteCount() === 0){
+    setTimeout(function(){ location.reload(); }, 300);
+    return;
+  }
+  openScopeDialog(anonNoteCount());
+}
+
+function openScopeDialog(anonN){
+  var old = document.getElementById('scopeDlg'); if(old) old.remove();
+  var d = document.createElement('div');
+  d.id = 'scopeDlg';
+  d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px';
+  var btn = 'width:100%;box-sizing:border-box;text-align:left;padding:11px 13px;margin-top:8px;border-radius:10px;border:1px solid #dbe2ea;background:#fff;font-size:14px;cursor:pointer;color:#1f2937;line-height:1.5';
+  var sub = 'font-size:12.5px;color:#6b7280';
+  d.innerHTML = '<div style="width:min(420px,94vw);background:#fff;border-radius:14px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.25);font:14px/1.65 -apple-system,Segoe UI,system-ui,sans-serif;color:#1f2937">'
+    + '<div style="font-weight:700;font-size:15px;margin-bottom:6px">这台设备上的 '+anonN+' 篇笔记怎么处理？</div>'
+    + '<div style="font-size:13px;color:#6b7280;margin-bottom:4px">登录后本地库会按账号分开存放，本机现有笔记属于「未登录」状态，请选择：</div>'
+    + '<button id="scopeMerge" style="'+btn+'"><b>并入这个账号</b><br><span style="'+sub+'">把本机 '+anonN+' 篇复制进账号库，随后推到云端</span></button>'
+    + '<button id="scopeCloud" style="'+btn+'"><b>只拉云端数据</b><br><span style="'+sub+'">本机匿名笔记保持原样，账号库从云端开始</span></button>'
+    + '<button id="scopeCancel" style="'+btn+'"><b>先不登录</b><br><span style="'+sub+'">退回未登录状态，稍后再决定</span></button>'
+    + '</div>';
+  document.body.appendChild(d);
+  var m = document.getElementById('scopeMerge'); if(m) m.onclick = function(){ d.remove(); doScopeMerge(); };
+  var c = document.getElementById('scopeCloud'); if(c) c.onclick = function(){ d.remove(); try{ if(AUTH && AUTH.id) localStorage.setItem('mm_need_pull_first@u'+AUTH.id,'pull'); }catch(e){} location.reload(); };
+  var x = document.getElementById('scopeCancel'); if(x) x.onclick = function(){ d.remove(); doAuthLogout(); };
+}
+
+function doScopeMerge(){
+  var uid = AUTH && AUTH.id;
+  if(!uid){ location.reload(); return; }
+  setStatus('正在把本机笔记并入账号…', true);
+  mergeAnonIntoScope(uid, function(ok){
+    setStatus(ok ? '已并入，正在重载…' : '并入有部分失败，原数据未删，请重试', true);
+    setTimeout(function(){ location.reload(); }, 700);
+  });
 }
 
 async function syncPush(){
@@ -8026,6 +8170,7 @@ function localNoteList(){
 
 async function syncPushAll(silent, selective){
   if(!AUTH){ var _au = await authMe(); if(!_au){ if(!silent) updateSyncStatus('error','请先用 ⋯ → 登录账号，再同步'); return {ok:false, count:0, needLogin:true}; } }
+  if(!scopeMatchesAuth()){ if(!silent) updateSyncStatus('error','本地库不属于当前账号，刷新页面后再同步'); return {ok:false, count:0, needScope:true}; }
   if(_syncRunning){ return {ok:false, count:0, fail:0, busy:true}; }
   _syncRunning = true;
   _syncCancel = false;
@@ -8038,7 +8183,7 @@ async function syncPushAll(silent, selective){
   /* 选择性推送：只推上次同步后修改过的笔记 */
   var pushIds = localNotes.map(function(x){ return x.id; });
   if(selective){
-    var last = localStorage.getItem('mm_notes_last_sync') || '';
+    var last = localStorage.getItem(lsLastSync()) || '';
     if(last){
       var lastMs = new Date(last).getTime();
       var newer = localNotes.filter(function(x){ return (x.updated||x.created||0) > lastMs; }).map(function(x){ return x.id; });
@@ -8047,7 +8192,7 @@ async function syncPushAll(silent, selective){
   }
   var p = await buildSyncPayload(pushIds);
   if(!p.count){
-    if(!silent) updateSyncStatus('info', selective && localStorage.getItem('mm_notes_last_sync') ? '自上次同步后没有新修改的笔记' : '本机还没有任何笔记数据');
+    if(!silent) updateSyncStatus('info', selective && localStorage.getItem(lsLastSync()) ? '自上次同步后没有新修改的笔记' : '本机还没有任何笔记数据');
     _syncRunning = false;
     return {ok:true, count:0};
   }
@@ -8162,7 +8307,7 @@ async function syncPushAll(silent, selective){
   }
   /* 用 ISO 存时间：new Date(locale 字符串) 在部分浏览器解析失败会让「只推改过的」永远推 0 篇 */
   var now = new Date().toISOString();
-  localStorage.setItem('mm_notes_last_sync', now);
+  localStorage.setItem(lsLastSync(), now);
   var lt=$('sync-last-time'); if(lt) lt.textContent = '上次同步: ' + new Date(now).toLocaleString('zh-CN');
   return {ok: totalFail===0, count: ok, fail: totalFail, failList: failList, removed: removed};
 }
@@ -8199,6 +8344,7 @@ async function fetchCloudPayload(){
 /* 增量拉取：只写云端新增/改过的笔记；本地独有的保留，不删不覆盖 */
 async function syncPull(){
   if(!(await ensureAuth())){ updateSyncStatus('error','请先登录账号再拉取'); return; }
+  if(!scopeMatchesAuth()){ updateSyncStatus('error','本地库不属于当前账号，刷新页面后再拉取'); return; }
   if(_syncRunning){ updateSyncStatus('error','正在同步中，请稍候'); return; }
   _syncRunning = true;
   updateSyncStatus('info','正在读取云端正文（跳过图片）…');
@@ -8293,13 +8439,15 @@ async function syncPull(){
   var keep = curNote ? listEntries.filter(function(x){ return x.id === curNote.id; })[0] : null;
   loadNote(keep || listEntries[0]);
   var nowIso = new Date().toISOString();
-  localStorage.setItem('mm_notes_last_sync', nowIso);
+  localStorage.setItem(lsLastSync(), nowIso);
   var lt = $('sync-last-time'); if(lt) lt.textContent = '上次同步: ' + new Date(nowIso).toLocaleString('zh-CN');
   _syncRunning = false;
 }
 
 /* 全量覆盖：把本机清成云端的样子（老行为，谨慎使用） */
 async function syncPullFull(){
+  if(!(await ensureAuth())){ updateSyncStatus('error','请先登录账号再拉取'); return; }
+  if(!scopeMatchesAuth()){ updateSyncStatus('error','本地库不属于当前账号，刷新页面后再拉取'); return; }
   if(_syncRunning){ updateSyncStatus('error','正在同步中，请稍候'); return; }
   updateSyncStatus('info','正在全量拉取（含所有图片，较慢）…');
   try{
@@ -8368,7 +8516,7 @@ async function syncPullFull(){
     var keep = curNote ? newList.filter(function(x){ return x.id === curNote.id; })[0] : null;
     loadNote(keep || newList[0]);
     var nowIso = new Date().toISOString();
-    localStorage.setItem('mm_notes_last_sync', nowIso);
+    localStorage.setItem(lsLastSync(), nowIso);
     $('sync-last-time').textContent = '上次同步: ' + new Date(nowIso).toLocaleString('zh-CN');
   }catch(e){
     console.error(e);
@@ -8396,6 +8544,19 @@ var _silentSyncDone = false;
 function silentSync(){
   if(_silentSyncDone) return;
   _silentSyncDone = true;
+  /* 未登录 / 本地库不属于当前账号：绝不自动推送，避免把 A 的笔记写进 B */
+  if(!AUTH || !scopeMatchesAuth()) return;
+  /* 首次登录 / 并库之后：先拉一次云端，再决定要不要推 */
+  var _pf = localStorage.getItem('mm_need_pull_first'+scopeSuffix());
+  if(_pf){
+    localStorage.removeItem('mm_need_pull_first'+scopeSuffix());
+    setTimeout(function(){
+      syncPull().then(function(){
+        if(_pf === 'merge') return syncPushAll(true, false);
+      }).catch(function(e){ console.warn('[同步] 首次拉取失败', e); });
+    }, 1200);
+    return;
+  }
   if(localStorage.getItem('mm_silent_sync') === '0'){ return; }
   if(!localStorage.getItem('mm_notes_list')) return;
   setTimeout(function(){
@@ -8412,7 +8573,7 @@ function silentSync(){
   if(st) st.checked = localStorage.getItem('mm_silent_sync') !== '0';
   var ss = $('sync-selective-toggle');
   if(ss) ss.checked = localStorage.getItem('mm_sync_selective') === '1';
-  var lastSync = localStorage.getItem('mm_notes_last_sync');
+  var lastSync = localStorage.getItem(lsLastSync());
   var lastShow = '';
   if(lastSync){
     var tms = new Date(lastSync).getTime();
@@ -8424,7 +8585,7 @@ function silentSync(){
 function saveSyncConfig(){}
 
 /* ===== 初始化 ===== */
-document.addEventListener('DOMContentLoaded', function(){
+function initPage(){
   /* 使用说明：静态面板，不依赖是否打开笔记，进页面即可查看 */
   (function(){
     var hModal = $('modalHelp');
@@ -8752,6 +8913,13 @@ document.addEventListener('DOMContentLoaded', function(){
   });
   /* 旧数据迁移：localStorage → IndexedDB（完成后刷新列表） */
   migrateLocalToIDB();
+  /* 升级到「按账号分库」后，老数据还留在匿名库：登录态下若账号库为空而匿名库有货，
+     先问怎么处理，别让人以为笔记丢了 */
+  if(!notes.length && AUTH && AUTH.id && anonNoteCount() > 0 && !localStorage.getItem('mm_scope_asked_u' + AUTH.id)){
+    try{ localStorage.setItem('mm_scope_asked_u' + AUTH.id, '1'); }catch(e){}
+    setTimeout(function(){ openScopeDialog(anonNoteCount()); }, 600);
+    return;
+  }
   if(!notes.length){
     /* 索引空但正文还在库里（早先拉取只写了正文）：先自救，救不回来才算真·空 */
     recoverIndexFromStore(function(n){
@@ -8778,6 +8946,11 @@ document.addEventListener('DOMContentLoaded', function(){
   setTimeout(function(){ try{ autoMigrateAll(); }catch(e){} }, 1800);
   /* 首屏稳定后后台静默同步 */
   setTimeout(silentSync, 3000);
+}
+
+/* 本地库归属由账号决定：必须先把登录态拿到，再读笔记 */
+document.addEventListener('DOMContentLoaded', function(){
+  authMe().then(function(){ applyScope(); initPage(); }, function(){ applyScope(); initPage(); });
 });
 })();
 </script>
