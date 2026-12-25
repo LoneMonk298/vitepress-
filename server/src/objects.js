@@ -348,9 +348,16 @@ export function registerObjectRoutes(app, { fail, requireUser }) {
         /* 坏数据跳过，不要整包 500 */
       }
     }
+    /* 每篇当前 rev：前端存下来，推送时当 baseRev 做乐观锁 */
+    const revRows = await q(
+      "SELECT doc_key, rev FROM docs WHERE owner_id = ? AND kind = 'note' AND deleted = 0",
+      [user.id],
+    );
+    const revs = {};
+    for (const r of revRows) revs[r.doc_key.startsWith('note:') ? r.doc_key.slice(5) : r.doc_key] = Number(r.rev);
     const imgMap = {};
     for (const r of imgs) imgMap[r.alias] = { t: 1 };
-    return { payload, imgs: imgMap };
+    return { payload, revs, imgs: imgMap };
   });
 
   app.post('/api/notes/sync', async (req, reply) => {
@@ -364,29 +371,49 @@ export function registerObjectRoutes(app, { fail, requireUser }) {
     if (content.length > 7 * 1024 * 1024) return fail(reply, 413, 'content_too_large', '单篇笔记超过 7MB');
     const docKey = `note:${id}`;
     const title = String((body.data && body.data.name) || '').slice(0, 200);
+    /* 乐观锁：前端带上「上次拉到的 rev」，与库里不一致说明别的设备已经改过，
+       直接 409 让前端先拉取合并，绝不静默覆盖别人的改动。没带 baseRev 时维持旧行为。 */
+    const hasBase = body.baseRev !== undefined && body.baseRev !== null && body.baseRev !== '';
+    const baseRev = hasBase ? Number(body.baseRev) : null;
+    if (hasBase && (!Number.isFinite(baseRev) || baseRev < 0)) {
+      return fail(reply, 400, 'bad_base_rev', 'baseRev 不合法');
+    }
 
-    const rev = await tx(async (conn) => {
+    const result = await tx(async (conn) => {
       const [rows] = await conn.query(
-        'SELECT id, rev FROM docs WHERE owner_id = ? AND doc_key = ? FOR UPDATE',
+        'SELECT id, rev, content FROM docs WHERE owner_id = ? AND doc_key = ? FOR UPDATE',
         [user.id, docKey],
       );
       if (!rows.length) {
+        /* 云端没有这篇，但前端带着 rev 来：说明它以为存在（多半被别的设备删了） */
+        if (hasBase && baseRev > 0) return { conflict: true, rev: 0, content: null };
         await conn.query(
           "INSERT INTO docs (owner_id, doc_key, kind, title, content, rev, deleted) VALUES (?, ?, 'note', ?, ?, 1, 0)",
           [user.id, docKey, title, content],
         );
         await logChange(conn, user.id, 'doc', docKey, 'put', 1);
-        return 1;
+        return { rev: 1 };
       }
-      const nextRev = Number(rows[0].rev) + 1;
+      const curRev = Number(rows[0].rev);
+      if (hasBase && curRev !== baseRev) {
+        return { conflict: true, rev: curRev, content: rows[0].content };
+      }
+      const nextRev = curRev + 1;
       await conn.query(
         'UPDATE docs SET content = ?, title = IF(? = \'\', title, ?), kind = \'note\', rev = ?, deleted = 0, updated_at = NOW() WHERE id = ?',
         [content, title, title, nextRev, rows[0].id],
       );
       await logChange(conn, user.id, 'doc', docKey, 'put', nextRev);
-      return nextRev;
+      return { rev: nextRev };
     });
-    return { ok: true, rev };
+
+    if (result.conflict) {
+      let serverData = null;
+      try { serverData = result.content ? JSON.parse(result.content) : null; } catch { serverData = null; }
+      reply.code(409);
+      return { ok: false, error: 'rev_conflict', id, rev: result.rev, data: serverData };
+    }
+    return { ok: true, rev: result.rev };
   });
 
   // 清理云端孤儿笔记：本地已不存在的笔记在云端标墓碑
@@ -396,22 +423,35 @@ export function registerObjectRoutes(app, { fail, requireUser }) {
     const body = req.body || {};
     const keep = Array.isArray(body.keep) ? body.keep.filter((s) => typeof s === 'string' && KEY_RE.test(s)) : [];
     const keepKeys = new Set(keep.map((s) => `note:${s}`));
+    /* 篇数闸门：前端把「上次拉取时看到的云端篇数」带上来，对不上说明这台设备的清单已过期
+       （没拉过、或别的设备刚加了笔记），直接拒绝，避免把别人的笔记清掉。 */
+    const hasExpect = body.expect !== undefined && body.expect !== null && body.expect !== '';
+    const expectCount = hasExpect ? Number(body.expect) : null;
+    if (hasExpect && (!Number.isFinite(expectCount) || expectCount < 0)) {
+      return fail(reply, 400, 'bad_expect', 'expect 不合法');
+    }
 
-    const removed = await tx(async (conn) => {
+    const result = await tx(async (conn) => {
       const [rows] = await conn.query(
         "SELECT doc_key FROM docs WHERE owner_id = ? AND kind = 'note' AND deleted = 0 FOR UPDATE",
         [user.id],
       );
+      if (hasExpect && rows.length !== expectCount) return { mismatch: true, count: rows.length };
       const gone = rows.map((r) => r.doc_key).filter((k) => !keepKeys.has(k));
-      if (!gone.length) return 0;
+      if (!gone.length) return { removed: 0 };
       await conn.query(
         'UPDATE docs SET deleted = 1, rev = rev + 1, updated_at = NOW() WHERE owner_id = ? AND doc_key IN (?)',
         [user.id, gone],
       );
       for (const k of gone) await logChange(conn, user.id, 'doc', k, 'del', 1);
-      return gone.length;
+      return { removed: gone.length };
     });
-    return { ok: true, removed };
+
+    if (result.mismatch) {
+      reply.code(409);
+      return { ok: false, error: 'count_mismatch', count: result.count };
+    }
+    return { ok: true, removed: result.removed };
   });
 
   // 单张图片上传（旧前端：{ base64 }）

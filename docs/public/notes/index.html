@@ -1253,6 +1253,12 @@ function applyScope(){
 }
 function scopeMatchesAuth(){ return !!AUTH && SCOPE === ('u'+AUTH.id); }
 function lsLastSync(){ return 'mm_notes_last_sync' + scopeSuffix(); }
+/* 每篇云端的 rev（做乐观锁 baseRev）与云端篇数（做清理闸门），都按账号隔离 */
+function lsRevs(){ return 'mm_revs' + scopeSuffix(); }
+function lsCloudCount(){ return 'mm_cloud_count' + scopeSuffix(); }
+function readRevs(){ try{ return JSON.parse(localStorage.getItem(lsRevs())||'{}')||{}; }catch(e){ return {}; } }
+function writeRev(id, rev){ try{ var m=readRevs(); if(rev===null||rev===undefined||isNaN(Number(rev))) delete m[id]; else m[id]=Number(rev); localStorage.setItem(lsRevs(), JSON.stringify(m)); }catch(e){} }
+function saveRevsMap(map){ try{ var m=readRevs(); for(var k in map){ if(map.hasOwnProperty(k)) m[k]=Number(map[k]); } localStorage.setItem(lsRevs(), JSON.stringify(m)); }catch(e){} }
 function lsImgMig(){ return 'mm_img_mig_v1' + scopeSuffix(); }
 function lsMigKey(){ return lsImgMig(); }
 
@@ -8081,6 +8087,11 @@ function mergeAnonIntoScope(uid, done){
       var raw = localStorage.getItem('mm_notes:'+anon[i].id);
       if(raw) localStorage.setItem('mm_notes:'+anon[i].id+suf, raw);
     }
+    /* rev 与云端篇数一并复制：并库后的首推应当能正常带上 baseRev，不该被误判冲突 */
+    var _rv = localStorage.getItem('mm_revs');
+    if(_rv) localStorage.setItem('mm_revs'+suf, _rv);
+    var _cc2 = localStorage.getItem('mm_cloud_count');
+    if(_cc2) localStorage.setItem('mm_cloud_count'+suf, _cc2);
     /* 清掉同步时间戳：并库后要全量推一次，而不是只推「上次之后改过的」 */
     localStorage.removeItem('mm_notes_last_sync'+suf);
     /* 并库后第一次同步必须先拉再推：否则 keep 清理会把云端独有的笔记当成本机已删 */
@@ -8197,6 +8208,8 @@ async function syncPushAll(silent, selective){
     return {ok:true, count:0};
   }
   var ids = Object.keys(p.payload);
+  var conflictList = [];
+  var revMap = readRevs();
   var nImg = Object.keys(p.imgs||{}).length;
   if(!silent){
     syncProgressShow();
@@ -8242,13 +8255,23 @@ async function syncPushAll(silent, selective){
     if(_syncCancel) break;
     var nid = ids[i];
     var d = p.payload[nid];
-    var body = JSON.stringify({ id:nid, data:d, imgs:{} });
+    /* 带上上次拉到的 rev：服务端对不上就 409，避免覆盖别的设备的改动 */
+    var body = JSON.stringify({ id:nid, data:d, imgs:{}, baseRev: (revMap[nid] === undefined ? undefined : revMap[nid]) });
     var success = false;
     for(var attempt=0; attempt<3; attempt++){
       if(attempt>0){ await new Promise(function(r){ setTimeout(r, 1000*attempt); }); }
       try{
         var resp = await apiFetch(SYNC_URL,{ method:'POST', headers:{'Content-Type':'application/json'}, body:body });
-        if(resp.ok){ success = true; break; }
+        if(resp.status === 409){
+          /* 云端这篇已被别的设备改过：不重试、不覆盖，等用户先拉取合并 */
+          conflictList.push(nid);
+          break;
+        }
+        if(resp.ok){
+          success = true;
+          try{ var rj = await resp.json(); if(rj && rj.rev !== undefined) writeRev(nid, rj.rev); }catch(e){}
+          break;
+        }
         throw new Error('HTTP '+resp.status);
       }catch(e){
         if(attempt === 2){ console.warn('同步失败 '+nid+'（3次）', e.message); }
@@ -8275,17 +8298,29 @@ async function syncPushAll(silent, selective){
     }
   }
 
-  /* ===== 第三步：清理云端孤儿笔记（本地已删除的） ===== */
+  /* ===== 第三步：清理云端孤儿笔记（本地已删除的） ======
+     两道闸门，避免把别的设备的笔记清掉：
+     ① 只有手动推送才清理，后台静默同步永不清理；
+     ② 必须带着「上次拉取时看到的云端篇数」，服务端对不上就 409 拒绝。 */
   var removed = -1;
-  if(!fail && !imgFail){
+  var cloudCnt = null;
+  try{
+    var _cc = localStorage.getItem(lsCloudCount());
+    cloudCnt = (_cc === null || _cc === '') ? null : Number(_cc);
+  }catch(e){ cloudCnt = null; }
+  if(!silent && !fail && !imgFail && cloudCnt !== null && !isNaN(cloudCnt)){
     try{
+      var keepIds = localNotes.map(function(x){ return x.id; });
       var dr = await apiFetch(SYNC_URL+'/delete',{
         method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({ keep: localNotes.map(function(x){ return x.id; }) })
+        body: JSON.stringify({ keep: keepIds, expect: cloudCnt })
       });
       if(dr.ok){
         var dj = await dr.json();
         removed = dj.removed || 0;
+        try{ localStorage.setItem(lsCloudCount(), String(keepIds.length)); }catch(e){}
+      }else if(dr.status === 409){
+        if(!silent) updateSyncStatus('info','云端篇数已变化（可能有别的设备在改），本次跳过清理；先拉取一次再推送');
       }
     }catch(e){ console.warn('[同步] 清理云端失败', e); }
   }
@@ -8305,11 +8340,16 @@ async function syncPushAll(silent, selective){
     if(totalFail === 0) _syncToast('同步完成：'+ok+' 篇'+(removed>0?('，云端删 '+removed+' 篇'):''));
     else _syncToast('同步完成：'+ok+' 篇成功，'+totalFail+' 项失败（可重新推送）');
   }
+  if(conflictList.length){
+    var cmsg = conflictList.length + ' 篇云端已被其它设备改过，已保留云端版本；请先「拉取」再改';
+    if(!silent) updateSyncStatus('info', cmsg);
+    else if(window._syncToast) _syncToast(cmsg);
+  }
   /* 用 ISO 存时间：new Date(locale 字符串) 在部分浏览器解析失败会让「只推改过的」永远推 0 篇 */
   var now = new Date().toISOString();
   localStorage.setItem(lsLastSync(), now);
   var lt=$('sync-last-time'); if(lt) lt.textContent = '上次同步: ' + new Date(now).toLocaleString('zh-CN');
-  return {ok: totalFail===0, count: ok, fail: totalFail, failList: failList, removed: removed};
+  return {ok: totalFail===0 && !conflictList.length, count: ok, fail: totalFail, failList: failList, removed: removed, conflicts: conflictList};
 }
 
 /* ===== 拉取：流式取正文，不把几十 MB 图片一起下回来 =====
@@ -8353,6 +8393,7 @@ async function syncPull(){
   try{ cloud = await fetchCloudPayload(); }
   catch(e){ _syncRunning = false; syncProgressHide(); updateSyncStatus('error', e.message); return; }
   var payload = (cloud && cloud.payload) || {};
+  var cloudRevs = (cloud && cloud.revs) || {};
   var ids = Object.keys(payload);
   if(!ids.length){
     _syncRunning = false; syncProgressHide();
@@ -8427,6 +8468,11 @@ async function syncPull(){
     if(!handled[oldList[li].id]){ listEntries.push(oldList[li]); keepLocal++; }
   }
 
+  /* 记住云端 rev 与总篇数：推送时带 baseRev、清理时当闸门 */
+  try{
+    saveRevsMap(cloudRevs);
+    localStorage.setItem(lsCloudCount(), String(ids.length));
+  }catch(e){}
   saveNotes(listEntries);
   notes = listEntries;
   renderList();
@@ -8462,6 +8508,10 @@ async function syncPullFull(){
       updateSyncStatus('error','服务器没有笔记数据，请先从有数据的设备推送');
       return;
     }
+    try{
+      saveRevsMap(result.revs || {});
+      localStorage.setItem(lsCloudCount(), String(pullIds.length));
+    }catch(e){}
     if(!confirm('用服务器数据覆盖本地？共 '+pullIds.length+' 篇笔记，本地不在云端的笔记会被移出列表（数据仍留在本机库里，可用同步推送找回）。此操作不可撤销。')){
       updateSyncStatus('info','已取消');
       return;
