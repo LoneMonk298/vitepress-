@@ -48,3 +48,7 @@ docs/public/_backup/
 docs/public/_shots/
 # 课件 PDF（580MB）：只留在本机/服务器，不进仓库；线上走 https://mind.lonemonk.xyz/kejian/
 docs/public/kejian/
+# 复习资料 PDF（107MB）：同上，线上走 https://mind.lonemonk.xyz/review/，仓库只留 review-files.json 清单
+docs/public/review/
+# 敏感本地配置（jsonbin access key），永不进仓库
+docs/public/key.txt

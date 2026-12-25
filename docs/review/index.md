@@ -86,7 +86,7 @@ function fmtSize(n) {
   <div v-if="!totalCount" class="rvf-empty">
     <div class="rvf-empty-icon">📂</div>
     <p class="rvf-empty-title">还没有任何资料</p>
-    <p class="rvf-empty-desc">把复习文件放入 <code>docs/public/review/</code> 后推送，即可自动出现在这里</p>
+    <p class="rvf-empty-desc">清单为空：把文件上传到服务器 <code>mind.lonemonk.xyz/review/</code>，再运行 <code>pnpm review:manifest</code> 并推送清单</p>
   </div>
 
   <section v-for="g in groups" :key="g.folder" class="rvf-group">
@@ -107,9 +107,9 @@ function fmtSize(n) {
   </section>
 
   <div class="rvf-tip">
-    <b>如何上传资料：</b>将文件放入仓库的 <code>docs/public/review/</code> 目录（可按科目建子文件夹，如
-    <code>review/计算机组成原理/</code>），提交并推送到 <code>main</code> 分支后，GitHub Actions
-    会自动构建发布，文件即在本页列出，访问路径为 <code>/review/&lt;文件名&gt;</code>。
+    <b>如何上传资料：</b>文件放服务器 <code>mind.lonemonk.xyz/review/</code> 目录（可按科目建子文件夹，如
+    <code>review/计算机组成原理/</code>），本机对应目录为 <code>E:\Project\Web\_static\review</code>；放好后运行
+    <code>pnpm review:manifest</code> 重新生成 <code>review-files.json</code>，提交推送即可。文件本身不进 Git。
   </div>
 </div>
 

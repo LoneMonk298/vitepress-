@@ -17,6 +17,7 @@
     "project:doctor": "node scripts/doctor.mjs",
     "build": "node scripts/generate-rss.mjs && vitepress build docs",
     "seo:generate": "node scripts/generate-rss.mjs",
+    "review:manifest": "node scripts/gen-review-manifest.mjs",
     "preview": "vitepress preview docs",
     "admin:dev": "vite --config admin/vite.config.js",
     "admin:build": "vite build --config admin/vite.config.js",
