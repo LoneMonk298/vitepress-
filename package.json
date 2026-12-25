@@ -26,6 +26,8 @@
     "api:start": "node server/src/index.js",
     "api:db": "node server/scripts/init-db.mjs",
     "api:seed": "node server/scripts/seed.mjs",
+    "img:report": "node server/scripts/img-report.mjs",
+    "img:shrink": "node server/scripts/img-shrink.mjs",
     "db:start": "node server/scripts/start-db.mjs"
   },
   "devDependencies": {

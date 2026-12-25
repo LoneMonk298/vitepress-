@@ -95,6 +95,19 @@ async function upsertImageMeta(ownerId, sha, mime, bytes, alias) {
   );
 }
 
+/** 配额检查：同一张图（同 sha）已存在时按去重处理，不占新空间 */
+async function overQuota(ownerId, sha, addBytes) {
+  if (!env.imgQuotaBytes) return false;
+  const dup = await q('SELECT id FROM images WHERE owner_id = ? AND sha256 = ? LIMIT 1', [ownerId, sha]);
+  if (dup.length) return false;
+  const rows = await q('SELECT COALESCE(SUM(bytes), 0) AS used FROM images WHERE owner_id = ?', [ownerId]);
+  return Number(rows[0].used) + addBytes > env.imgQuotaBytes;
+}
+
+function quotaText() {
+  return Math.round(env.imgQuotaBytes / 1048576) + 'MB';
+}
+
 export function registerObjectRoutes(app, { fail, requireUser }) {
   /* ---------------- 图片 ---------------- */
 
@@ -104,6 +117,9 @@ export function registerObjectRoutes(app, { fail, requireUser }) {
     if (!user) return;
     const dec = decodeImage(req.body || {});
     if (dec.error) return fail(reply, 400, 'bad_image', dec.error);
+    if (await overQuota(user.id, sha256Buf(dec.buf), dec.buf.length)) {
+      return fail(reply, 413, 'img_quota_exceeded', `图片空间已满（每账号上限 ${quotaText()}）`);
+    }
     const { sha, ext, file } = await saveImageFile(user.id, dec.buf, dec.mime);
     await upsertImageMeta(user.id, sha, dec.mime, dec.buf.length, null);
     await tx(async (conn) => {
@@ -407,6 +423,9 @@ export function registerObjectRoutes(app, { fail, requireUser }) {
     const body = req.body || {};
     const dec = decodeImage({ base64: body.base64, dataUrl: body.dataUrl, mime: body.mime });
     if (dec.error) return fail(reply, 400, 'bad_image', dec.error);
+    if (await overQuota(user.id, sha256Buf(dec.buf), dec.buf.length)) {
+      return fail(reply, 413, 'img_quota_exceeded', `图片空间已满（每账号上限 ${quotaText()}）`);
+    }
     const { sha } = await saveImageFile(user.id, dec.buf, dec.mime);
     await upsertImageMeta(user.id, sha, dec.mime, dec.buf.length, id);
     await tx(async (conn) => {

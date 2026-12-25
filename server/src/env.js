@@ -45,6 +45,8 @@ export const env = {
   dataDir: path.resolve(ROOT, process.env.DATA_DIR || 'data'),
   /** 单张图片上传上限 */
   imgMaxBytes: Number(process.env.IMG_MAX_MB || 12) * 1024 * 1024,
+  /** 每个账号的图片总配额（MB），超了拒绝上传；0 表示不限制 */
+  imgQuotaBytes: Number(process.env.IMG_QUOTA_MB || 2048) * 1024 * 1024,
   /** 关闭时 /auth/register 返回 403；将来开放注册改成 1 即可 */
   allowRegister: bool(process.env.ALLOW_REGISTER, false),
   cookieName: process.env.COOKIE_NAME || 'nk_sid',

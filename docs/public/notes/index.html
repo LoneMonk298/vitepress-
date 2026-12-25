@@ -2977,7 +2977,7 @@ function findNodeData(root, id){
 
 /* ===== 拖拽 / 粘贴截图 → 图片节点 =====
    图片不再转 base64 塞进节点文本：压缩后直接存 IndexedDB 图片库，节点只留 mmimg://id 引用。
-   GIF 保留原帧（不压缩），其余经 canvas 降采样转 WebP（长边 ≤1600，质量 0.9——图已外置存储，清晰度优先）。 */
+   GIF 保留原帧（不压缩），其余经 canvas 降采样转 WebP（长边 ≤1600，质量 0.85——题目截图文字仍清晰，体积约为 0.9 的三分之二）。 */
 function fileToImgRef(file, cb){
   if(!/^image\//.test(file.type || '')){ setStatus('不是图片文件', true); return; }
   function store(blob, w, h){
@@ -3012,10 +3012,10 @@ function fileToImgRef(file, cb){
       g.drawImage(img, 0, 0, c.width, c.height);
       var done = function(blob){
         if(blob){ store(blob, c.width, c.height); return; }
-        var fb = dataUrlToBlob(c.toDataURL('image/webp', 0.9));
+        var fb = dataUrlToBlob(c.toDataURL('image/webp', 0.85));
         store(fb, c.width, c.height);
       };
-      if(c.toBlob) c.toBlob(done, 'image/webp', 0.9);
+      if(c.toBlob) c.toBlob(done, 'image/webp', 0.85);
       else done(null);
     }catch(e){
       setStatus('图片处理失败：'+e.message, true);
