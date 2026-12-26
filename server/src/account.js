@@ -137,6 +137,19 @@ export function registerAccountRoutes(app, { fail, requireUser }) {
     return { ok: true, invites: rows.map((r) => ({ ...r, used_count: Number(r.used_count), max_uses: Number(r.max_uses) })) };
   });
 
+  app.get('/api/admin/users', async (req, reply) => {
+    const user = await requireUser(req, reply);
+    if (!user) return;
+    if (!isAdmin(user)) return fail(reply, 403, 'forbidden', '只有管理员能查看用户');
+    const rows = await q(
+      `SELECT u.id, u.username, u.display_name, u.email, u.role, u.status, u.created_at, u.last_login_at,
+              (SELECT COUNT(*) FROM docs d WHERE d.owner_id = u.id AND d.kind = 'note' AND d.deleted = 0) AS notes,
+              (SELECT COUNT(*) FROM ink_pages i WHERE i.owner_id = u.id AND i.deleted = 0) AS inks
+         FROM users u ORDER BY u.id LIMIT 200`,
+    );
+    return { ok: true, users: rows.map((r) => ({ ...r, id: Number(r.id), notes: Number(r.notes), inks: Number(r.inks), status: Number(r.status) })) };
+  });
+
   app.post('/api/admin/invites', async (req, reply) => {
     const user = await requireUser(req, reply);
     if (!user) return;

@@ -7946,6 +7946,7 @@ function openAuthDialog(){
       + '<button id="authProf" style="' + btn + '">昵称/邮箱</button>'
       + '<button id="authExport" style="' + btn + '">云端备份</button>'
       + (AUTH.role === 'admin' ? '<button id="authInvite" style="' + btn + '">生成邀请码</button>' : '')
+      + (AUTH.role === 'admin' ? '<button id="authAdmin" style="' + btn + '">管理后台</' + 'button>' : '')
       + '</div>'
       + '<div id="authMsg2" style="color:#6b7280;font-size:12.5px;min-height:18px;margin-bottom:6px"></div>'
       + '<div style="display:flex;gap:8px;justify-content:space-between">'
@@ -7990,6 +7991,8 @@ function openAuthDialog(){
   if(del) del.onclick = function(){ doAuthDelete(); };
   var inv = document.getElementById('authInvite');
   if(inv) inv.onclick = function(){ doGenInvite(); };
+    var adm = document.getElementById('authAdmin');
+    if(adm) adm.onclick = function(){ window.open('admin.html', '_blank'); };
   var p = document.getElementById('authP');
   if(p) p.addEventListener('keydown', function(e){ if(e.key === 'Enter') doAuthLogin(); });
   var u = document.getElementById('authU');
