@@ -642,6 +642,7 @@ html.dark .s-badge.run{color:#fbbf24}
       <button id="btnStats" title="统计与复习进度（含标签总览）">统计</button>
       <button id="btnSrs" title="卡片复习（Anki 模式）：右侧滑出，空格翻面，1/2/3 评分">卡片</button>
       <button id="btnRename">改名</button>
+      <button id="btnSyncState" class="ico sync-btn" title="同步状态：点击打开同步面板">☁<span id="syncDot" class="sync-dot"></span></button>
       <button id="btnTheme" class="ico" title="切换深色 / 浅色">☀</button>
       <button id="btnAuth" title="账号">登录</button>
       <div class="more-wrap">
@@ -652,8 +653,7 @@ html.dark .s-badge.run{color:#fbbf24}
           <button id="btnInsertImg">插入图片（拍照/相册）</button>
           <button id="btnMerge">合并笔记</button>
           <button id="btnRaw">导出文本</button>
-          <button id="btnBkExport" title="把本机所有笔记、图片、笔迹、标签打包成一个 JSON。换域名或换设备时用这个">备份全部数据</button>
-          <button id="btnBkImport" title="从备份 JSON 恢复。会覆盖本机当前数据">从备份恢复</button>
+          <button id="btnBackupBox" title="本地 JSON 快照（离线兜底）/ 从快照恢复 / 导出云端副本 zip">备份与恢复…</button>
           <input type="file" id="bkFile" accept=".json,application/json" hidden>
           <!-- 云同步入口已收进账号面板 -->
           <!-- 账号已移到顶部工具条 -->
@@ -830,36 +830,64 @@ html.dark .s-badge.run{color:#fbbf24}
   </div>
 </div>
 
+<div class="modal" id="modalBackup">
+  <div class="mbox" style="width:min(460px,94vw)">
+    <h3>备份与恢复</h3>
+    <p style="font-size:13px;line-height:1.8">
+      <b>本地快照</b>：把本机全部笔记 / 图片 / 笔迹 / 标签打包成一个 JSON，存在硬盘或网盘。<br>
+      服务器挂了、账号注销、误删内容，都只能靠它救回来；换设备、换域名也用它搬。<br>
+      <b>云同步不是备份</b>：它只负责把改动同步到自有服务器，云端被清空时它也会跟着没了。
+    </p>
+    <div class="row" style="margin-top:14px">
+      <button id="bkBoxExport" class="pri">导出本地快照</button>
+      <button id="bkBoxImport">从快照恢复</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="bkBoxZip">导出云端副本（zip）</button>
+    </div>
+    <p class="sync-tip">导出云端副本会从服务器拉你这个账号的全部笔记与笔迹，打包成 zip（含 manifest），适合长期归档；需要先登录。</p>
+    <div class="row"><button id="bkBoxClose">关闭</button></div>
+  </div>
+</div>
 <div class="modal" id="modalSync">
-  <div class="mbox">
-    <h3>服务器同步</h3>
-    <p>所有笔记数据同步到自有服务器，支持大文件（无 100KB 限制）。<br>
-    适合多设备备份：手机、电脑、平板数据互通。<br>
-    <span style="color:#2f855a">图片也一起同步（含截图），换设备后图片正常显示。</span></p>
-    <div id="sync-status" class="mm-status"></div>
-    <div id="sync-progress-wrap" style="display:none;margin:10px 0">
-      <div style="font-size:12px;color:var(--text2);margin-bottom:4px" id="sync-progress-label">正在同步…</div>
-      <div style="height:8px;background:var(--bd);border-radius:4px;overflow:hidden">
-        <div id="sync-progress-bar" style="height:100%;width:0%;background:var(--acc,#4a90d9);transition:width .2s"></div>
+  <div class="mbox" style="width:min(460px,94vw)">
+    <h3>同步</h3>
+    <div class="sync-head">
+      <span id="sync-state-dot" class="sync-state-dot"></span>
+      <div class="sync-head-main">
+        <b id="sync-state-text">未同步</b>
+        <span id="sync-state-sub" class="sync-sub">本机与云端一致</span>
       </div>
     </div>
-    <div class="row">
-      <button id="btnDown">增量拉取</button>
-      <button class="pri" id="btnUp">推送到云端</button>
+    <div id="sync-status" class="mm-status"></div>
+    <div id="sync-progress-wrap" style="display:none;margin:8px 0 10px">
+      <div style="font-size:12px;color:var(--text2);margin-bottom:4px" id="sync-progress-label">正在同步…</div>
+      <div style="height:8px;background:var(--bd);border-radius:4px;overflow:hidden">
+        <div id="sync-progress-bar" style="height:100%;width:0%;background:var(--pri);transition:width .2s"></div>
+      </div>
     </div>
-    <div style="font-size:12px;color:var(--text2);margin-top:8px;line-height:1.7">
-      增量拉取：只取云端新增/改过的笔记（含文件夹），本地独有的留在本地、不会被删；正文几百 KB，图片按需再下。<br>
-      需要把本机清空成云端的样子时，用 <a href="javascript:void 0" id="btnDownFull" style="color:#667eea">全量覆盖本地</a>。
+    <div class="row" style="margin-top:6px">
+      <button class="pri" id="btnSyncNow" style="flex:1" title="先取云端新增/改过的，再把本机改动传上去">立即同步</button>
     </div>
-    <label style="display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13px;color:var(--text);cursor:pointer">
+    <label class="sync-toggle">
       <input type="checkbox" id="sync-silent-toggle" style="width:auto">
-      打开页面时静默同步（自动推送，不弹窗）
+      自动同步（编辑后自动上传；切回页面时与云端对齐）
     </label>
-    <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:var(--text);cursor:pointer">
-      <input type="checkbox" id="sync-selective-toggle" style="width:auto">
-      只推修改过的笔记（本地删掉的会从云端一并删除）
-    </label>
-    <div id="sync-last-time" style="font-size:12px;color:var(--text2);margin-top:10px"></div>
+    <div id="sync-conflict-box" class="sync-conflict" style="display:none">
+      <div class="sync-conflict-title">冲突 <span id="sync-conflict-count">0</span> 篇：云端这份也被别的设备改过</div>
+      <div id="sync-conflict-list"></div>
+    </div>
+    <div class="sync-adv">
+      <button id="sync-adv-toggle" class="sync-adv-btn">高级选项 ▾</button>
+      <div id="sync-adv-body" style="display:none;margin-top:10px">
+        <div class="row">
+          <button id="btnDownFull" title="把本机清成云端的样子，本机独有内容会丢">全量覆盖本地</button>
+          <button id="btnCleanCloud" title="把本地已删除的笔记从云端一并清掉">清理云端已删笔记</button>
+        </div>
+        <p class="sync-tip">全量覆盖：本机变成云端的副本，本机独有的笔记会消失。<br>清理：平时「立即同步」会自己判断能不能清，这里只是手动再跑一次。</p>
+      </div>
+    </div>
+    <div id="sync-last-time" class="sync-sub" style="margin-top:12px"></div>
     <div class="row"><button id="btnCloseSync">关闭</button></div>
   </div>
 </div>
@@ -1007,12 +1035,12 @@ html.dark .s-badge.run{color:#fbbf24}
         <tr><td>改名 / 重置</td><td>工具栏「改名」；更多 →「重置」清空当前笔记所有编辑</td></tr>
       </table>
 
-      <div class="help-sec">七、更多菜单：合并 / 导出 / 同步</div>
+      <div class="help-sec">七、更多菜单：合并 / 导出 / 备份</div>
       <table class="help-tb">
         <tr class="hd"><th>入口</th><th>说明</th></tr>
         <tr><td>合并笔记</td><td>勾选各章笔记合成一篇总图：每篇的中心主题成为总图下一个并列分支，默认折叠；节点 id 全部重生成，原笔记完全不受影响；合并后可用 <code>[[#关键词]]</code> 在总图里互跳</td></tr>
         <tr><td>导出文本</td><td>导出缩进大纲（每层两个空格），保留 <code>$公式$</code>、<code>[[链接]]</code>、<code>**粗体**</code>、表格原文，图片折叠成 <code>[图片]</code>；范围可选当前笔记 / 全部笔记（按笔记分节）；支持复制全文和下载 .md，直接粘给 AI 重排，回来再「导入」成图</td></tr>
-        <tr><td>云同步</td><td>逐篇推送 + 图片逐张上传，失败自动重试并在后台继续；可勾「打开页面静默同步」「只推修改过的笔记」（本地删掉的会从云端一并删除）</td></tr>
+        <tr><td>云同步</td><td>顶栏 ☁ 图标或「账号 → 云同步」打开面板：<b>立即同步</b>=先取云端新增/改过的、再传本机改动；勾上「自动同步」后编辑完自动上传、切回页面自动对齐；被别的设备改过同一篇时会列进「冲突」，可以逐篇选「用本机 / 用云端」</td></tr>
         <tr><td>内嵌网页</td><td>点外链打开：可在「全屏 / 右侧抽屉」间切换；<b>抽屉形态下左边导图照常可点、可编辑，快捷键和底部节点操作条都还在</b>（全屏形态才算挡住画布）。抽屉左边缘 18px 热区拖动调宽（显示「420px · 92%」读数，双击复位），「收起 ›」变右侧窄条「‹ 网页」，再点展开；抽屉宽记忆在 <code>mm_webview_w</code></td></tr>
         <tr><td>B 站视频</td><td>节点里写 <code>https://www.bilibili.com/video/BVxxx</code>（或裸 <code>BVxxx</code>），会自动显示成一枚 <b>▶ 视频卡片</b>，点一下在右侧抽屉里播；<code>?p=3</code> 会带你到第 3 P。<b>想给卡片起名字</b>：写成 <code>[易错点讲解](链接)</code>，方括号里的字就是卡片标题，改标题就改这几个字；不写就用「视频 BVxxxx」兜底</td></tr>
         <tr><td>使用说明</td><td>就是本页；上方搜索框输入关键词可只保留相关条目</td></tr>
@@ -1024,9 +1052,9 @@ html.dark .s-badge.run{color:#fbbf24}
         <tr><td>localStorage</td><td>笔记索引 <code>mm_notes_list</code>、排序、标签、同步配置、演示进度（<code>mm_present_pos</code>）、抽屉宽度等偏好</td></tr>
         <tr><td>IndexedDB <code>mm-notes-db</code></td><td>每篇笔记的节点树，节点 <code>topic</code> 永远是纯文本（公式、链接、表格原文、<code>mmimg://</code> 引用）</td></tr>
         <tr><td>IndexedDB <code>mm-imgs</code></td><td>截图字节（WebP）；节点里只存引用，所以合并整本书也不会把内存撑爆</td></tr>
-        <tr><td>换设备</td><td>更多 → 云同步；同步只传文字结构和图片库内容，本地缓存不会自动跟过去</td></tr>
+        <tr><td>换设备</td><td>先「备份与恢复 → 导出本地快照」，到新设备再「从快照恢复」；没有快照就直接「立即同步」从云端取。同步只传文字结构和图片内容，本地缓存不会跟过去</td></tr>
       </table>
-      <div class="help-note">浏览器清站点数据会把笔记一起删掉，重要内容先「导出文本」或云同步备份。</div>
+      <div class="help-note">浏览器清站点数据会把笔记一起删掉。云同步只是同步，救不回被清空的云端，重要内容定期「备份与恢复 → 导出本地快照」。</div>
 
       <div class="help-sec">九、常见问题</div>
       <table class="help-tb">
@@ -1259,6 +1287,31 @@ html.dark .s-badge.run{color:#fbbf24}
 .node-fab.open .fab-main{background:var(--pri);border-color:var(--pri);color:#fff;}
 body.present-mode .view-rail,body.present-mode .node-fab,
 body.ink-open .node-fab,body.srs-open .node-fab{display:none;}
+/* ===== 同步：顶栏状态点 + 面板 ===== */
+.sync-btn{position:relative;}
+.sync-dot{position:absolute;right:4px;bottom:4px;width:7px;height:7px;border-radius:50%;background:var(--bd);box-shadow:0 0 0 1.5px var(--card);}
+.sync-dot.on-ok{background:#10b981;}
+.sync-dot.on-sync{background:var(--pri);animation:syncPulse 1.1s ease-in-out infinite;}
+.sync-dot.on-err{background:var(--err);}
+@keyframes syncPulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+.sync-head{display:flex;align-items:center;gap:10px;margin:4px 0 10px;}
+.sync-state-dot{width:10px;height:10px;border-radius:50%;background:var(--bd);flex:none;}
+.sync-state-dot.on-ok{background:#10b981;}
+.sync-state-dot.on-sync{background:var(--pri);}
+.sync-state-dot.on-err{background:var(--err);}
+.sync-head-main{display:flex;flex-direction:column;gap:2px;min-width:0;}
+.sync-sub{font-size:12px;color:var(--text2);}
+.sync-toggle{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--text);cursor:pointer;}
+.sync-conflict{margin-top:12px;border:1px solid var(--err);border-radius:10px;padding:10px;background:rgba(239,68,68,.06);}
+.sync-conflict-title{font-size:13px;font-weight:600;color:var(--err);margin-bottom:6px;}
+.sync-cf{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed var(--bd);font-size:13px;}
+.sync-cf:last-child{border-bottom:0;}
+.sync-cf-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);}
+.sync-cf button{flex:none;font-size:12px;padding:4px 9px;border-radius:6px;border:1px solid var(--bd);background:transparent;color:var(--text);cursor:pointer;}
+.sync-cf button.pri{background:var(--pri);border-color:var(--pri);color:#fff;}
+.sync-adv{margin-top:14px;}
+.sync-adv-btn{border:0;background:none;color:var(--text2);font-size:12px;cursor:pointer;padding:0;}
+.sync-tip{font-size:12px;color:var(--text2);line-height:1.75;margin:8px 0 0;}
 @media (max-width:700px){.node-fab{right:10px;} .view-rail{width:48px;}}
 </style>
 <div class="view-rail" id="viewRail">
@@ -7004,23 +7057,34 @@ async function bkImportFile(file){
 }
 
 function bindBackupUI(){
-  var be=$('btnBkExport'), bi=$('btnBkImport'), fi=$('bkFile');
-  if(be && !be._bk){ be._bk=1; be.onclick=function(){ try{ bkExportAll(); }catch(e){ setStatus('导出失败：'+((e&&e.message)||e), true); } }; }
-  if(bi && !bi._bk){ bi._bk=1; bi.onclick=function(){ if(fi) fi.click(); }; }
+  var box = $('btnBackupBox'), fi = $('bkFile');
+  if(box && !box._bk){ box._bk = 1; box.onclick = function(e){ e.stopPropagation(); var mm = $('moreMenu'); if(mm) mm.classList.add('hidden'); $('modalBackup').classList.add('show'); }; }
+  var exp = $('bkBoxExport');
+  if(exp) exp.onclick = function(){ try{ bkExportAll(); setStatus('已开始导出本地快照', false); }catch(e){ setStatus('导出失败：' + ((e && e.message) || e), true); } };
+  var imp = $('bkBoxImport');
+  if(imp) imp.onclick = function(){ if(fi) fi.click(); };
+  var zp = $('bkBoxZip');
+  if(zp) zp.onclick = function(){
+    if(!AUTH){ setStatus('先登录账号再导出云端副本', false); openAuthDialog(); return; }
+    $('modalBackup').classList.remove('show');
+    try{ doCloudExport(); }catch(e){ setStatus('导出失败：' + ((e && e.message) || e), true); }
+  };
+  var cl = $('bkBoxClose');
+  if(cl) cl.onclick = function(){ $('modalBackup').classList.remove('show'); };
+  var mb = $('modalBackup');
+  if(mb) mb.addEventListener('click', function(e){ if(e.target === this) this.classList.remove('show'); });
   if(fi && !fi._bk){
-    fi._bk=1;
-    fi.onchange=function(){
-      var f=fi.files && fi.files[0];
+    fi._bk = 1;
+    fi.onchange = function(){
+      var f = fi.files && fi.files[0];
       if(!f) return;
-      if(!confirm('导入会覆盖本机当前的笔记 / 图片 / 笔迹（'+f.name+'），继续？')){ fi.value=''; return; }
+      if(!confirm('导入会覆盖本机当前的笔记 / 图片 / 笔迹（' + f.name + '），继续？')){ fi.value = ''; return; }
       setStatus('正在恢复，别关页面…', false);
-      bkImportFile(f).then(function(n){
-        setStatus('恢复完成：写入 '+n+' 条记录，正在刷新…', true);
+      bkImportFile(f).then(function(n2){
+        setStatus('恢复完成：写入 ' + n2 + ' 条记录，正在刷新…', true);
         setTimeout(function(){ location.reload(); }, 900);
-      }).catch(function(e){
-        setStatus('恢复失败：'+((e&&e.message)||e), true);
-      });
-      fi.value='';
+      }).catch(function(e){ setStatus('恢复失败：' + ((e && e.message) || e), true); });
+      fi.value = '';
     };
   }
 }
@@ -7350,6 +7414,7 @@ function queueSave(){
       if(htmlChanged){ try{ mind.refresh(); }catch(e){} hydrateImages(); }
       /* 自动保存很频繁，别去抢别的提示：只有当前没有任何提示时才闪一下 */
       if(!$('status').textContent) setStatus('已自动保存');
+      try{ scheduleAutoSync(1200); }catch(e){}   /* 改完 1.2 秒自动上传（自动同步关掉时不做事） */
     }catch(e){ setStatus('保存失败：'+e.message); }
   }, 800);
 }
@@ -8651,7 +8716,11 @@ async function syncPushAll(silent, selective){
       try{
         var resp = await apiFetch(SYNC_URL,{ method:'POST', headers:{'Content-Type':'application/json'}, body:body });
         if(resp.status === 409){
-          /* 云端这篇已被别的设备改过：不重试、不覆盖，等用户先拉取合并 */
+          /* 云端这篇已被别的设备改过：不覆盖，把云端版本留下来，用户在同步面板里逐篇选 */
+          try{
+            var cj = await resp.json();
+            _syncConflicts.push({ id:nid, name:noteNameById(nid), serverData:(cj && cj.data) || null, serverRev:(cj && cj.rev) });
+          }catch(e){ _syncConflicts.push({ id:nid, name:noteNameById(nid), serverData:null, serverRev:0 }); }
           conflictList.push(nid);
           break;
         }
@@ -8977,49 +9046,185 @@ function _syncToast(msg){
   t._t = setTimeout(function(){ t.style.opacity = '0'; }, 4000);
 }
 
-/* 后台静默同步：页面加载后自动推送一次（受开关控制） */
+/* ===== 同步：状态机 + 立即同步 + 自动同步 + 冲突处理（v3） =====
+   面板只是一个视图，同步本身在后台跑：编辑保存后自动上传，切回页面时与云端对齐。 */
+var SYNC_STATE = 'idle';        /* idle | syncing | ok | err */
+var _syncConflicts = [];        /* [{id,name,serverData,serverRev}] 推上去被 409 挡下的那几篇 */
+var _autoSyncTimer = 0;
+var _syncTickTimer = 0;
+
+function autoSyncOn(){ try{ return localStorage.getItem('mm_silent_sync') !== '0'; }catch(e){ return true; } }
+function syncClass(st){ return st === 'ok' ? 'on-ok' : st === 'syncing' ? 'on-sync' : st === 'err' ? 'on-err' : ''; }
+function syncRel(iso){
+  if(!iso) return '还没同步过';
+  var t = new Date(iso).getTime();
+  if(isNaN(t)) return '未知时间';
+  var d = Math.max(0, Date.now() - t);
+  if(d < 45000) return '刚刚';
+  if(d < 3600000) return Math.floor(d / 60000) + ' 分钟前';
+  if(d < 86400000) return Math.floor(d / 3600000) + ' 小时前';
+  return Math.floor(d / 86400000) + ' 天前';
+}
+function syncRecently(){
+  var iso = ''; try{ iso = localStorage.getItem(lsLastSync()) || ''; }catch(e){}
+  var t = new Date(iso).getTime();
+  return !isNaN(t) && (Date.now() - t) < 20000;   /* 20 秒内同步过就别再来一次 */
+}
+function syncPaintHead(msg){
+  var d1 = $('syncDot'); if(d1) d1.className = 'sync-dot ' + syncClass(SYNC_STATE);
+  var d2 = $('sync-state-dot'); if(d2) d2.className = 'sync-state-dot ' + syncClass(SYNC_STATE);
+  var t1 = $('sync-state-text');
+  if(t1) t1.textContent = ({ idle:'未同步', syncing:'正在同步…', ok:'已同步', err:'同步失败' })[SYNC_STATE] || '未同步';
+  var t2 = $('sync-state-sub');
+  if(t2){
+    var iso = ''; try{ iso = localStorage.getItem(lsLastSync()) || ''; }catch(e){}
+    var cc = null;
+    try{ var v = localStorage.getItem(lsCloudCount()); cc = (v === null || v === '') ? null : Number(v); }catch(e){}
+    var parts = [];
+    if(msg) parts.push(msg);
+    parts.push('上次同步 ' + syncRel(iso));
+    if(cc !== null && !isNaN(cc)) parts.push('云端 ' + cc + ' 篇');
+    t2.textContent = parts.join(' · ');
+  }
+  var lt = $('sync-last-time');
+  if(lt){
+    var iso2 = ''; try{ iso2 = localStorage.getItem(lsLastSync()) || ''; }catch(e){}
+    lt.textContent = iso2 ? ('上次成功同步：' + new Date(iso2).toLocaleString('zh-CN')) : '还没有成功同步过';
+  }
+  try{ syncConflictPaint(); }catch(e){}
+}
+function setSyncState(st, msg){ SYNC_STATE = st; syncPaintHead(msg); }
+function syncEsc(t){ return String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function syncConflictPaint(){
+  var box = $('sync-conflict-box'), list = $('sync-conflict-list'), cnt = $('sync-conflict-count');
+  if(!box || !list) return;
+  if(!_syncConflicts.length){ box.style.display = 'none'; list.innerHTML = ''; if(cnt) cnt.textContent = '0'; return; }
+  box.style.display = 'block';
+  if(cnt) cnt.textContent = String(_syncConflicts.length);
+  var h = '';
+  for(var i=0;i<_syncConflicts.length;i++){
+    var c = _syncConflicts[i];
+    h += '<div class="sync-cf"><span class="sync-cf-name" title="' + syncEsc(c.name || c.id) + '">' + syncEsc(c.name || c.id) + '</span>'
+      +  '<span><button data-cf="' + i + '" data-choice="local">用本机</button> '
+      +  '<button class="pri" data-cf="' + i + '" data-choice="cloud">用云端</button></span></div>';
+  }
+  list.innerHTML = h;
+}
+function noteNameById(id){
+  var arr = localNoteList();
+  for(var i=0;i<arr.length;i++) if(arr[i].id === id) return arr[i].name || '';
+  return '';
+}
+async function syncNow(opt){
+  opt = opt || {};
+  if(_syncRunning) return { busy:true };
+  if(!AUTH){ if(!opt.silent) openAuthDialog(); setSyncState('err','还没登录，先登录账号'); return { needLogin:true }; }
+  if(!scopeMatchesAuth()){ setSyncState('err','本地库不属于当前账号，刷新页面后再同步'); return { needScope:true }; }
+  if(!opt.keepConflicts){ _syncConflicts = []; syncConflictPaint(); }
+  setSyncState('syncing', opt.pull ? '正在与云端对齐…' : '正在上传本机改动…');
+  try{
+    if(opt.pull) await syncPull();
+    var r = await syncPushAll(true, true);
+    if(r && r.busy) return r;
+    if(r && r.needLogin){ setSyncState('err','登录已过期，请重新登录'); return r; }
+    var failN = (r && r.fail) || 0;
+    var cfN = _syncConflicts.length;
+    if(cfN) setSyncState('err', cfN + ' 篇有冲突，需要选保留哪一份');
+    else if(failN) setSyncState('err', failN + ' 项没同步成功');
+    else {
+      setSyncState('ok', opt.pull ? '本机与云端已一致' : '本机改动已上传');
+      var up = (r && r.count) || 0;
+      if(!opt.silent){
+        updateSyncStatus('success', (opt.pull ? '同步完成' : '已上传')
+          + (up ? '：本次上传 ' + up + ' 篇' : '：没有待上传的改动'));
+      }
+    }
+    return r;
+  }catch(e){
+    setSyncState('err', (e && e.message) || '同步失败');
+    return { ok:false, error:e };
+  }
+}
+if(/[?&]debug=1/.test(location.search)){
+  window.__mmDbg = { now: syncNow, auto: scheduleAutoSync, conflicts: function(){ return _syncConflicts; }, running: function(){ return _syncRunning; } };
+}
+function scheduleAutoSync(delay, pull){
+  if(!AUTH || !scopeMatchesAuth() || !autoSyncOn() || _syncRunning) return;
+  clearTimeout(_autoSyncTimer);
+  _autoSyncTimer = setTimeout(function(){ syncNow({ silent:true, pull:!!pull }); }, delay || 1500);
+}
+async function syncResolveConflict(c, choice){
+  if(!c) return;
+  try{
+    if(choice === 'cloud'){
+      if(!c.serverData || !c.serverData.nodeData){ setStatus('没拿到云端版本，先点一下「立即同步」再处理', true); return; }
+      var cd = { nodeData: c.serverData.nodeData };
+      await new Promise(function(res){ noteStorePut(c.id, cd, res); });
+      writeRev(c.id, c.serverRev);
+      if(curNote && curNote.id === c.id){ try{ applyInlineHtml(c.serverData); loadNote(curNote); }catch(e){} }
+      setStatus('已改用云端版本：' + (c.name || c.id), true);
+    }else{
+      var bp = await buildSyncPayload([c.id]);
+      if(!bp || !bp.payload[c.id]){ setStatus('本机找不到这篇，无法上传', true); return; }
+      var resp2 = await apiFetch(SYNC_URL, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ id:c.id, data:bp.payload[c.id], imgs:{} }) });
+      if(!resp2.ok){ setStatus('上传失败：HTTP ' + resp2.status, true); return; }
+      try{ var rj2 = await resp2.json(); if(rj2 && rj2.rev !== undefined) writeRev(c.id, rj2.rev); }catch(e){}
+      setStatus('已用本机版本覆盖云端：' + (c.name || c.id), true);
+    }
+    _syncConflicts = _syncConflicts.filter(function(x){ return x.id !== c.id; });
+    syncConflictPaint();
+    if(!_syncConflicts.length) setSyncState('ok','冲突都处理完了');
+    else syncPaintHead();
+  }catch(e){ setStatus('处理冲突失败：' + ((e && e.message) || e), true); }
+}
+async function syncCleanCloud(){
+  if(!AUTH || !scopeMatchesAuth()){ setStatus('先登录再用', true); return; }
+  var cc = null;
+  try{ var v = localStorage.getItem(lsCloudCount()); cc = (v === null || v === '') ? null : Number(v); }catch(e){}
+  if(cc === null){ setStatus('还没对齐过云端，先「立即同步」一次', true); return; }
+  if(!confirm('把本地已删除的笔记从云端一起删掉？其它设备上也会消失。')) return;
+  try{
+    var keep = localNoteList().map(function(x){ return x.id; });
+    var dr = await apiFetch(SYNC_URL + '/delete', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ keep:keep, expect:cc }) });
+    if(dr.ok){
+      var dj = await dr.json();
+      try{ localStorage.setItem(lsCloudCount(), String(keep.length)); }catch(e){}
+      setStatus('云端已清理 ' + ((dj && dj.removed) || 0) + ' 篇', true);
+    }else if(dr.status === 409) setStatus('云端篇数变过（别的设备在改），先「立即同步」再来', true);
+    else setStatus('清理失败：HTTP ' + dr.status, true);
+  }catch(e){ setStatus('清理失败：' + ((e && e.message) || e), true); }
+}
+
+/* 后台自动同步：打开页面、编辑保存后、切回页面时各触发一次（受「自动同步」开关控制） */
 var _silentSyncDone = false;
 function silentSync(){
   if(_silentSyncDone) return;
   _silentSyncDone = true;
-  /* 未登录 / 本地库不属于当前账号：绝不自动推送，避免把 A 的笔记写进 B */
-  if(!AUTH || !scopeMatchesAuth()) return;
-  /* 首次登录 / 并库之后：先拉一次云端，再决定要不要推 */
-  var _pf = localStorage.getItem('mm_need_pull_first'+scopeSuffix());
-  if(_pf){
-    localStorage.removeItem('mm_need_pull_first'+scopeSuffix());
-    setTimeout(function(){
-      syncPull().then(function(){
-        if(_pf === 'merge') return syncPushAll(true, false);
-      }).catch(function(e){ console.warn('[同步] 首次拉取失败', e); });
-    }, 1200);
+  if(!AUTH || !scopeMatchesAuth()) return;          /* 没登录 / 库不属于当前账号：绝不自动动数据 */
+  var pf = ''; try{ pf = localStorage.getItem('mm_need_pull_first' + scopeSuffix()) || ''; }catch(e){}
+  if(pf){
+    try{ localStorage.removeItem('mm_need_pull_first' + scopeSuffix()); }catch(e){}
+    setTimeout(function(){ syncNow({ silent:true, pull:true }); }, 1200);
     return;
   }
-  if(localStorage.getItem('mm_silent_sync') === '0'){ return; }
+  if(!autoSyncOn()){ return; }
   if(!localStorage.getItem('mm_notes_list')) return;
-  setTimeout(function(){
-    try{
-      syncPushAll(true, localStorage.getItem('mm_sync_selective') === '1').then(function(r){
-        if(r && r.ok){ console.log('[同步] 静默同步完成', r.count, '篇'); }
-        else if(r && r.fail){ console.warn('[同步] 静默同步部分失败', r.fail, '篇'); }
-      }).catch(function(e){ console.warn('[同步] 静默同步失败', e); });
-    }catch(e){}
-  }, 4000);
-}function openSyncModal(){
-  updateSyncStatus('','');
-  var st = $('sync-silent-toggle');
-  if(st) st.checked = localStorage.getItem('mm_silent_sync') !== '0';
-  var ss = $('sync-selective-toggle');
-  if(ss) ss.checked = localStorage.getItem('mm_sync_selective') === '1';
-  var lastSync = localStorage.getItem(lsLastSync());
-  var lastShow = '';
-  if(lastSync){
-    var tms = new Date(lastSync).getTime();
-    lastShow = isNaN(tms) ? lastSync : new Date(tms).toLocaleString('zh-CN');   /* 兼容旧的本地化时间串 */
-  }
-  $('sync-last-time').textContent = lastShow ? '上次同步: '+lastShow : '';
-  $('modalSync').classList.add('show');
+  setTimeout(function(){ syncNow({ silent:true, pull:true }); }, 2500);
 }
+
+function openSyncModal(){
+  updateSyncStatus('','');
+  var st = $('sync-silent-toggle'); if(st) st.checked = autoSyncOn();
+  syncPaintHead();
+  $('modalSync').classList.add('show');
+  clearInterval(_syncTickTimer);
+  _syncTickTimer = setInterval(function(){ var m = $('modalSync'); if(m && m.classList.contains('show')) syncPaintHead(); }, 20000);
+}
+function closeSyncModal(){
+  $('modalSync').classList.remove('show');
+  clearInterval(_syncTickTimer);
+}
+
 function saveSyncConfig(){}
 
 /* ===== 初始化 ===== */
@@ -9210,16 +9415,31 @@ function initPage(){
   initStatusDismiss();         /* 提示条：点一下关掉 + 自动消失 */
   /* 首屏那句「新建笔记开始」也挂上自动消失，不再一直停在左下角 */
   if($('status') && $('status').textContent) setStatus($('status').textContent, true);
-  $('btnCloseSync').onclick = function(){
-    var st = $('sync-silent-toggle'), ss = $('sync-selective-toggle');
-    if(st) localStorage.setItem('mm_silent_sync', st.checked ? '1' : '0');
-    if(ss) localStorage.setItem('mm_sync_selective', ss.checked ? '1' : '0');
-    $('modalSync').classList.remove('show');
+  $('btnCloseSync').onclick = closeSyncModal;
+  $('modalSync').addEventListener('click', function(e){ if(e.target === this) closeSyncModal(); });
+  $('btnSyncState').onclick = function(){ if(!AUTH){ setStatus('先登录账号再用同步', false); openAuthDialog(); return; } openSyncModal(); };
+  $('btnSyncNow').onclick = function(){ if(_syncRunning){ setStatus('正在同步，稍等…', false); return; } syncNow({ pull:true }); };
+  $('btnCleanCloud').onclick = syncCleanCloud;
+  var _adv = $('sync-adv-toggle'), _advB = $('sync-adv-body');
+  if(_adv && _advB) _adv.onclick = function(){
+    var open = _advB.style.display === 'none';
+    _advB.style.display = open ? 'block' : 'none';
+    _adv.textContent = open ? '高级选项 ▴' : '高级选项 ▾';
   };
   var _st = $('sync-silent-toggle');
-  if(_st) _st.onchange = function(){ localStorage.setItem('mm_silent_sync', _st.checked ? '1' : '0'); };
-  var _ss = $('sync-selective-toggle');
-  if(_ss) _ss.onchange = function(){ localStorage.setItem('mm_sync_selective', _ss.checked ? '1' : '0'); };
+  if(_st){
+    _st.onchange = function(){
+      localStorage.setItem('mm_silent_sync', _st.checked ? '1' : '0');
+      setSyncState(SYNC_STATE, _st.checked ? '自动同步已开启' : '自动同步已关闭');
+      if(_st.checked) scheduleAutoSync(600, true);
+    };
+  }
+  $('sync-conflict-list').onclick = function(e){
+    var b = e.target && e.target.closest ? e.target.closest('button[data-cf]') : null;
+    if(!b) return;
+    var c = _syncConflicts[Number(b.getAttribute('data-cf'))];
+    if(c) syncResolveConflict(c, b.getAttribute('data-choice'));
+  };
   $('btnStats').onclick = openStats;
   $('btnCloseStats').onclick = function(){ $('modalStats').classList.remove('show'); };
   /* 点统计面板外部（遮罩）自动关闭，省去滚到底部找关闭按钮 */
@@ -9268,10 +9488,11 @@ function initPage(){
     if(this.files && this.files[0]) importXmindFile(this.files[0]);
     this.value = '';
   });
-  $('btnUp').onclick = syncPush;
-  $('btnDown').onclick = syncPull;
   var _bdf = $('btnDownFull');
-  if(_bdf) _bdf.onclick = syncPullFull;
+  if(_bdf) _bdf.onclick = function(){
+    if(!confirm('把本机清成云端的样子？本机独有的笔记会消失，先「导出本地快照」再操作。')) return;
+    syncPullFull();
+  };
 
   document.addEventListener('click', function(e){
     var el = e.target && e.target.closest ? e.target.closest('[data-note]') : null;
@@ -9381,7 +9602,13 @@ function initPage(){
   /* 首屏稳定后再静默整理其余笔记的截图（一次性，标记记在 mm_img_mig_v1） */
   setTimeout(function(){ try{ autoMigrateAll(); }catch(e){} }, 1800);
   /* 首屏稳定后后台静默同步 */
-  setTimeout(silentSync, 3000);
+  setTimeout(silentSync, 2000);
+  /* 切回这个页面时对齐一次云端（20 秒内刚同步过就不重复） */
+  function _onBack(){
+    try{ if(syncRecently()) return; if(AUTH && scopeMatchesAuth() && autoSyncOn()) scheduleAutoSync(900, true); }catch(e){}
+  }
+  window.addEventListener('focus', _onBack);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) _onBack(); });
 }
 
 /* 本地库归属由账号决定：必须先把登录态拿到，再读笔记 */
