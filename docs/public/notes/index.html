@@ -642,19 +642,21 @@ html.dark .s-badge.run{color:#fbbf24}
       <button id="btnStats" title="统计与复习进度（含标签总览）">统计</button>
       <button id="btnSrs" title="卡片复习（Anki 模式）：右侧滑出，空格翻面，1/2/3 评分">卡片</button>
       <button id="btnRename">改名</button>
+      <button id="btnTheme" class="ico" title="切换深色 / 浅色">☀</button>
+      <button id="btnAuth" title="账号">登录</button>
       <div class="more-wrap">
         <button id="btnMore" class="ico" title="更多操作：合并 / 导出文本 / 云同步 / 编辑源 / 重置">⋯</button>
         <div id="moreMenu" class="more-menu hidden">
           <button id="btnHelp">使用说明</button>
-          <button id="btnTheme">外观：跟随系统</button>
+          <!-- 外观已移到顶部工具条 -->
           <button id="btnInsertImg">插入图片（拍照/相册）</button>
           <button id="btnMerge">合并笔记</button>
           <button id="btnRaw">导出文本</button>
           <button id="btnBkExport" title="把本机所有笔记、图片、笔迹、标签打包成一个 JSON。换域名或换设备时用这个">备份全部数据</button>
           <button id="btnBkImport" title="从备份 JSON 恢复。会覆盖本机当前数据">从备份恢复</button>
           <input type="file" id="bkFile" accept=".json,application/json" hidden>
-          <button id="btnSync">云同步</button>
-          <button id="btnAuth">登录账号</button>
+          <!-- 云同步入口已收进账号面板 -->
+          <!-- 账号已移到顶部工具条 -->
           <button id="btnEditSrc">编辑源</button>
           <button id="btnReset">重置</button>
         </div>
@@ -973,7 +975,7 @@ html.dark .s-badge.run{color:#fbbf24}
         <tr><td>贴截图 / 拖图片</td><td>Ctrl+V 或把图片拖进画布，自动压缩后存进本地图片库；节点里只留 <code>mmimg://</code> 引用，不占笔记体积。<b>手机 / 平板</b>：先<b>点选目标节点</b>，再 ⋯ 菜单 →「插入图片（拍照/相册）」（或操作条的「图」），图片就挂在它下面；从相册把图<b>直接拖到某个节点上</b>松手，也会挂到那个节点下（拖动时会虚线高亮目标节点）</td></tr>
     <tr><td>加节点 / 节点操作（平板主力）</td><td><b>点选一个节点</b>，底部就会浮出操作条：编辑 / ＋子节点 / ＋同级 / 图 / 删。右下角原生工具栏里还多了一颗<b>「子节点」图标</b>（就是最左边那个"箭头钻进圆"的小图标，和全屏/放大那几个并排），选中节点后点它就是加子节点，加完直接打字。点空白处操作条自动收起，中心主题的「删 / ＋同级」会置灰<br><span style="color:var(--text2)">（长按节点被浏览器原生拖放占着——长按就是拖节点，所以节点菜单走"选中后出条"这条路）</span></td></tr>
     <tr><td>快速写公式</td><td>双击节点打开编辑框：点 <b>$ 公式</b> / <b>$$ 独立</b> 会在选中内容外面补上 <code>$…$</code>；下面的符号面板（分数、根号、上下标、Σ、∫、lim、Θ/O/Ω、≤ ≥ ∈ ∪ ∩、希腊字母、矩阵…）点一下直接补 LaTeX，再把高亮的占位改成自己的数字即可，不用背语法</td></tr>
-    <tr><td>外观主题</td><td>⋯ 菜单 →「外观：跟随系统 / 浅色 / 深色」循环切换，选择记在 localStorage。以前只跟系统走，才会出现电脑黑底、平板白底</td></tr>
+    <tr><td>外观主题</td><td>顶部 ☀ / ☾ 图标点一下就在浅色 / 深色之间切换，选择记在 localStorage（mm_theme）；已去掉「跟随系统」这一档</td></tr>
         <tr><td>只粘一个表格</td><td>选中节点粘 Markdown 表格，自动生成表格节点并展开父链；表格节点上方有「放大编辑」</td></tr>
         <tr><td>编辑公式 / 表格 / 图文节点</td><td>选中按 <b>E</b> 打开编辑弹窗：左边源码、右边实时预览，「＋ 表格」插入空白表模板</td></tr>
         <tr><td>改整篇源文本</td><td>更多 → 编辑源：直接改当前笔记的 Markdown 源，覆盖导图</td></tr>
@@ -1224,40 +1226,37 @@ html.dark .s-badge.run{color:#fbbf24}
 </div>
 
 <style id="uiShellCss">
-/* ===== UI 重组：左上视图栏 + 右下节点工具条 ===== */
+/* ===== UI 重组：左上视图栏 + 右下节点工具条（全部走主题变量，浅色/深色自动跟随） ===== */
 .hide-in-bar{display:none !important;}
 .view-rail{position:fixed;z-index:133;display:flex;flex-direction:column;gap:4px;padding:6px;
-  width:54px;box-sizing:border-box;background:rgba(17,24,39,.88);border:1px solid rgba(148,163,184,.28);
-  border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.3);backdrop-filter:blur(8px);
-  transition:width .16s ease,padding .16s ease,opacity .16s ease;}
-.view-rail.collapsed{width:34px;padding:4px 3px;}
+  width:52px;box-sizing:border-box;background:var(--card);border:1px solid var(--bd);
+  border-radius:12px;box-shadow:0 6px 18px rgba(15,23,42,.12);
+  transition:width .16s ease,padding .16s ease,left .18s ease,top .18s ease;}
+.view-rail.collapsed{width:32px;padding:4px 3px;}
 .view-rail.collapsed .vr-seg,.view-rail.collapsed .vr-btn,.view-rail.collapsed .vr-hr{display:none;}
-.vr-toggle{border:0;background:none;color:#94a3b8;font-size:13px;line-height:1;padding:3px 0;cursor:pointer;width:100%;}
+.vr-toggle{border:0;background:none;color:var(--text2);font-size:13px;line-height:1;padding:3px 0;cursor:pointer;width:100%;}
 .vr-seg{display:flex;flex-direction:column;gap:3px;}
-.vr-segbtn{border:1px solid rgba(148,163,184,.25);background:rgba(30,41,59,.7);color:#cbd5e1;
+.vr-segbtn{border:1px solid var(--bd);background:transparent;color:var(--text2);
   font-size:11px;line-height:1;padding:6px 0;border-radius:7px;cursor:pointer;letter-spacing:.04em;}
-.vr-segbtn.on{background:#2563eb;border-color:#60a5fa;color:#fff;font-weight:600;}
-.vr-btn{border:1px solid rgba(148,163,184,.2);background:rgba(30,41,59,.55);color:#cbd5e1;
+.vr-segbtn.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600;}
+.vr-btn{border:1px solid var(--bd);background:transparent;color:var(--text);
   width:100%;height:32px;border-radius:7px;font-size:14px;line-height:1;cursor:pointer;}
-.vr-btn:hover{background:rgba(59,130,246,.28);border-color:#3b82f6;}
-.vr-btn.on{background:rgba(37,99,235,.9);border-color:#60a5fa;color:#fff;}
-.vr-hr{height:1px;background:rgba(148,163,184,.2);margin:2px 0;}
+.vr-btn:hover{background:rgba(102,126,234,.14);border-color:var(--pri);color:var(--pri);}
+.vr-btn.on{background:var(--pri);border-color:var(--pri);color:#fff;}
+.vr-hr{height:1px;background:var(--bd);margin:2px 0;}
 .node-fab{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:133;
   display:flex;flex-direction:column;align-items:flex-end;gap:8px;}
-.fab-panel{display:flex;flex-direction:column;gap:6px;padding:7px;background:rgba(17,24,39,.92);
-  border:1px solid rgba(148,163,184,.28);border-radius:12px;box-shadow:0 10px 26px rgba(0,0,0,.36);
-  backdrop-filter:blur(8px);opacity:0;transform:translateY(10px) scale(.96);pointer-events:none;
-  transition:opacity .16s ease,transform .16s ease;}
+.fab-panel{display:flex;flex-direction:column;gap:6px;padding:7px;background:var(--card);border:1px solid var(--bd);
+  border-radius:12px;box-shadow:0 10px 24px rgba(15,23,42,.14);opacity:0;transform:translateY(10px) scale(.96);
+  pointer-events:none;transition:opacity .16s ease,transform .16s ease;}
 .node-fab.open .fab-panel{opacity:1;transform:none;pointer-events:auto;}
 .fab-act{min-width:92px;height:34px;padding:0 11px;text-align:left;white-space:nowrap;
-  background:rgba(30,41,59,.8);border:1px solid rgba(148,163,184,.25);color:#e2e8f0;
-  border-radius:8px;font-size:13px;cursor:pointer;}
-.fab-act:hover{background:rgba(59,130,246,.3);border-color:#3b82f6;}
-.fab-main{width:48px;height:48px;border-radius:50%;border:1px solid rgba(148,163,184,.35);
-  background:rgba(30,41,59,.92);color:#e2e8f0;font-size:19px;line-height:1;cursor:pointer;
-  box-shadow:0 8px 22px rgba(0,0,0,.38);}
-.fab-main:hover{background:rgba(59,130,246,.35);}
-.node-fab.open .fab-main{background:#2563eb;border-color:#60a5fa;color:#fff;}
+  background:transparent;border:1px solid var(--bd);color:var(--text);border-radius:8px;font-size:13px;cursor:pointer;}
+.fab-act:hover{background:rgba(102,126,234,.14);border-color:var(--pri);color:var(--pri);}
+.fab-main{width:48px;height:48px;border-radius:50%;border:1px solid var(--bd);background:var(--card);
+  color:var(--text);font-size:19px;line-height:1;cursor:pointer;box-shadow:0 8px 20px rgba(15,23,42,.16);}
+.fab-main:hover{border-color:var(--pri);color:var(--pri);}
+.node-fab.open .fab-main{background:var(--pri);border-color:var(--pri);color:#fff;}
 body.present-mode .view-rail,body.present-mode .node-fab,
 body.ink-open .node-fab,body.srs-open .node-fab{display:none;}
 @media (max-width:700px){.node-fab{right:10px;} .view-rail{width:48px;}}
@@ -1333,13 +1332,15 @@ function lsImgMig(){ return 'mm_img_mig_v1' + scopeSuffix(); }
 function lsMigKey(){ return lsImgMig(); }
 
 function $(id){ return document.getElementById(id); }
-/* 外观：auto 跟随系统 / light 强制浅色 / dark 强制深色，存在 localStorage['mm_theme']。
+/* 外观：只保留 light / dark 两态，存在 localStorage['mm_theme']；没选过时按系统先定一次。
    以前只跟系统走：PC 系统是深色 → 画布黑底，平板是浅色 → 白底，同一篇笔记两端看着完全不一样。 */
 var LS_THEME='mm_theme';
 function themeMode(){
   var m='';
   try{ m=localStorage.getItem(LS_THEME)||''; }catch(e){}
-  return (m==='light'||m==='dark')?m:'auto';
+  if(m === 'light' || m === 'dark') return m;
+  /* 没有明确选择时按系统定一次，但对外只呈现「浅色/深色」两态，不再有「跟随系统」这一档 */
+  try{ return window.matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'; }catch(e){ return 'light'; }
 }
 function isDark(){
   var m=themeMode();
@@ -1351,12 +1352,16 @@ function applyThemeClass(){
   var de=document.documentElement;
   if(d) de.classList.add('dark'); else de.classList.remove('dark');
   de.setAttribute('data-theme', d?'dark':'light');
+  try{ syncThemeBtn(); }catch(e){}
 }
 applyThemeClass();
 /* 系统主题变了（且处于跟随系统）时，实时跟上 */
 try{
   var _mq=window.matchMedia('(prefers-color-scheme:dark)');
-  var _mqHandler=function(){ if(themeMode()==='auto'){ applyThemeClass(); refreshMindTheme(); } };
+  var _mqHandler=function(){
+    var m=''; try{ m=localStorage.getItem(LS_THEME)||''; }catch(e){}
+    if(m!=='light' && m!=='dark'){ applyThemeClass(); refreshMindTheme(); }   /* 只对没手动选过的用户生效 */
+  };
   if(_mq.addEventListener) _mq.addEventListener('change',_mqHandler);
   else if(_mq.addListener) _mq.addListener(_mqHandler);
 }catch(e){}
@@ -1365,14 +1370,21 @@ function refreshMindTheme(){
   try{ mind.changeTheme(isDark()? MindElixir.DARK_THEME : MindElixir.THEME, true); }catch(e){}
 }
 function setThemeMode(m){
+  m = (m === 'dark') ? 'dark' : 'light';
   try{ localStorage.setItem(LS_THEME, m); }catch(e){}
   applyThemeClass();
   refreshMindTheme();
-  var lb={auto:'跟随系统',light:'浅色',dark:'深色'}[m]||m;
-  var b=$('btnTheme'); if(b) b.textContent='外观：'+lb;
-  setStatus('外观已切换为「'+lb+'」', false);
+  syncThemeBtn();
+  setStatus('已切换为'+(m === 'dark' ? '深色' : '浅色')+'外观', false);
+  /* 提示已在上一步给出 */
 }
 
+function syncThemeBtn(){
+  var b = $('btnTheme'); if(!b) return;
+  var d = isDark();
+  b.textContent = d ? '☾' : '☀';
+  b.title = d ? '当前：深色 · 点击切到浅色' : '当前：浅色 · 点击切到深色';
+}
 /* 提示条：所有提示都自动消失，不再有"永远挂在那儿"的句子。
    普通提示 4 秒，标了 keep 的（较长/较重要）6 秒；点一下也能立刻关掉。 */
 var statusTimer = 0;
@@ -7025,17 +7037,12 @@ function bindMoreMenu(){
     if(!mm.classList.contains('hidden') && !mm.contains(e.target) && !mb.contains(e.target)) mm.classList.add('hidden');
   });
   mm.addEventListener('click', function(e){ if(e.target.closest('button')) mm.classList.add('hidden'); });
-  /* 外观：跟随系统 → 浅色 → 深色 三档循环（PC 黑底、平板白底的根源就是以前只能跟系统） */
+  /* 外观：单图标按钮，点一下就在深色 / 浅色之间切（已去掉「跟随系统」这一档） */
   var bt = $('btnTheme');
   if(bt){
-    var tName = {auto:'跟随系统', light:'浅色', dark:'深色'};
-    bt.textContent = '外观：' + (tName[themeMode()] || '跟随系统');
-    bt.addEventListener('click', function(){
-      var order = ['auto','light','dark'];
-      var i = order.indexOf(themeMode());
-      setThemeMode(order[(i + 1) % 3]);
-    });
+    bt.addEventListener('click', function(){ setThemeMode(isDark() ? 'light' : 'dark'); });
   }
+  syncThemeBtn();
   /* 移动端插图入口（PC 也能用，只是 PC 更方便直接拖/粘） */
   var bi = $('btnInsertImg');
   if(bi) bi.addEventListener('click', function(){ openImgPick('node'); });
@@ -8122,6 +8129,7 @@ function openAuthDialog(){
       + '<button id="authPwd" style="' + btn + '">修改密码</button>'
       + '<button id="authProf" style="' + btn + '">昵称/邮箱</button>'
       + '<button id="authExport" style="' + btn + '">云端备份</button>'
+      + '<button id="authSync" style="' + btn + '">云同步</button>'
       + (AUTH.role === 'admin' ? '<button id="authInvite" style="' + btn + '">生成邀请码</button>' : '')
       + (AUTH.role === 'admin' ? '<button id="authAdmin" style="' + btn + '">管理后台</' + 'button>' : '')
       + '</div>'
@@ -8158,6 +8166,8 @@ function openAuthDialog(){
   if(go) go.onclick = function(){ doAuthLogin(); };
   var reg = document.getElementById('authReg');
   if(reg) reg.onclick = function(){ doAuthRegister(); };
+  var asy = document.getElementById('authSync');
+  if(asy) asy.onclick = function(){ closeAuthDialog(); try{ openSyncModal(); }catch(e){} };
   var pwd = document.getElementById('authPwd');
   if(pwd) pwd.onclick = function(){ doAuthChangePwd(); };
   var prof = document.getElementById('authProf');
@@ -9191,7 +9201,7 @@ function initPage(){
     noteStoreDel(curNote.id);
     loadNote(curNote);
   };
-  $('btnSync').onclick = openSyncModal;
+  var _bsSync = $('btnSync'); if(_bsSync) _bsSync.onclick = openSyncModal;   /* 入口已收进账号面板，按钮可能不存在 */
   bindAuthUI();
   bindFs();                    /* 全屏按钮 / 退出按钮：进页面就绑好，库的工具栏一出就能用 */
   bindMsel();                  /* 多选浮动条 / Ctrl+点加选：纯 DOM 绑定，不用等笔记加载 */
@@ -9393,14 +9403,34 @@ function initUiShell(){
   function placeRail(){
     var r = mapEl.getBoundingClientRect();
     if(!r.width || !r.height) return;   /* 大纲模式画布隐藏时保持上次位置 */
-    var L = Math.round(r.left + 8), T = Math.round(r.top + 58);   /* 58 让开库自带的浮动工具条 */
+    var L = Math.round(r.left + 8);
+    try{   /* 笔记侧栏是绝对定位的抽屉，展开时盖住画布左侧，视图栏要推到它右边，别压在笔记列表上 */
+      var sb = document.querySelector('.sidebar');
+      if(sb){ var sr = sb.getBoundingClientRect();
+        if(sr.width > 0 && sr.right > r.left && sr.right < r.left + r.width) L = Math.round(sr.right + 8); }
+    }catch(e){}
+    var T = Math.round(r.top + 58);   /* 58 让开库自带的浮动工具条 */
     if(L === lastLeft && T === lastTop) return;
     lastLeft = L; lastTop = T;
     rail.style.left = L + 'px'; rail.style.top = T + 'px';
   }
   placeRail();
   window.addEventListener('resize', placeRail);
-  setInterval(placeRail, 700);
+  window.addEventListener('scroll', placeRail, { passive: true });   /* 页面可滚动，固定定位要跟着画布走 */
+  /* 侧栏是绝对定位抽屉，展开/收起不改变画布尺寸（ResizeObserver 不会触发）→ 只在点 ☰ 后的 320ms 内逐帧跟一次 */
+  var _sideBtn = document.getElementById('btnSide');
+  if(_sideBtn){
+    _sideBtn.addEventListener('click', function(){
+      var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+      (function tick(){
+        placeRail();
+        var now = (window.performance && performance.now) ? performance.now() : Date.now();
+        if(now - t0 < 320) requestAnimationFrame(tick);
+      })();
+    });
+  }
+  /* 侧栏收展是宽度动画，画布尺寸一直在变 → 用 ResizeObserver 立刻跟，位置变动有 .18s 过渡 */
+  try{ if(window.ResizeObserver){ var _ro = new ResizeObserver(function(){ placeRail(); }); _ro.observe(mapEl); } }catch(e){}
 
   var ACT = { expandAll:'btnExpandAll', collapseAll:'btnCollapseAll', zoomIn:'btnZoomIn', zoomOut:'btnZoomOut', fit:'btnFit', focus:'btnFocus', present:'btnPresent' };
   function fire(id){ var b = document.getElementById(id); if(b) b.click(); }
@@ -9438,32 +9468,35 @@ function initUiShell(){
   /* 右下节点工具条：选中节点自动展开，2 秒无操作收回 */
   var fab = document.getElementById('nodeFab');
   var fabActs = { tag:'btnTag', mark:'btnMark', err:'btnErr', nextTag:'btnNextTag', rename:'btnRename' };
-  var fabTimer = null;
+  var fabTimer = null, fabHover = false;
   function openFab(){ fab.classList.add('open'); }
-  function closeFab(){ fab.classList.remove('open'); }
-  function wake(ms){
-    openFab();
+  function closeFab(){ if(fabTimer) clearTimeout(fabTimer); fab.classList.remove('open'); }
+  function scheduleClose(ms){
     if(fabTimer) clearTimeout(fabTimer);
-    fabTimer = setTimeout(closeFab, ms || 2000);
+    if(fabHover) return;                 /* 鼠标/手指还在球上或面板上，先别收 */
+    fabTimer = setTimeout(closeFab, ms || 5000);
   }
+  function wake(){ openFab(); scheduleClose(5000); }
+  fab.addEventListener('pointerenter', function(){ fabHover = true; if(fabTimer) clearTimeout(fabTimer); });
+  fab.addEventListener('pointerleave', function(){ fabHover = false; scheduleClose(5000); });
   document.getElementById('fabMain').onclick = function(){
-    if(fab.classList.contains('open')){ if(fabTimer) clearTimeout(fabTimer); closeFab(); }
-    else wake(2200);
+    if(fab.classList.contains('open')){ closeFab(); }
+    else wake();
   };
   document.getElementById('fabPanel').addEventListener('click', function(ev){
     var t = ev.target;
     if(!t || t.tagName !== 'BUTTON') return;
-    var a = t.getAttribute('data-act');
-    if(!a || !fabActs[a]) return;
-    fire(fabActs[a]);
-    if(fabTimer) clearTimeout(fabTimer);
-    fabTimer = setTimeout(closeFab, 1400);
+    var a2 = t.getAttribute('data-act');
+    if(!a2 || !fabActs[a2]) return;
+    fire(fabActs[a2]);
+    if(a2 === 'tag'){ closeFab(); return; }   /* 标记面板已经弹出来，球先收 */
+    scheduleClose(1500);
   });
   mapEl.addEventListener('pointerdown', function(ev){
     var n = ev.target && ev.target.closest ? ev.target.closest('[data-nodeid]') : null;
-    if(n) wake(2000);
+    if(n) wake();
   }, true);
-  mapEl.addEventListener('wheel', function(){ if(fab.classList.contains('open')) wake(2000); }, { passive: true });
+  mapEl.addEventListener('wheel', function(){ if(fab.classList.contains('open')) scheduleClose(3000); }, { passive: true });
 }
 })();
 </script>
