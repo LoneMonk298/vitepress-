@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>陌僧人的知识库</title>
+    <link>https://blog.lonemonk.xyz</link>
+    <description>个人技术知识库，记录 &amp; 分享个人碎片化、结构化、体系化的技术知识内容。</description>
+    <language>zh-CN</language>
+    <lastBuildDate>Sat, 26 Dec 2026 15:45:42 GMT</lastBuildDate>
+    <atom:link href="https://blog.lonemonk.xyz/rss.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Hermes Agent 多模型供应商配置实战1</title>
+      <link>https://blog.lonemonk.xyz/categories/servers/2026/9/5/hermes-multi-provider-config</link>
+      <guid isPermaLink="true">https://blog.lonemonk.xyz/categories/servers/2026/9/5/hermes-multi-provider-config</guid>
+      <pubDate>Sat, 05 Sep 2026 12:00:00 GMT</pubDate>
+      <description>记录 Hermes Agent 接入第三方中转模型时遇到的 rate-limiting、brotli 解码错误、reasoning_text 400、多 profile 独立配置与多 Key 凭据池轮换的完整排障过程。</description>
+    </item>
+    <item>
+      <title>HTML 原型收集</title>
+      <link>https://blog.lonemonk.xyz/categories/awesome/2026/8/29/HTML%E5%8E%9F%E5%9E%8B%E6%94%B6%E9%9B%86</link>
+      <guid isPermaLink="true">https://blog.lonemonk.xyz/categories/awesome/2026/8/29/HTML%E5%8E%9F%E5%9E%8B%E6%94%B6%E9%9B%86</guid>
+      <pubDate>Sat, 29 Aug 2026 21:00:00 GMT</pubDate>
+      <description>收集平时练习的纯 HTML/CSS/JS 原型，通过 VizEmbed 组件直接嵌入博客，方便留存与回顾。</description>
+    </item>
+    <item>
+      <title>SOCKS 协议应用</title>
+      <link>https://blog.lonemonk.xyz/categories/servers/2026/8/22/socks%E5%8D%8F%E8%AE%AE%E5%BA%94%E7%94%A8</link>
+      <guid isPermaLink="true">https://blog.lonemonk.xyz/categories/servers/2026/8/22/socks%E5%8D%8F%E8%AE%AE%E5%BA%94%E7%94%A8</guid>
+      <pubDate>Sat, 22 Aug 2026 12:00:00 GMT</pubDate>
+      <description>介绍 SOCKS4、SOCKS5 的工作方式，并整理 SSH 动态代理、Privoxy、WARP 与 systemd 的实际配置方法。</description>
+    </item>
+    <item>
+      <title>408-数据结构邪修篇</title>
+      <link>https://blog.lonemonk.xyz/categories/data-structures/2026/8/13/408-%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84%E9%82%AA%E4%BF%AE%E7%AF%87</link>
+      <guid isPermaLink="true">https://blog.lonemonk.xyz/categories/data-structures/2026/8/13/408-%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84%E9%82%AA%E4%BF%AE%E7%AF%87</guid>
+      <pubDate>Fri, 07 Aug 2026 21:00:00 GMT</pubDate>
+      <description>汇总 408 数据结构复习中的快速应试技巧。</description>
+    </item>
+    <item>
+      <title>408-数据结构公式篇</title>
+      <link>https://blog.lonemonk.xyz/categories/data-structures/2026/8/8/408-%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84%E5%85%AC%E5%BC%8F%E7%AF%87</link>
+      <guid isPermaLink="true">https://blog.lonemonk.xyz/categories/data-structures/2026/8/8/408-%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84%E5%85%AC%E5%BC%8F%E7%AF%87</guid>
+      <pubDate>Fri, 07 Aug 2026 21:00:00 GMT</pubDate>
+      <description>汇总 408 数据结构复习中的 B 树等常用公式、符号含义与快速计算方法。</description>
+    </item>
+    <item>
+      <title>个人常用 Linux 命令</title>
+      <link>https://blog.lonemonk.xyz/categories/awesome/2019/12/31/%E4%B8%AA%E4%BA%BA%E5%B8%B8%E7%94%A8Linux%E5%91%BD%E4%BB%A4</link>
+      <guid isPermaLink="true">https://blog.lonemonk.xyz/categories/awesome/2019/12/31/%E4%B8%AA%E4%BA%BA%E5%B8%B8%E7%94%A8Linux%E5%91%BD%E4%BB%A4</guid>
+      <pubDate>Tue, 31 Dec 2019 21:00:00 GMT</pubDate>
+      <description>整理计算机体系结构学习和实验环境中常用的 Linux 系统命令。</description>
+    </item>
+  </channel>
+</rss>

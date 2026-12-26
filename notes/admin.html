@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>账号管理 · 思维导图笔记</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#161a22; --panel2:#1c2230; --line:#262d3a;
+    --txt:#e6e9ef; --sub:#98a2b3; --dim:#6b7280;
+    --ok:#4ade80; --warn:#fbbf24; --bad:#f87171; --accent:#60a5fa;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);
+    font:14px/1.55 -apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-text-size-adjust:100%}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 18px 64px}
+  header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:20px}
+  h1{margin:0;font-size:20px;font-weight:700;letter-spacing:.02em}
+  .who{font-size:13px;color:var(--sub)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:18px}
+  .card h2{margin:0 0 12px;font-size:15px;font-weight:700;display:flex;gap:8px;align-items:center}
+  .card h2 small{font-weight:400;font-size:12.5px;color:var(--dim)}
+  .stats{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+  .stat{flex:1 1 130px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+  .stat b{display:block;font-size:20px;line-height:1.2}
+  .stat span{font-size:12.5px;color:var(--sub)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  th{color:var(--sub);font-weight:600;font-size:12.5px;white-space:nowrap}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .tag{display:inline-block;padding:1px 7px;border-radius:9px;font-size:12px;border:1px solid}
+  .tag.admin{color:#fbbf24;border-color:#7a5527;background:#2a2113}
+  .tag.user{color:var(--sub);border-color:var(--line)}
+  .tag.ok{color:var(--ok);border-color:#2f6b45;background:#16241c}
+  .tag.used{color:var(--dim);border-color:var(--line)}
+  .tag.exp{color:var(--bad);border-color:#7a3030;background:#2a1717}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+  .fld{display:flex;flex-direction:column;gap:5px}
+  .fld label{font-size:12.5px;color:var(--sub)}
+  input,select{background:var(--panel2);color:var(--txt);border:1px solid var(--line);
+    border-radius:8px;padding:9px 10px;font:inherit;min-height:40px}
+  input:focus,select:focus{outline:2px solid #2b4b6f;outline-offset:0}
+  input[type=number]{width:96px}
+  input#note{min-width:180px;flex:1}
+  button{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;
+    padding:9px 14px;font:inherit;cursor:pointer;min-height:40px}
+  button:hover{border-color:#3b4658;background:#232a38}
+  button.primary{background:#1d4ed8;border-color:#2563eb;color:#fff}
+  button.primary:hover{background:#2563eb}
+  button.danger{color:var(--bad);border-color:#5b2c2c}
+  button.mini{padding:5px 10px;min-height:32px;font-size:12.5px}
+  .hint{font-size:12.5px;color:var(--dim);margin-top:8px}
+  .msg{margin-top:10px;padding:9px 11px;border-radius:8px;font-size:13px;display:none}
+  .msg.ok{display:block;background:#16241c;border:1px solid #2f6b45;color:#86efac}
+  .msg.bad{display:block;background:#2a1717;border:1px solid #7a3030;color:#fca5a5}
+  .newcodes{margin-top:12px;padding:12px;background:#16241c;border:1px solid #2f6b45;border-radius:8px;display:none}
+  .newcodes .code{font:600 16px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.06em;color:#86efac;
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:3px 0}
+  .gate{max-width:520px;margin:60px auto;text-align:center}
+  .gate p{color:var(--sub)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>账号管理</h1>
+    <div class="who" id="who">检查登录状态…</div>
+  </header>
+
+  <div id="gate" class="gate" style="display:none">
+    <h2 style="font-size:17px;margin:0 0 10px" id="gateTitle">需要管理员身份</h2>
+    <p id="gateText"></p>
+    <p style="margin-top:18px"><a href="./index.html">← 返回笔记</a></p>
+  </div>
+
+  <div id="main" style="display:none">
+
+    <div class="card">
+      <h2>概览 <small id="statAt"></small></h2>
+      <div class="stats">
+        <div class="stat"><b id="stUsers">–</b><span>账号数</span></div>
+        <div class="stat"><b id="stNotes">–</b><span>云端笔记</span></div>
+        <div class="stat"><b id="stInks">–</b><span>笔迹页</span></div>
+        <div class="stat"><b id="stCodes">–</b><span>未用尽邀请码</span></div>
+      </div>
+      <div class="hint">数据只读展示，改密/注销请用户在笔记页自助操作。</div>
+    </div>
+
+    <div class="card">
+      <h2>账号列表 <small id="usrCount"></small>
+        <button class="mini" id="reloadUsers" style="margin-left:auto">刷新</button></h2>
+      <div class="tblwrap">
+        <table>
+          <thead><tr>
+            <th>ID</th><th>用户名</th><th>角色</th><th>邮箱</th>
+            <th style="text-align:right">笔记</th><th style="text-align:right">笔迹</th>
+            <th>注册时间</th><th>最近登录</th>
+          </tr></thead>
+          <tbody id="usrBody"><tr><td colspan="8" style="color:var(--dim)">加载中…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="msg" id="usrMsg"></div>
+    </div>
+
+    <div class="card">
+      <h2>生成邀请码 <small>注册入口靠它控制</small></h2>
+      <div class="row">
+        <div class="fld"><label>数量</label><input type="number" id="cCount" value="1" min="1" max="20"></div>
+        <div class="fld"><label>每码可用次数</label><input type="number" id="cUses" value="1" min="1" max="100"></div>
+        <div class="fld"><label>有效天数（0 = 永久）</label><input type="number" id="cDays" value="30" min="0"></div>
+        <div class="fld" style="flex:1 1 220px"><label>备注（给谁用）</label><input id="note" placeholder="例如：给同学张三"></div>
+        <button class="primary" id="genBtn" style="min-height:42px">生成</button>
+      </div>
+      <div class="newcodes" id="newCodes"></div>
+      <div class="msg" id="genMsg"></div>
+    </div>
+
+    <div class="card">
+      <h2>邀请码 <small id="codeCount"></small>
+        <button class="mini" id="reloadCodes" style="margin-left:auto">刷新</button></h2>
+      <div class="tblwrap">
+        <table>
+          <thead><tr>
+            <th>邀请码</th><th>已用 / 上限</th><th>到期</th><th>备注</th><th>创建时间</th><th></th>
+          </tr></thead>
+          <tbody id="codeBody"><tr><td colspan="6" style="color:var(--dim)">加载中…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="msg" id="codeMsg"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function () {
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+var allowedHost = (function () {
+  var h = location.hostname;
+  return h === 'mind.lonemonk.xyz' || h === 'localhost' || h === '127.0.0.1' || /^(192\.168\.|10\.|172\.)/.test(h);
+})();
+
+function showMsg(el, kind, text) {
+  if (!el) return;
+  el.className = 'msg ' + kind;
+  el.textContent = text;
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+  });
+}
+function fmtTime(v) {
+  if (!v) return '—';
+  var d = new Date(String(v).replace(' ', 'T') + (String(v).indexOf('Z') < 0 ? 'Z' : ''));
+  if (isNaN(d.getTime())) return String(v);
+  var p = function (n) { return n < 10 ? '0' + n : '' + n; };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function api(path, opt) {
+  opt = opt || {};
+  return fetch(path, {
+    method: opt.method || 'GET',
+    credentials: 'include',
+    headers: opt.body ? { 'Content-Type': 'application/json' } : undefined,
+    body: opt.body ? JSON.stringify(opt.body) : undefined
+  }).then(function (res) {
+    return res.json().catch(function () { return {}; }).then(function (json) {
+      return { status: res.status, json: json };
+    });
+  });
+}
+
+function gate(title, text) {
+  $('main').style.display = 'none';
+  $('gateTitle').textContent = title;
+  $('gateText').textContent = text;
+  $('gate').style.display = 'block';
+  $('who').textContent = '';
+}
+
+if (!allowedHost) {
+  gate('请在同域地址打开', '管理页需要和 API 同一域名才能带上登录 cookie，请访问 https://mind.lonemonk.xyz/notes/admin.html 。');
+  return;
+}
+
+/* ---------- 启动：验身份 ---------- */
+api('/api/auth/me').then(function (r) {
+  if (r.status === 401 || !r.json || r.json.ok === false && !r.json.user) {
+    gate('请先登录', '当前浏览器没有有效登录态。先打开笔记页登录一次，再回到这里。');
+    return;
+  }
+  var u = r.json && r.json.user;
+  if (!u) { gate('读取身份失败', '接口返回异常，请刷新重试。'); return; }
+  if (String(u.role) !== 'admin') {
+    gate('需要管理员身份', '当前账号 “' + (u.username || '') + '” 不是管理员，无法管理邀请码与账号列表。');
+    return;
+  }
+  $('who').innerHTML = '当前身份：<b>' + esc(u.username) + '</b> · 管理员 · <a href="./index.html">返回笔记</a>';
+  $('main').style.display = 'block';
+  loadUsers();
+  loadCodes();
+}).catch(function (e) {
+  gate('无法连接服务', '接口请求失败：' + (e && e.message ? e.message : e) + '。请确认后端在运行。');
+});
+
+/* ---------- 用户列表 ---------- */
+var usersCache = [];
+function loadUsers() {
+  $('usrBody').innerHTML = '<tr><td colspan="8" style="color:var(--dim)">加载中…</td></tr>';
+  api('/api/admin/users').then(function (r) {
+    if (r.status === 403) { showMsg($('usrMsg'), 'bad', '没有权限（403）。'); $('usrBody').innerHTML = ''; return; }
+    if (r.status !== 200 || !r.json.ok) {
+      showMsg($('usrMsg'), 'bad', '加载失败：HTTP ' + r.status + ' ' + (r.json && r.json.error || ''));
+      return;
+    }
+    $('usrMsg').className = 'msg';
+    usersCache = r.json.users || [];
+    renderUsers();
+    updateStats();
+  }).catch(function (e) { showMsg($('usrMsg'), 'bad', '网络错误：' + e.message); });
+}
+function renderUsers() {
+  if (!usersCache.length) { $('usrBody').innerHTML = '<tr><td colspan="8" style="color:var(--dim)">暂无账号</td></tr>'; return; }
+  $('usrBody').innerHTML = usersCache.map(function (u) {
+    var tag = String(u.role) === 'admin' ? '<span class="tag admin">管理员</span>' : '<span class="tag user">用户</span>';
+    return '<tr>' +
+      '<td class="num">' + esc(u.id) + '</td>' +
+      '<td>' + esc(u.username) + '</td>' +
+      '<td>' + tag + '</td>' +
+      '<td style="color:var(--sub)">' + (u.email ? esc(u.email) : '—') + '</td>' +
+      '<td class="num">' + esc(u.notes) + '</td>' +
+      '<td class="num">' + esc(u.inks) + '</td>' +
+      '<td style="color:var(--sub)">' + fmtTime(u.created_at) + '</td>' +
+      '<td style="color:var(--sub)">' + fmtTime(u.last_login_at) + '</td>' +
+      '</tr>';
+  }).join('');
+  $('usrCount').textContent = '共 ' + usersCache.length + ' 个';
+}
+function updateStats() {
+  var notes = 0, inks = 0;
+  usersCache.forEach(function (u) { notes += Number(u.notes || 0); inks += Number(u.inks || 0); });
+  $('stUsers').textContent = usersCache.length;
+  $('stNotes').textContent = notes;
+  $('stInks').textContent = inks;
+}
+
+/* ---------- 邀请码 ---------- */
+var codesCache = [];
+function loadCodes() {
+  $('codeBody').innerHTML = '<tr><td colspan="6" style="color:var(--dim)">加载中…</td></tr>';
+  api('/api/admin/invites').then(function (r) {
+    if (r.status === 403) { showMsg($('codeMsg'), 'bad', '没有权限（403）。'); return; }
+    if (r.status !== 200 || !r.json.ok) {
+      showMsg($('codeMsg'), 'bad', '加载失败：HTTP ' + r.status + ' ' + (r.json && r.json.error || ''));
+      return;
+    }
+    $('codeMsg').className = 'msg';
+    codesCache = r.json.invites || [];
+    renderCodes();
+  }).catch(function (e) { showMsg($('codeMsg'), 'bad', '网络错误：' + e.message); });
+}
+function codeState(c) {
+  var exp = c.expires_at && new Date(String(c.expires_at).replace(' ', 'T')).getTime() < Date.now();
+  var full = Number(c.used_count) >= Number(c.max_uses);
+  if (exp) return { label: '已过期', cls: 'tag exp', live: false };
+  if (full) return { label: '已用尽', cls: 'tag used', live: false };
+  return { label: '可用', cls: 'tag ok', live: true };
+}
+function renderCodes() {
+  var live = 0;
+  if (!codesCache.length) { $('codeBody').innerHTML = '<tr><td colspan="6" style="color:var(--dim)">还没有邀请码</td></tr>'; $('codeCount').textContent = ''; $('stCodes').textContent = 0; return; }
+  $('codeBody').innerHTML = codesCache.map(function (c) {
+    var st = codeState(c);
+    if (st.live) live++;
+    return '<tr>' +
+      '<td><span class="code" style="font:600 13.5px ui-monospace,Consolas,monospace;letter-spacing:.05em">' + esc(c.code) + '</span> ' +
+        '<span class="' + st.cls + '">' + st.label + '</span></td>' +
+      '<td class="num">' + esc(c.used_count) + ' / ' + esc(c.max_uses) + '</td>' +
+      '<td style="color:var(--sub)">' + (c.expires_at ? fmtTime(c.expires_at) : '永久') + '</td>' +
+      '<td style="color:var(--sub)">' + (c.note ? esc(c.note) : '—') + '</td>' +
+      '<td style="color:var(--sub)">' + fmtTime(c.created_at) + '</td>' +
+      '<td style="white-space:nowrap">' +
+        '<button class="mini" data-copy="' + esc(c.code) + '">复制</button> ' +
+        '<button class="mini danger" data-del="' + esc(c.code) + '">删除</button>' +
+      '</td>' +
+      '</tr>';
+  }).join('');
+  $('codeCount').textContent = '共 ' + codesCache.length + ' 个，可用 ' + live + ' 个';
+  $('stCodes').textContent = live;
+}
+$('codeBody').addEventListener('click', function (ev) {
+  var t = ev.target;
+  if (!t || t.tagName !== 'BUTTON') return;
+  var copy = t.getAttribute('data-copy');
+  var del = t.getAttribute('data-del');
+  if (copy) {
+    copyText(copy).then(function () {
+      t.textContent = '已复制';
+      setTimeout(function () { t.textContent = '复制'; }, 1500);
+    }).catch(function () { showMsg($('codeMsg'), 'bad', '复制失败，请手动选中：' + copy); });
+  }
+  if (del) {
+    if (!confirm('删除邀请码 ' + del + '？已用它注册的账号不受影响。')) return;
+    api('/api/admin/invites/' + encodeURIComponent(del), { method: 'DELETE' }).then(function (r) {
+      if (r.status === 200 && r.json.ok) { showMsg($('codeMsg'), 'ok', '已删除 ' + del); loadCodes(); }
+      else showMsg($('codeMsg'), 'bad', '删除失败：HTTP ' + r.status);
+    }).catch(function (e) { showMsg($('codeMsg'), 'bad', '网络错误：' + e.message); });
+  }
+});
+
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+  return new Promise(function (res, rej) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    ok ? res() : rej(new Error('execCommand 失败'));
+  });
+}
+
+/* ---------- 生成 ---------- */
+$('genBtn').addEventListener('click', function () {
+  var btn = this;
+  var body = {
+    count: Number($('cCount').value || 1),
+    maxUses: Number($('cUses').value || 1),
+    expiresInDays: Number($('cDays').value)
+  };
+  if (body.expiresInDays === 0) body.expiresInDays = -1; /* 负数 → 服务端视为永久 */
+  var note = String($('note').value || '').trim();
+  if (note) body.note = note;
+  btn.disabled = true; btn.textContent = '生成中…';
+  $('newCodes').style.display = 'none';
+  api('/api/admin/invites', { method: 'POST', body: body }).then(function (r) {
+    btn.disabled = false; btn.textContent = '生成';
+    if (r.status !== 200 || !r.json.ok) {
+      showMsg($('genMsg'), 'bad', '生成失败：HTTP ' + r.status + ' ' + (r.json && (r.json.message || r.json.error) || ''));
+      return;
+    }
+    var codes = r.json.codes || [];
+    $('genMsg').className = 'msg';
+    if (!codes.length) { showMsg($('genMsg'), 'bad', '一个都没生成成功，稍后重试。'); return; }
+    $('newCodes').style.display = 'block';
+    $('newCodes').innerHTML = '<div style="font-size:13px;color:#86efac;margin-bottom:6px">新生成 ' + codes.length + ' 个，记下来再关页面：</div>' +
+      codes.map(function (c) {
+        return '<div class="code">' + esc(c.code) +
+          '<button class="mini" data-copy="' + esc(c.code) + '">复制</button>' +
+          '<span style="font:400 12px/1 inherit;color:#98a2b3">可用 ' + esc(c.maxUses) + ' 次 · ' +
+          (c.expiresAt ? '到期 ' + fmtTime(c.expiresAt) : '永久') + '</span></div>';
+      }).join('');
+    loadCodes();
+  }).catch(function (e) {
+    btn.disabled = false; btn.textContent = '生成';
+    showMsg($('genMsg'), 'bad', '网络错误：' + e.message);
+  });
+});
+$('newCodes').addEventListener('click', function (ev) {
+  var t = ev.target;
+  if (t && t.tagName === 'BUTTON' && t.getAttribute('data-copy')) {
+    copyText(t.getAttribute('data-copy')).then(function () {
+      t.textContent = '已复制';
+      setTimeout(function () { t.textContent = '复制'; }, 1500);
+    });
+  }
+});
+
+$('reloadUsers').addEventListener('click', loadUsers);
+$('reloadCodes').addEventListener('click', loadCodes);
+})();
+</script>
+</body>
+</html>
