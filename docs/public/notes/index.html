@@ -637,8 +637,8 @@ html.dark .s-badge.run{color:#fbbf24}
       <button id="btnPresent" title="演示复习 (Ctrl+P)：选中节点则从该节点开始；未选中则继续上次进度">演示</button>
       <button id="btnMark" title="标记重点 (Ctrl+M)">重点</button>
       <button id="btnErr" title="标记易错 (Ctrl+Shift+M)：一键打/取消易错标签">易错</button>
-      <button id="btnNextTag" title="跳到下一个标注知识点 (Ctrl+J)：复用演示模式的平滑镜头动画">下一标注</button>
-      <button id="btnTag" title="节点标签：定义 / 不熟 / 重点…">标签</button>
+      <button id="btnNextTag" title="跳到下一个标记节点 (Ctrl+J)：复用演示模式的平滑镜头动画">下一标记</button>
+      <button id="btnTag" title="节点标记：定义 / 不熟 / 重点…">标签</button>
       <button id="btnStats" title="统计与复习进度（含标签总览）">统计</button>
       <button id="btnSrs" title="卡片复习（Anki 模式）：右侧滑出，空格翻面，1/2/3 评分">卡片</button>
       <button id="btnRename">改名</button>
@@ -873,16 +873,20 @@ html.dark .s-badge.run{color:#fbbf24}
 
 <div class="modal" id="modalTag">
   <div class="mbox" style="max-width:440px">
-    <h3>节点标签</h3>
+    <h3>节点标记</h3>
     <div id="tag-node-topic"></div>
     <div id="tag-chips"></div>
+    <div id="tag-notes-wrap" style="display:none;margin-top:8px">
+      <div class="tag-title" id="tagNotesHead" style="margin-bottom:2px;cursor:pointer;user-select:none">▸ 本篇附注 <span id="tagNotesCount" style="color:var(--col-dim,#6b7280);font-weight:400"></span></div>
+      <div id="tag-notes" style="display:none;margin-top:6px"></div>
+    </div>
     <div id="tag-msg"></div>
     <div style="display:flex;gap:6px">
-      <input id="tag-new" placeholder="自定义标签，如：定义 / 不熟 / 易错…" style="flex:1;min-width:0">
+      <input id="tag-new" placeholder="加标记（≤4 字）或附注（长句助记）" style="flex:1;min-width:0">
       <button id="btnTagAdd">添加</button>
     </div>
     <div style="border-top:1px solid var(--bd);margin-top:12px;padding-top:10px">
-      <div class="tag-title" style="margin-bottom:2px">按标签过滤（可多选，实时生效）</div>
+      <div class="tag-title" style="margin-bottom:2px">按标记过滤（可多选，实时生效）</div>
       <div id="tag-filter"></div>
     </div>
     <div class="row" style="margin-top:14px"><button id="btnTagClose">完成</button></div>
@@ -951,7 +955,7 @@ html.dark .s-badge.run{color:#fbbf24}
         <tr><td>Ctrl+Shift+F</td><td>全局搜索（跨所有笔记，侧栏搜索框同功能）</td></tr>
         <tr><td>Ctrl+P</td><td>进入演示复习（选中节点则从它开始，否则续上次进度）</td></tr>
         <tr><td>← / → / 空格 / Home / End</td><td>演示中：上一张 / 下一张 / 下一张 / 第一张 / 最后一张，Esc 退出</td></tr>
-        <tr><td>Ctrl+J</td><td>下一标注：在所有打标签的节点间循环跳转</td></tr>
+        <tr><td>Ctrl+J</td><td>下一标记：在所有带标记的节点间循环跳转</td></tr>
         <tr><td>Ctrl+O</td><td>大纲模式：导图 ↔ 列表一键切换</td></tr>
         <tr><td>Ctrl+M / Ctrl+Shift+M</td><td>给选中节点打 / 取消「重点」「易错」标签</td></tr>
         <tr><td>Ctrl+Shift+V</td><td>把剪贴板里的链接挂成选中节点的子节点：B 站链接自动转成播放器节点（<code>[▶ 视频]</code>），点一下就在抽屉里播；第一次用会弹一次剪贴板授权</td></tr>
@@ -983,7 +987,7 @@ html.dark .s-badge.run{color:#fbbf24}
         <tr><td>卡片（Anki 模式）</td><td>工具栏「卡片」→ 右侧滑出复习抽屉，左侧导图照样能操作。三档自评：<b>忘了</b>（今天再来、ease 降）/<b>模糊</b>（间隔 ×1.2）/<b>记住</b>（间隔 ×ease，新卡次日再考）。排期按天算，存 localStorage，跨天累积；拼写卡给中文敲英文，逐词标对错。左边缘可拖动调宽（记忆在 <code>mm_srs_w</code>），「收起 ›」或 Esc 关闭</td></tr>
         <tr><td>大纲（Ctrl+O）</td><td>导图 ↔ 大纲列表切换，前两层默认展开；点条目回到导图并定位居中；带标签条目后跟彩色小 chips</td></tr>
         <tr><td>聚焦（Ctrl+F）</td><td>只显示选中节点子树，工具栏出现「焦点模式」徽标；Esc 或再点「聚焦」退出</td></tr>
-        <tr><td>下一标注（Ctrl+J）</td><td>在当前笔记的标注节点间循环，复用演示的平滑镜头；聚焦时只在子树内循环，状态栏会注明</td></tr>
+        <tr><td>下一标记（Ctrl+J）</td><td>在当前笔记的标记节点间循环，复用演示的平滑镜头；聚焦时只在子树内循环，状态栏会注明</td></tr>
         <tr><td>笔记内搜索</td><td>工具栏搜索框：Enter 下一个匹配、Shift+Enter 上一个，所有匹配框选高亮，当前匹配紫色</td></tr>
         <tr><td>全局搜索（Ctrl+Shift+F）</td><td>搜所有笔记的节点，结果显示所属笔记 + 祖先路径，点击打开笔记并定位；支持模糊拆分（输「泰勒」能命中「泰勒公式」）</td></tr>
         <tr><td>统计</td><td>笔记数 / 节点数 + 每篇复习进度（未开始 / 复习到 x/y / 已完成）+「标签总览」，点标签展开节点清单，点条目直接跳转定位</td></tr>
@@ -997,7 +1001,7 @@ html.dark .s-badge.run{color:#fbbf24}
         <tr><td>移动笔记</td><td>笔记右侧 <b>📁</b> 按钮，选文件夹或新建；删除文件夹时笔记自动移到「未分类」</td></tr>
         <tr><td>折叠 / 展开</td><td>点文件夹标题；或侧栏「▼ 全部折叠 / ▶ 全部展开」，状态会记住</td></tr>
         <tr><td>排序</td><td>默认 / 按名称 / 最近编辑 / 创建时间 / <b>自定义（可拖拽）</b>；切到自定义后直接拖动笔记，松手即存，按文件夹分别记忆</td></tr>
-        <tr><td>标签管理</td><td>工具栏「标签」面板：点 chip 给选中节点加/去标签；下方可多选「按标签过滤」（只留标注节点 + 父链，只读）；每个 chip 后 <b>✕</b> 可从本篇所有节点移除该标签</td></tr>
+        <tr><td>标签管理</td><td>右下工具条「标记」面板：点 chip 给选中节点加/去标记；下方可多选「按标签过滤」（只留标记节点 + 父链，只读）；每个 chip 后 <b>✕</b> 可从本篇所有节点移除该标签</td></tr>
         <tr><td>改名 / 重置</td><td>工具栏「改名」；更多 →「重置」清空当前笔记所有编辑</td></tr>
       </table>
 
@@ -1219,6 +1223,72 @@ html.dark .s-badge.run{color:#fbbf24}
   </div>
 </div>
 
+<style id="uiShellCss">
+/* ===== UI 重组：左上视图栏 + 右下节点工具条 ===== */
+.hide-in-bar{display:none !important;}
+.view-rail{position:fixed;z-index:133;display:flex;flex-direction:column;gap:4px;padding:6px;
+  width:54px;box-sizing:border-box;background:rgba(17,24,39,.88);border:1px solid rgba(148,163,184,.28);
+  border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.3);backdrop-filter:blur(8px);
+  transition:width .16s ease,padding .16s ease,opacity .16s ease;}
+.view-rail.collapsed{width:34px;padding:4px 3px;}
+.view-rail.collapsed .vr-seg,.view-rail.collapsed .vr-btn,.view-rail.collapsed .vr-hr{display:none;}
+.vr-toggle{border:0;background:none;color:#94a3b8;font-size:13px;line-height:1;padding:3px 0;cursor:pointer;width:100%;}
+.vr-seg{display:flex;flex-direction:column;gap:3px;}
+.vr-segbtn{border:1px solid rgba(148,163,184,.25);background:rgba(30,41,59,.7);color:#cbd5e1;
+  font-size:11px;line-height:1;padding:6px 0;border-radius:7px;cursor:pointer;letter-spacing:.04em;}
+.vr-segbtn.on{background:#2563eb;border-color:#60a5fa;color:#fff;font-weight:600;}
+.vr-btn{border:1px solid rgba(148,163,184,.2);background:rgba(30,41,59,.55);color:#cbd5e1;
+  width:100%;height:32px;border-radius:7px;font-size:14px;line-height:1;cursor:pointer;}
+.vr-btn:hover{background:rgba(59,130,246,.28);border-color:#3b82f6;}
+.vr-btn.on{background:rgba(37,99,235,.9);border-color:#60a5fa;color:#fff;}
+.vr-hr{height:1px;background:rgba(148,163,184,.2);margin:2px 0;}
+.node-fab{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:133;
+  display:flex;flex-direction:column;align-items:flex-end;gap:8px;}
+.fab-panel{display:flex;flex-direction:column;gap:6px;padding:7px;background:rgba(17,24,39,.92);
+  border:1px solid rgba(148,163,184,.28);border-radius:12px;box-shadow:0 10px 26px rgba(0,0,0,.36);
+  backdrop-filter:blur(8px);opacity:0;transform:translateY(10px) scale(.96);pointer-events:none;
+  transition:opacity .16s ease,transform .16s ease;}
+.node-fab.open .fab-panel{opacity:1;transform:none;pointer-events:auto;}
+.fab-act{min-width:92px;height:34px;padding:0 11px;text-align:left;white-space:nowrap;
+  background:rgba(30,41,59,.8);border:1px solid rgba(148,163,184,.25);color:#e2e8f0;
+  border-radius:8px;font-size:13px;cursor:pointer;}
+.fab-act:hover{background:rgba(59,130,246,.3);border-color:#3b82f6;}
+.fab-main{width:48px;height:48px;border-radius:50%;border:1px solid rgba(148,163,184,.35);
+  background:rgba(30,41,59,.92);color:#e2e8f0;font-size:19px;line-height:1;cursor:pointer;
+  box-shadow:0 8px 22px rgba(0,0,0,.38);}
+.fab-main:hover{background:rgba(59,130,246,.35);}
+.node-fab.open .fab-main{background:#2563eb;border-color:#60a5fa;color:#fff;}
+body.present-mode .view-rail,body.present-mode .node-fab,
+body.ink-open .node-fab,body.srs-open .node-fab{display:none;}
+@media (max-width:700px){.node-fab{right:10px;} .view-rail{width:48px;}}
+</style>
+<div class="view-rail" id="viewRail">
+  <button class="vr-toggle" id="vrToggle" title="收起 / 展开">‹</button>
+  <div class="vr-seg">
+    <button class="vr-segbtn on" data-seg="map" title="导图视图">导图</button>
+    <button class="vr-segbtn" data-seg="ol" title="大纲视图 (Ctrl+O)">大纲</button>
+  </div>
+  <div class="vr-hr"></div>
+  <button class="vr-btn" data-act="expandAll" title="全部展开 (Ctrl+E)">⊕</button>
+  <button class="vr-btn" data-act="collapseAll" title="全部折叠 (Ctrl+Shift+E)">⊖</button>
+  <div class="vr-hr"></div>
+  <button class="vr-btn" data-act="zoomIn" title="放大 (Ctrl++)">＋</button>
+  <button class="vr-btn" data-act="zoomOut" title="缩小 (Ctrl+-)">－</button>
+  <button class="vr-btn" data-act="fit" title="适配视图 (Ctrl+0)">⤢</button>
+  <div class="vr-hr"></div>
+  <button class="vr-btn" id="vrFocusBtn" data-act="focus" title="聚焦选中节点 (Ctrl+F)">◉</button>
+  <button class="vr-btn" data-act="present" title="演示复习 (Ctrl+P)">▶</button>
+</div>
+<div class="node-fab" id="nodeFab">
+  <div class="fab-panel" id="fabPanel">
+    <button class="fab-act" data-act="tag" title="标记 / 附注">标记</button>
+    <button class="fab-act" data-act="mark" title="标记重点 (Ctrl+M)">重点</button>
+    <button class="fab-act" data-act="err" title="标记易错 (Ctrl+Shift+M)">易错</button>
+    <button class="fab-act" data-act="nextTag" title="跳到下一个标记节点 (Ctrl+J)">下一标记</button>
+    <button class="fab-act" data-act="rename" title="给选中节点改名">改名</button>
+  </div>
+  <button class="fab-main" id="fabMain" title="节点操作（选中节点时自动展开）">⋯</button>
+</div>
 <script src="./vendor/mind-elixir.global.js"></script>
 <script src="./vendor/katex/katex.min.js"></script>
 <script src="./vendor/fflate.min.js"></script>
@@ -4397,6 +4467,51 @@ var PRESET_TAGS = ['定义','不熟','重点','易错','公式','结论','真题
 var CUSTOM_TAGS_KEY = 'mm_tags_custom';
 var tagTargetNode = null;
 var tagTargetNodes = null;   /* 多选时同时作用于多个节点 */
+
+/* ===== 标签分两层：标记 mark（短词，参与过滤/跳转）与附注 note（长句，只做助记） ===== */
+var MARK_EXTRA_KEY = 'mm_tags_mark';   /* 用户显式升为标记的自定义标签 */
+function getMarkExtras(){
+  try{ var a = JSON.parse(localStorage.getItem(MARK_EXTRA_KEY)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; }
+}
+function setMarkExtras(a){ try{ localStorage.setItem(MARK_EXTRA_KEY, JSON.stringify(a)); }catch(e){} }
+function addMarkExtra(t){
+  t = String(t||'').trim(); if(!t) return;
+  var a = getMarkExtras();
+  if(a.indexOf(t) < 0){ a.push(t); setMarkExtras(a); }
+  unhideTag(t);
+}
+function removeMarkExtra(t){
+  var a = getMarkExtras(), i = a.indexOf(t);
+  if(i >= 0){ a.splice(i,1); setMarkExtras(a); }
+}
+/* 标记集合 = 9 个预设 + 用户升为标记的自定义标签 */
+function markTagSet(){
+  var set = {};
+  for(var i=0;i<PRESET_TAGS.length;i++) set[PRESET_TAGS[i]] = 1;
+  var ex = getMarkExtras();
+  for(var j=0;j<ex.length;j++) set[ex[j]] = 1;
+  return set;
+}
+function isMarkTag(t){ if(!t) return false; return !!markTagSet()[t]; }
+/* 短词（≤4 字、无标点）自动当标记 */
+function isShortMark(t){
+  var v = String(t||'').replace(/\s+/g,'');
+  if(!v || v.length > 4) return false;
+  if(/[\u3000-\u303f\uff00-\uffef]/.test(v)) return false;
+  if(/[.,;:!?()\[\]\u0027\u0022-]/.test(v)) return false;
+  return true;
+}
+function markTagOptions(){
+  var set = markTagSet(), h = getHiddenTags();
+  return Object.keys(set).filter(function(t){ return h.indexOf(t) < 0; });
+}
+/* 附注 = 自定义标签里不属于标记集合的那些 */
+function noteTagOptions(){
+  var cs = getCustomTags(), h = getHiddenTags(), out = [], set = markTagSet();
+  for(var i=0;i<cs.length;i++){ var t = cs[i]; if(!set[t] && h.indexOf(t) < 0) out.push(t); }
+  return out;
+}
+
 function getCustomTags(){
   try{ var a = JSON.parse(localStorage.getItem(CUSTOM_TAGS_KEY)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; }
 }
@@ -4406,6 +4521,7 @@ function addCustomTag(t){
   var a = getCustomTags();
   if(a.indexOf(t) < 0){ a.push(t); try{ localStorage.setItem(CUSTOM_TAGS_KEY, JSON.stringify(a)); }catch(e){} }
   unhideTag(t);   /* 重新添加曾被删掉的标签时解除隐藏 */
+  if(isShortMark(t)) addMarkExtra(t);   /* 短词自动当标记，长句留作附注 */
 }
 /* 被删掉的标签（预设标签删不掉常量，只能隐藏；自定义标签直接移除） */
 var HIDDEN_TAGS_KEY = 'mm_tags_hidden';
@@ -4464,7 +4580,7 @@ function openTagModal(){
   tagTargetNodes = arr;
   tagTargetNode = arr.length ? arr[0] : null;
   document.getElementById('tag-node-topic').textContent = !arr.length
-    ? '（未选中节点：可直接用下方「按标签过滤」；想打标签请先在导图上点一个节点）'
+    ? '（未选中节点：可直接用下方「按标记过滤」；想打标记请先在导图上点一个节点）'
     : (arr.length > 1 ? '已选 '+arr.length+' 个节点：点标签会同时应用到全部'
                       : String(arr[0].topic||'').slice(0,60));
   document.getElementById('tag-msg').textContent = '';
@@ -4487,13 +4603,16 @@ function applyTagToTargets(t){
   batchToggleTag(arr, t);
 }
 function renderTagChips(){
-  var opts = allTagOptions();
+  var opts = markTagOptions();
   var h = '';
   for(var i=0;i<opts.length;i++){
     var t = opts[i];
     h += '<span class="tag-chip'+(tagChipOn(t)?' on':'')+'" data-tag="'+escapeHtml(t)+'">'+escapeHtml(t)+'<i class="tag-x" data-del="'+escapeHtml(t)+'" title="删除这个标签">✕</i></span>';
   }
+  h += '<span class="tag-chip tag-add" id="tagChipAdd" title="添加一个自定义标记">＋</span>';
   document.getElementById('tag-chips').innerHTML = h;
+  var addBtn = document.getElementById('tagChipAdd');
+  if(addBtn) addBtn.onclick = function(){ var inp = document.getElementById('tag-new'); if(inp) inp.focus(); };
   var chips = document.getElementById('tag-chips').querySelectorAll('.tag-chip');
   for(var k=0;k<chips.length;k++){
     (function(el){
@@ -4515,6 +4634,63 @@ function renderTagChips(){
         renderTagChips();
       };
     })(chips[k]);
+  }
+  renderTagNotes();
+}
+/* 附注区：默认折叠，点 ↗ 升为标记，点 ✕ 从本篇移除 */
+function renderTagNotes(){
+  var wrap = document.getElementById('tag-notes-wrap');
+  var box = document.getElementById('tag-notes');
+  if(!wrap || !box) return;
+  var notes = noteTagOptions();
+  if(!notes.length){ wrap.style.display = 'none'; box.innerHTML = ''; return; }
+  wrap.style.display = 'block';
+  var h = '';
+  for(var i=0;i<notes.length;i++){
+    var t = notes[i];
+    h += '<span class="tag-chip note" data-tag="'+escapeHtml(t)+'" title="点一下给节点加/去这个附注">'+escapeHtml(t)
+       + '<i class="tag-up" data-up="'+escapeHtml(t)+'" title="升为标记：参与过滤和「下一标记」跳转">↑</i>'
+       + '<i class="tag-x" data-del2="'+escapeHtml(t)+'" title="从本篇所有节点移除">✕</i></span>';
+  }
+  box.innerHTML = h;
+  var els = box.querySelectorAll('.tag-chip');
+  for(var k=0;k<els.length;k++){
+    (function(el){
+      el.onclick = function(ev){
+        var tg = el.getAttribute('data-tag');
+        var up = ev.target.getAttribute && ev.target.getAttribute('data-up');
+        var dl = ev.target.getAttribute && ev.target.getAttribute('data-del2');
+        if(up){
+          ev.stopPropagation();
+          addMarkExtra(up); removeCustomTag(up);
+          renderTagChips(); renderTagNotes(); renderTagFilter();
+          document.getElementById('tag-msg').textContent = '已把「'+up+'」升为标记，现在可以过滤和跳转了';
+          return;
+        }
+        if(dl){
+          ev.stopPropagation();
+          if(!confirm('删除附注「'+dl+'」？\n会从当前笔记所有节点上移除。')) return;
+          var cnt = deleteTagEverywhere(dl);
+          renderTagChips(); renderTagNotes(); renderTagFilter();
+          document.getElementById('tag-msg').textContent = '已删除附注「'+dl+'」，从 '+cnt+' 处移除';
+          return;
+        }
+        applyTagToTargets(tg);
+        renderTagChips(); renderTagNotes();
+      };
+    })(els[k]);
+  }
+  var cntEl = document.getElementById('tagNotesCount');
+  if(cntEl) cntEl.textContent = '共 '+notes.length+' 条';
+  var head = document.getElementById('tagNotesHead');
+  if(head && !head._bd){
+    head._bd = true;
+    head.onclick = function(){
+      var b = document.getElementById('tag-notes');
+      var shown = b.style.display !== 'none';
+      b.style.display = shown ? 'none' : 'block';
+      head.firstChild.textContent = shown ? '▸ 本篇附注 ' : '▾ 本篇附注 ';
+    };
   }
 }
 function toggleNodeTag(nodeObj, t){
@@ -4673,13 +4849,14 @@ function findTaggedNode(root, t){
   return res;
 }
 
-/* ===== 跳到下一个标注知识点（复用演示模式的平滑镜头动画） ===== */
+/* ===== 跳到下一个标记节点（复用演示模式的平滑镜头动画） ===== */
 function taggedNodeList(){
   var out = [];
   (function walk(n, path){
     if(!n) return;
     var p = path.concat([n.id]);
-    if(n.tags && n.tags.length){ out.push({ id:n.id, path:p, tags:n.tags.slice(), topic:plainTopic(n.topic) }); }
+    var mks = (n.tags||[]).filter(isMarkTag);
+    if(mks.length){ out.push({ id:n.id, path:p, tags:mks, topic:plainTopic(n.topic) }); }
     (n.children||[]).forEach(function(c){ walk(c, p); });
   })(mind.nodeData, []);
   return out;
@@ -4719,7 +4896,7 @@ function jumpNextTagged(){
   var scope = '';
   try{ if(mind.isFocusMode) scope = '（聚焦范围内）'; }catch(e){}
   if(!list.length){
-    setStatus(scope ? '当前聚焦范围里没有标注节点（Ctrl+F 退出聚焦后再试）' : '这篇笔记还没有标注节点（先用「重点」「易错」或「标签」标注）', true);
+    setStatus(scope ? '当前聚焦范围里没有标记节点（Ctrl+F 退出聚焦后再试）' : '这篇笔记还没有标记节点（先用「重点」「易错」或「标记」打一下）', true);
     return;
   }
   var curId = null, curEl = mind.currentNode;
@@ -4735,7 +4912,7 @@ function jumpNextTagged(){
     if(!el){ setStatus('没找到节点元素', true); return; }
     try{ mind.selectNode(el); }catch(e){}
     animateCameraToNode(el);
-    setStatus('标注 '+(next+1)+'/'+list.length+scope+'：'+String(item.topic||'').slice(0,20), true);
+    setStatus('标记 '+(next+1)+'/'+list.length+scope+'：'+String(item.topic||'').slice(0,20), true);
   }, 140);
 }
 
@@ -4825,7 +5002,7 @@ function applyTagFilter(tags){
   try{ if(mind.toCenter) mind.toCenter(); }catch(e){}   /* 剪枝后节点变少，回到视图中心 */
   decorateNodeTags();       /* 立即给父链节点加淡化样式 */
   updateFilterBadge();
-  setStatus('过滤：' + tags.map(function(t){ return '#'+t; }).join(' ') + '（'+hitCount+' 个标注节点，淡色为父链）', true);
+  setStatus('过滤：' + tags.map(function(t){ return '#'+t; }).join(' ') + '（'+hitCount+' 个标记节点，淡色为父链）', true);
 }
 /* 兼容单标签调用：切换该标签的选中状态 */
 function filterByTag(tag){
@@ -4870,8 +5047,8 @@ function renderTagFilter(){
   }
   noteStoreGet(curNote.id, function(data){
     if(!data || !data.nodeData){ box.innerHTML = '<div class="tag-empty">暂无标签</div>'; return; }
-    var names = collectTags(data);
-    if(!names.length){ box.innerHTML = '<div class="tag-empty">这篇笔记还没有标签（节点上打标签后出现）</div>'; return; }
+    var names = collectTags(data).filter(isMarkTag);
+    if(!names.length){ box.innerHTML = '<div class="tag-empty">这篇笔记还没有标记（先给节点打「重点」「易错」等标记）</div>'; return; }
     var h = '<div class="tags">';
     for(var i=0;i<names.length;i++){
       var t = names[i];
@@ -9200,7 +9377,94 @@ function initPage(){
 /* 本地库归属由账号决定：必须先把登录态拿到，再读笔记 */
 document.addEventListener('DOMContentLoaded', function(){
   authMe().then(function(){ applyScope(); initPage(); }, function(){ applyScope(); initPage(); });
+  setTimeout(function(){ try{ initUiShell(); }catch(e){} }, 0);
 });
+/* ===== UI 重组：左上视图栏 + 右下节点工具条 ===== */
+function initUiShell(){
+  var HIDE = ['btnExpandAll','btnCollapseAll','btnZoomIn','btnZoomOut','btnFit','btnFocus','btnPresent','btnOutline','btnTag','btnMark','btnErr','btnNextTag','btnRename'];
+  for(var i=0;i<HIDE.length;i++){ var hb = document.getElementById(HIDE[i]); if(hb) hb.classList.add('hide-in-bar'); }
+
+  var rail = document.getElementById('viewRail');
+  var mapEl = document.getElementById('map');
+  if(!rail || !mapEl) return;
+
+  /* 视图栏贴住画布左上角（侧栏收展、全屏、窗口缩放都会重算） */
+  var lastLeft = -1, lastTop = -1;
+  function placeRail(){
+    var r = mapEl.getBoundingClientRect();
+    if(!r.width || !r.height) return;   /* 大纲模式画布隐藏时保持上次位置 */
+    var L = Math.round(r.left + 8), T = Math.round(r.top + 58);   /* 58 让开库自带的浮动工具条 */
+    if(L === lastLeft && T === lastTop) return;
+    lastLeft = L; lastTop = T;
+    rail.style.left = L + 'px'; rail.style.top = T + 'px';
+  }
+  placeRail();
+  window.addEventListener('resize', placeRail);
+  setInterval(placeRail, 700);
+
+  var ACT = { expandAll:'btnExpandAll', collapseAll:'btnCollapseAll', zoomIn:'btnZoomIn', zoomOut:'btnZoomOut', fit:'btnFit', focus:'btnFocus', present:'btnPresent' };
+  function fire(id){ var b = document.getElementById(id); if(b) b.click(); }
+
+  function olOpen(){ var ol = document.getElementById('outline'); return !!ol && !ol.classList.contains('hidden'); }
+  function syncSeg(){
+    var segs = rail.querySelectorAll('.vr-segbtn');
+    for(var k=0;k<segs.length;k++){
+      var sg = segs[k].getAttribute('data-seg');
+      segs[k].classList.toggle('on', sg === 'ol' ? olOpen() : !olOpen());
+    }
+  }
+  function setViewSeg(mode){
+    var isOl = olOpen();
+    if(mode === 'ol' && !isOl) toggleOutline();
+    else if(mode === 'map' && isOl) toggleOutline();
+    syncSeg();
+  }
+  rail.addEventListener('click', function(ev){
+    var t = ev.target;
+    if(!t || t.tagName !== 'BUTTON') return;
+    var seg = t.getAttribute('data-seg');
+    var act = t.getAttribute('data-act');
+    if(seg){ setViewSeg(seg); return; }
+    if(act && ACT[act]) fire(ACT[act]);
+  });
+  document.getElementById('vrToggle').onclick = function(){
+    rail.classList.toggle('collapsed');
+    this.textContent = rail.classList.contains('collapsed') ? '›' : '‹';
+  };
+  var _toggleOutline = toggleOutline;
+  toggleOutline = function(){ var r = _toggleOutline.apply(this, arguments); try{ syncSeg(); }catch(e){} return r; };
+  syncSeg();
+
+  /* 右下节点工具条：选中节点自动展开，2 秒无操作收回 */
+  var fab = document.getElementById('nodeFab');
+  var fabActs = { tag:'btnTag', mark:'btnMark', err:'btnErr', nextTag:'btnNextTag', rename:'btnRename' };
+  var fabTimer = null;
+  function openFab(){ fab.classList.add('open'); }
+  function closeFab(){ fab.classList.remove('open'); }
+  function wake(ms){
+    openFab();
+    if(fabTimer) clearTimeout(fabTimer);
+    fabTimer = setTimeout(closeFab, ms || 2000);
+  }
+  document.getElementById('fabMain').onclick = function(){
+    if(fab.classList.contains('open')){ if(fabTimer) clearTimeout(fabTimer); closeFab(); }
+    else wake(2200);
+  };
+  document.getElementById('fabPanel').addEventListener('click', function(ev){
+    var t = ev.target;
+    if(!t || t.tagName !== 'BUTTON') return;
+    var a = t.getAttribute('data-act');
+    if(!a || !fabActs[a]) return;
+    fire(fabActs[a]);
+    if(fabTimer) clearTimeout(fabTimer);
+    fabTimer = setTimeout(closeFab, 1400);
+  });
+  mapEl.addEventListener('pointerdown', function(ev){
+    var n = ev.target && ev.target.closest ? ev.target.closest('[data-nodeid]') : null;
+    if(n) wake(2000);
+  }, true);
+  mapEl.addEventListener('wheel', function(){ if(fab.classList.contains('open')) wake(2000); }, { passive: true });
+}
 })();
 </script>
 </body>
