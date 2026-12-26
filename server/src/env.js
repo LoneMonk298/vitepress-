@@ -49,6 +49,8 @@ export const env = {
   imgQuotaBytes: Number(process.env.IMG_QUOTA_MB || 2048) * 1024 * 1024,
   /** 关闭时 /auth/register 返回 403；将来开放注册改成 1 即可 */
   allowRegister: bool(process.env.ALLOW_REGISTER, false),
+  /** 开放注册时是否必须带邀请码（REQUIRE_INVITE=1） */
+  requireInvite: bool(process.env.REQUIRE_INVITE, false),
   cookieName: process.env.COOKIE_NAME || 'nk_sid',
   cookieSecure: bool(process.env.COOKIE_SECURE, false),
   sessionDays: Number(process.env.SESSION_DAYS || 30),

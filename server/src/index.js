@@ -2,6 +2,7 @@ import Fastify from 'fastify';
 import { env, REPO_ROOT } from './env.js';
 import { q, tx, pool } from './db.js';
 import { registerObjectRoutes, logChange } from './objects.js';
+import { registerAccountRoutes, consumeInvite, INVITE_MSG } from './account.js';
 import {
   hashPassword,
   verifyPassword,
@@ -83,7 +84,7 @@ app.get('/api/health', async () => {
   return { ok: true, service: 'lonemonk-api', version: VERSION, db, time: new Date().toISOString() };
 });
 
-app.get('/api/meta', async () => ({ ok: true, version: VERSION, allowRegister: env.allowRegister }));
+app.get('/api/meta', async () => ({ ok: true, version: VERSION, allowRegister: env.allowRegister, requireInvite: env.requireInvite }));
 
 /* ---------------- 账号 ---------------- */
 
@@ -100,18 +101,36 @@ app.post('/api/auth/register', async (req, reply) => {
   if (password.length < 8) {
     return fail(reply, 400, 'weak_password', '密码至少 8 位');
   }
+  /* 阶段3：邀请码 + 可选邮箱 */
+  const email = String(body.email || '').trim();
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    return fail(reply, 400, 'bad_email', '邮箱格式不正确');
+  }
+  const invite = String(body.invite || '').trim();
+  if (env.requireInvite && !invite) return fail(reply, 403, 'invite_required', INVITE_MSG.missing);
+
   const exists = await q('SELECT id FROM users WHERE username = ? LIMIT 1', [username]);
   if (exists.length) return fail(reply, 409, 'username_taken', '该账号已存在');
 
-  const rows = await q('INSERT INTO users (username, password_hash, display_name, role) VALUES (?, ?, ?, ?)', [
-    username,
-    hashPassword(password),
-    username,
-    'user',
-  ]);
-  const token = await createSession(rows.insertId, req);
+  const created = await tx(async (conn) => {
+    let inviteCode = null;
+    if (invite) {
+      const r = await consumeInvite(conn, invite);
+      if (!r.ok) return { error: r.reason };
+      inviteCode = r.code;
+    }
+    const [rows] = await conn.query(
+      'INSERT INTO users (username, password_hash, display_name, role, email, invite_code, last_login_at, last_login_ip) VALUES (?, ?, ?, ?, ?, ?, NOW(), ?)',
+      [username, hashPassword(password), username, 'user', email || null, inviteCode, String(req.ip || '').slice(0, 64)],
+    );
+    return { id: rows.insertId };
+  });
+  if (created.error) {
+    return fail(reply, 403, 'invite_' + created.error, INVITE_MSG[created.error] || '邀请码不可用');
+  }
+  const token = await createSession(created.id, req);
   reply.header('Set-Cookie', sessionCookie(token));
-  return { ok: true, user: { id: rows.insertId, username, displayName: username, role: 'user' } };
+  return { ok: true, user: { id: created.id, username, displayName: username, role: 'user' } };
 });
 
 app.post('/api/auth/login', async (req, reply) => {
@@ -134,6 +153,8 @@ app.post('/api/auth/login', async (req, reply) => {
   if (!Number(user.status)) return fail(reply, 403, 'user_disabled', '该账号已被禁用');
 
   attempts.delete(key);
+  // 记录最近登录（阶段3：便于以后看谁在用）
+  try { await q('UPDATE users SET last_login_at = NOW(), last_login_ip = ? WHERE id = ?', [String(req.ip || '').slice(0, 64), user.id]); } catch {}
   // 顺手清理该账号的过期会话
   await q('DELETE FROM sessions WHERE user_id = ? AND expires_at < NOW()', [user.id]);
 
@@ -277,6 +298,9 @@ app.delete('/api/docs/:key', async (req, reply) => {
 
 /* ---------------- 阶段1：笔迹 / 图片 / 增量同步 / 旧版笔记同步 ---------------- */
 registerObjectRoutes(app, { fail, requireUser });
+
+/* ---------------- 阶段3：账号体系 / 邀请码 / 导出 ---------------- */
+registerAccountRoutes(app, { fail, requireUser });
 
 /* ---------------- 启动 ---------------- */
 

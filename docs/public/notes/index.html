@@ -7939,15 +7939,27 @@ function openAuthDialog(){
   var pri = btn + ';background:#2563eb;border-color:#2563eb;color:#fff';
   var inp = 'width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #dbe2ea;border-radius:8px;margin-bottom:8px;font-size:15px;background:#fff;color:#1f2937';
   var body = logged
-    ? '<div style="font-size:12.5px;color:#6b7280;margin-bottom:14px">当前账号：<b>' + escAuth(AUTH.username) + '</b></div>'
-      + '<div style="display:flex;gap:8px;justify-content:flex-end">'
+    ? '<div style="font-size:12.5px;color:#6b7280;margin-bottom:14px">当前账号：<b>' + escAuth(AUTH.username) + '</b>'
+        + (AUTH.role === 'admin' ? ' <span style="color:#2563eb">管理员</span>' : '') + '</div>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">'
+      + '<button id="authPwd" style="' + btn + '">修改密码</button>'
+      + '<button id="authProf" style="' + btn + '">昵称/邮箱</button>'
+      + '<button id="authExport" style="' + btn + '">云端备份</button>'
+      + (AUTH.role === 'admin' ? '<button id="authInvite" style="' + btn + '">生成邀请码</button>' : '')
+      + '</div>'
+      + '<div id="authMsg2" style="color:#6b7280;font-size:12.5px;min-height:18px;margin-bottom:6px"></div>'
+      + '<div style="display:flex;gap:8px;justify-content:space-between">'
+      + '<button id="authDel" style="' + btn + ';color:#b91c1c;border-color:#fca5a5">注销账号</button>'
+      + '<div style="display:flex;gap:8px">'
       + '<button id="authOut" style="' + btn + '">退出登录</button>'
-      + '<button id="authClose" style="' + pri + '">关闭</button></div>'
+      + '<button id="authClose" style="' + pri + '">关闭</button></div></div>'
     : '<input id="authU" placeholder="账号" autocomplete="username" style="' + inp + '">'
       + '<input id="authP" type="password" placeholder="密码" autocomplete="current-password" style="' + inp + '">'
+      + '<input id="authInvite" placeholder="邀请码（有就填）" autocomplete="off" style="' + inp + '">'
       + '<div id="authMsg" style="color:#ef4444;font-size:12.5px;min-height:18px"></div>'
       + '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">'
       + '<button id="authCancel" style="' + btn + '">取消</button>'
+      + '<button id="authReg" style="' + btn + '">注册</button>'
       + '<button id="authGo" style="' + pri + '">登录</button></div>';
   var d = document.createElement('div');
   d.id = 'authDlg';
@@ -7966,6 +7978,18 @@ function openAuthDialog(){
   if(out) out.onclick = function(){ doAuthLogout(); };
   var go = document.getElementById('authGo');
   if(go) go.onclick = function(){ doAuthLogin(); };
+  var reg = document.getElementById('authReg');
+  if(reg) reg.onclick = function(){ doAuthRegister(); };
+  var pwd = document.getElementById('authPwd');
+  if(pwd) pwd.onclick = function(){ doAuthChangePwd(); };
+  var prof = document.getElementById('authProf');
+  if(prof) prof.onclick = function(){ doAuthProfile(); };
+  var exp = document.getElementById('authExport');
+  if(exp) exp.onclick = function(){ doCloudExport(); };
+  var del = document.getElementById('authDel');
+  if(del) del.onclick = function(){ doAuthDelete(); };
+  var inv = document.getElementById('authInvite');
+  if(inv) inv.onclick = function(){ doGenInvite(); };
   var p = document.getElementById('authP');
   if(p) p.addEventListener('keydown', function(e){ if(e.key === 'Enter') doAuthLogin(); });
   var u = document.getElementById('authU');
@@ -7973,6 +7997,180 @@ function openAuthDialog(){
     try{ u.focus(); }catch(e){}
   }
 }
+/* ---------- 阶段3：账号面板（改密 / 资料 / 云端备份 / 注销 / 邀请码） ---------- */
+function acctSheet(title, html, mount){
+  var old = document.getElementById('acctDlg'); if(old) old.remove();
+  var d = document.createElement('div');
+  d.id = 'acctDlg';
+  d.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px';
+  var inp = 'width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #dbe2ea;border-radius:8px;margin-bottom:8px;font-size:15px;background:#fff;color:#1f2937';
+  var btn = 'padding:8px 14px;border-radius:8px;border:1px solid #dbe2ea;background:#fff;font-size:14px;cursor:pointer;color:#1f2937';
+  d.innerHTML = '<div style="width:min(400px,94vw);background:#fff;border-radius:14px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.25);font:14px/1.6 -apple-system,\'Segoe UI\',system-ui,sans-serif;color:#1f2937">'
+    + '<div style="font-weight:700;font-size:15px;margin-bottom:10px">' + title + '</div>'
+    + html
+    + '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">'
+    + '<button id="acctClose" style="' + btn + '">关闭</button></div></div>';
+  document.body.appendChild(d);
+  d.addEventListener('click', function(e){ if(e.target === d) d.remove(); });
+  var c = document.getElementById('acctClose');
+  if(c) c.onclick = function(){ d.remove(); };
+  if(mount) mount(d, inp, btn);
+  return d;
+}
+
+function doAuthChangePwd(){
+  acctSheet('修改密码',
+    '<input id="pwdOld" type="password" placeholder="原密码" style="width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #dbe2ea;border-radius:8px;margin-bottom:8px;font-size:15px">'
+    + '<input id="pwdNew" type="password" placeholder="新密码（至少 8 位）" style="width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #dbe2ea;border-radius:8px;margin-bottom:8px;font-size:15px">'
+    + '<input id="pwdNew2" type="password" placeholder="再输一次新密码" style="width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #dbe2ea;border-radius:8px;margin-bottom:8px;font-size:15px">'
+    + '<div id="pwdMsg" style="color:#ef4444;font-size:12.5px;min-height:18px;margin-bottom:8px"></div>'
+    + '<button id="pwdGo" style="width:100%;padding:10px;border-radius:8px;border:1px solid #2563eb;background:#2563eb;color:#fff;font-size:15px;cursor:pointer">提交</button>',
+    function(){
+      var go = document.getElementById('pwdGo');
+      if(go) go.onclick = async function(){
+        var o = document.getElementById('pwdOld'), n = document.getElementById('pwdNew'), n2 = document.getElementById('pwdNew2');
+        var msg = document.getElementById('pwdMsg');
+        if(!o || !n || !n2 || !msg) return;
+        if(n.value.length < 8){ msg.textContent = '新密码至少 8 位'; return; }
+        if(n.value !== n2.value){ msg.textContent = '两次输入不一致'; return; }
+        msg.style.color = '#6b7280'; msg.textContent = '提交中…';
+        try{
+          var r = await apiFetch(API_BASE + '/api/auth/password', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ oldPassword:o.value, newPassword:n.value }) });
+          var j = {}; try{ j = await r.json(); }catch(e){}
+          if(!r.ok){ msg.style.color = '#ef4444'; msg.textContent = j.message || ('失败 HTTP ' + r.status); return; }
+          msg.style.color = '#059669'; msg.textContent = '已修改，其它设备的登录已失效';
+        }catch(e){ msg.style.color = '#ef4444'; msg.textContent = '网络错误：' + ((e && e.message) || e); }
+      };
+    });
+}
+
+function doAuthProfile(){
+  var cur = (AUTH && AUTH.displayName) || '';
+  acctSheet('昵称 / 邮箱',
+    '<input id="profName" value="' + escAuth(cur) + '" placeholder="昵称" style="width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #dbe2ea;border-radius:8px;margin-bottom:8px;font-size:15px">'
+    + '<input id="profMail" type="email" placeholder="邮箱（可空，便于以后找回）" style="width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #dbe2ea;border-radius:8px;margin-bottom:8px;font-size:15px">'
+    + '<div id="profMsg" style="color:#ef4444;font-size:12.5px;min-height:18px;margin-bottom:8px"></div>'
+    + '<button id="profGo" style="width:100%;padding:10px;border-radius:8px;border:1px solid #2563eb;background:#2563eb;color:#fff;font-size:15px;cursor:pointer">保存</button>',
+    function(){
+      var go = document.getElementById('profGo');
+      if(go) go.onclick = async function(){
+        var nm = document.getElementById('profName'), ml = document.getElementById('profMail'), msg = document.getElementById('profMsg');
+        if(!nm || !ml || !msg) return;
+        msg.style.color = '#6b7280'; msg.textContent = '保存中…';
+        try{
+          var r = await apiFetch(API_BASE + '/api/auth/profile', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ displayName:nm.value, email:ml.value }) });
+          var j = {}; try{ j = await r.json(); }catch(e){}
+          if(!r.ok){ msg.style.color = '#ef4444'; msg.textContent = j.message || ('失败 HTTP ' + r.status); return; }
+          AUTH = AUTH || {}; if(j.user) AUTH.displayName = j.user.displayName;
+          authPaint();
+          msg.style.color = '#059669'; msg.textContent = '已保存';
+        }catch(e){ msg.style.color = '#ef4444'; msg.textContent = '网络错误：' + ((e && e.message) || e); }
+      };
+    });
+}
+
+async function doCloudExport(){
+  var msg = document.getElementById('authMsg2');
+  if(msg){ msg.style.color = '#6b7280'; msg.textContent = '正在打包（含全部图片，稍等）…'; }
+  setStatus('正在打包云端数据…', true);
+  try{
+    var r = await apiFetch(API_BASE + '/api/export.zip', { method:'GET' });
+    if(!r.ok){ var j = {}; try{ j = await r.json(); }catch(e){}; throw new Error(j.message || ('HTTP ' + r.status)); }
+    var blob = await r.blob();
+    var cd = r.headers.get('Content-Disposition') || '';
+    var m = /filename="([^"]+)"/.exec(cd);
+    var name = m ? m[1] : ('mind-export-' + new Date().toISOString().slice(0,10) + '.zip');
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ try{ URL.revokeObjectURL(a.href); }catch(e){} a.remove(); }, 2000);
+    if(msg){ msg.style.color = '#059669'; msg.textContent = '已导出 ' + name + '（' + (blob.size/1048576).toFixed(1) + ' MB）'; }
+    setStatus('云端数据已导出：' + name, true);
+  }catch(e){
+    if(msg){ msg.style.color = '#ef4444'; msg.textContent = '导出失败：' + ((e && e.message) || e); }
+    setStatus('导出失败：' + ((e && e.message) || e), true);
+  }
+}
+
+function doAuthDelete(){
+  acctSheet('注销账号',
+    '<div style="font-size:13px;color:#b91c1c;line-height:1.6;margin-bottom:10px">会删除这个账号在云端的全部笔记、笔迹、图片，不可恢复。建议先「云端备份」。</div>'
+    + '<input id="delPwd" type="password" placeholder="账号密码" style="width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #dbe2ea;border-radius:8px;margin-bottom:8px;font-size:15px">'
+    + '<input id="delWord" placeholder="输入 DELETE 确认" style="width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #dbe2ea;border-radius:8px;margin-bottom:8px;font-size:15px">'
+    + '<div id="delMsg" style="color:#ef4444;font-size:12.5px;min-height:18px;margin-bottom:8px"></div>'
+    + '<button id="delGo" style="width:100%;padding:10px;border-radius:8px;border:1px solid #b91c1c;background:#b91c1c;color:#fff;font-size:15px;cursor:pointer">确认注销</button>',
+    function(){
+      var go = document.getElementById('delGo');
+      if(go) go.onclick = async function(){
+        var p = document.getElementById('delPwd'), w = document.getElementById('delWord'), msg = document.getElementById('delMsg');
+        if(!p || !w || !msg) return;
+        if(String(w.value).trim().toUpperCase() !== 'DELETE'){ msg.textContent = '请输入 DELETE 确认'; return; }
+        msg.style.color = '#6b7280'; msg.textContent = '处理中…';
+        try{
+          var r = await apiFetch(API_BASE + '/api/auth/delete', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ password:p.value, confirm:'DELETE' }) });
+          var j = {}; try{ j = await r.json(); }catch(e){}
+          if(!r.ok){ msg.style.color = '#ef4444'; msg.textContent = j.message || ('失败 HTTP ' + r.status); return; }
+          closeAuthDialog();
+          var od = document.getElementById('acctDlg'); if(od) od.remove();
+          AUTH = null; authPaint();
+          setStatus('账号已注销，本机笔记仍在本地（匿名库）', true);
+          setTimeout(function(){ location.reload(); }, 800);
+        }catch(e){ msg.style.color = '#ef4444'; msg.textContent = '网络错误：' + ((e && e.message) || e); }
+      };
+    });
+}
+
+function doGenInvite(){
+  acctSheet('生成邀请码',
+    '<input id="ivN" type="number" min="1" max="20" value="3" placeholder="生成数量" style="width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #dbe2ea;border-radius:8px;margin-bottom:8px;font-size:15px">'
+    + '<input id="ivNote" placeholder="备注（给谁用）" style="width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #dbe2ea;border-radius:8px;margin-bottom:8px;font-size:15px">'
+    + '<button id="ivGo" style="width:100%;padding:10px;border-radius:8px;border:1px solid #2563eb;background:#2563eb;color:#fff;font-size:15px;cursor:pointer">生成</button>'
+    + '<div id="ivOut" style="margin-top:10px;font-size:14px;line-height:1.9;word-break:break-all"></div>',
+    function(){
+      var go = document.getElementById('ivGo');
+      if(go) go.onclick = async function(){
+        var n = document.getElementById('ivN'), note = document.getElementById('ivNote'), out = document.getElementById('ivOut');
+        if(!out) return;
+        out.textContent = '生成中…';
+        try{
+          var r = await apiFetch(API_BASE + '/api/admin/invites', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ count: Number(n && n.value) || 1, note: String((note && note.value) || '') }) });
+          var j = {}; try{ j = await r.json(); }catch(e){}
+          if(!r.ok){ out.textContent = j.message || ('失败 HTTP ' + r.status); return; }
+          out.innerHTML = (j.codes || []).map(function(c){ return '<div style="font-family:ui-monospace,monospace;font-size:15px"><b>' + escAuth(c.code) + '</b></div>'; }).join('') || '没有生成（可能撞码，重试一次）';
+        }catch(e){ out.textContent = '网络错误：' + ((e && e.message) || e); }
+      };
+    });
+}
+
+async function doAuthRegister(){
+  var uel = document.getElementById('authU'), pel = document.getElementById('authP'), iel = document.getElementById('authInvite');
+  var msg = document.getElementById('authMsg'), go = document.getElementById('authReg');
+  if(!uel || !pel || !msg) return;
+  var name = String(uel.value || '').trim(), pass = String(pel.value || '');
+  var invite = String((iel && iel.value) || '').trim();
+  if(!name || !pass){ msg.style.color = '#ef4444'; msg.textContent = '请填写账号和密码'; return; }
+  if(go) go.disabled = true;
+  msg.style.color = '#6b7280'; msg.textContent = '注册中…';
+  try{
+    var r = await apiFetch(API_BASE + '/api/auth/register', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ username:name, password:pass, invite:invite })
+    });
+    var j = {}; try{ j = await r.json(); }catch(e){}
+    if(!r.ok){
+      msg.style.color = '#ef4444';
+      msg.textContent = j.message || ('注册失败（HTTP ' + r.status + '）');
+      if(go) go.disabled = false;
+      return;
+    }
+    AUTH = j.user || null; authPaint(); closeAuthDialog();
+    afterLogin(name);
+  }catch(e){
+    msg.style.color = '#ef4444'; msg.textContent = '网络错误：' + ((e && e.message) || e);
+    if(go) go.disabled = false;
+  }
+}
+
 async function doAuthLogin(){
   var uel = document.getElementById('authU'), pel = document.getElementById('authP');
   var msg = document.getElementById('authMsg'), go = document.getElementById('authGo');
