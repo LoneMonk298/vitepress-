@@ -301,9 +301,12 @@ me-tpc.mm-drop-into{outline:2px dashed var(--pri);outline-offset:3px;border-radi
   .srs .srs-resizer::after{opacity:.3}
   /* 库右下角工具（全屏/居中/缩小/放大）：让开系统手势条，并提高层级，别被画布或抽屉压住 */
   .mind-elixir-toolbar.rb{bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:120}
+
 }
 /* 全屏时库的四个工具位置不动（退出就走同一个 ⛶ 图标） */
 /* 多选浮动条（底部居中，避开右下角库工具） */
+/* 库自带的左上竖排工具条（向左/向右/向下加节点）和本项目视图栏重复，收掉，避免两个竖栏叠在一起 */
+.mind-elixir-toolbar.lt{display:none!important}
 .msel-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:130;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;border:1px solid var(--bd);background:var(--card);box-shadow:0 10px 30px rgba(0,0,0,.28)}
 .msel-bar.hidden{display:none}
 .msel-bar .msel-n{font-size:13px;color:var(--text2);white-space:nowrap}
@@ -1259,7 +1262,7 @@ html.dark .s-badge.run{color:#fbbf24}
 .view-rail{position:fixed;z-index:133;display:flex;flex-direction:column;gap:4px;padding:6px;
   width:52px;box-sizing:border-box;background:var(--card);border:1px solid var(--bd);
   border-radius:12px;box-shadow:0 6px 18px rgba(15,23,42,.12);
-  transition:width .16s ease,padding .16s ease,left .18s ease,top .18s ease;}
+  transition:width .16s ease,padding .16s ease;}
 .view-rail.collapsed{width:32px;padding:4px 3px;}
 .view-rail.collapsed .vr-seg,.view-rail.collapsed .vr-btn,.view-rail.collapsed .vr-hr{display:none;}
 .vr-toggle{border:0;background:none;color:var(--text2);font-size:13px;line-height:1;padding:3px 0;cursor:pointer;width:100%;}
@@ -1272,7 +1275,7 @@ html.dark .s-badge.run{color:#fbbf24}
 .vr-btn:hover{background:rgba(102,126,234,.14);border-color:var(--pri);color:var(--pri);}
 .vr-btn.on{background:var(--pri);border-color:var(--pri);color:#fff;}
 .vr-hr{height:1px;background:var(--bd);margin:2px 0;}
-.node-fab{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:133;
+.node-fab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:133;
   display:flex;flex-direction:column;align-items:flex-end;gap:8px;}
 .fab-panel{display:flex;flex-direction:column;gap:6px;padding:7px;background:var(--card);border:1px solid var(--bd);
   border-radius:12px;box-shadow:0 10px 24px rgba(15,23,42,.14);opacity:0;transform:translateY(10px) scale(.96);
@@ -9633,15 +9636,22 @@ function initUiShell(){
     var L = Math.round(r.left + 8);
     try{   /* 笔记侧栏是绝对定位的抽屉，展开时盖住画布左侧，视图栏要推到它右边，别压在笔记列表上 */
       var sb = document.querySelector('.sidebar');
-      if(sb){ var sr = sb.getBoundingClientRect();
+      if(sb && !/\bhide\b/.test(sb.className)){ var sr = sb.getBoundingClientRect();
         if(sr.width > 0 && sr.right > r.left && sr.right < r.left + r.width) L = Math.round(sr.right + 8); }
     }catch(e){}
     var T = Math.round(r.top + 58);   /* 58 让开库自带的浮动工具条 */
+    try{   /* 库自带的左上竖排工具条（加同级/加子节点）就在这个位置，撞上就整条挪到它下面 */
+      var ltb = document.querySelector('.mind-elixir-toolbar.lt');
+      if(ltb){ var lr = ltb.getBoundingClientRect();
+        if(lr.width > 0 && L < lr.right + 8 && T < lr.bottom + 8) T = Math.round(lr.bottom + 12); }
+    }catch(e){}
     if(L === lastLeft && T === lastTop) return;
     lastLeft = L; lastTop = T;
     rail.style.left = L + 'px'; rail.style.top = T + 'px';
   }
   placeRail();
+  /* 库自带的工具条是异步渲染出来的，首帧量不到它的高度，过一会儿再摆两次 */
+  setTimeout(placeRail, 260); setTimeout(placeRail, 900);
   window.addEventListener('resize', placeRail);
   window.addEventListener('scroll', placeRail, { passive: true });   /* 页面可滚动，固定定位要跟着画布走 */
   /* 侧栏是绝对定位抽屉，展开/收起不改变画布尺寸（ResizeObserver 不会触发）→ 只在点 ☰ 后的 320ms 内逐帧跟一次 */
@@ -9658,6 +9668,10 @@ function initUiShell(){
   }
   /* 侧栏收展是宽度动画，画布尺寸一直在变 → 用 ResizeObserver 立刻跟，位置变动有 .18s 过渡 */
   try{ if(window.ResizeObserver){ var _ro = new ResizeObserver(function(){ placeRail(); }); _ro.observe(mapEl); } }catch(e){}
+  try{   /* 侧栏 class 变化（含初始按宽度决定显隐）也要重摆 */
+    var _sb2 = document.querySelector('.sidebar');
+    if(_sb2 && window.MutationObserver){ var _mo = new MutationObserver(function(){ placeRail(); }); _mo.observe(_sb2, { attributes:true, attributeFilter:['class'] }); }
+  }catch(e){}
 
   var ACT = { expandAll:'btnExpandAll', collapseAll:'btnCollapseAll', zoomIn:'btnZoomIn', zoomOut:'btnZoomOut', fit:'btnFit', focus:'btnFocus', present:'btnPresent' };
   function fire(id){ var b = document.getElementById(id); if(b) b.click(); }
