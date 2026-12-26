@@ -305,8 +305,9 @@ me-tpc.mm-drop-into{outline:2px dashed var(--pri);outline-offset:3px;border-radi
 }
 /* 全屏时库的四个工具位置不动（退出就走同一个 ⛶ 图标） */
 /* 多选浮动条（底部居中，避开右下角库工具） */
-/* 库自带的左上竖排工具条（向左/向右/向下加节点）和本项目视图栏重复，收掉，避免两个竖栏叠在一起 */
-.mind-elixir-toolbar.lt{display:none!important}
+/* 库自带的左上竖排工具条（向左/向右/向下三个方向，留给鱼骨/左右半区布局用）保留，
+   但把它摆成和我们的视图栏同一条竖栏：同左边界、同宽度、图标居中，视图栏再顺着它往下排 */
+.mind-elixir-toolbar.lt{left:8px!important;width:52px;box-sizing:border-box;align-items:center;justify-content:center}
 .msel-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:130;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;border:1px solid var(--bd);background:var(--card);box-shadow:0 10px 30px rgba(0,0,0,.28)}
 .msel-bar.hidden{display:none}
 .msel-bar .msel-n{font-size:13px;color:var(--text2);white-space:nowrap}
@@ -1890,6 +1891,7 @@ function noteStoreGetAll(cb){
 }
 function noteStorePut(id, obj, cb){
   if(!obj) return cb&&cb();
+  try{ sanitizeTree(obj.nodeData); }catch(e){}
   _idbOpen(function(){
     if(_idbOk()){
       try{
@@ -7115,7 +7117,35 @@ function bindMoreMenu(){
   if(bi) bi.addEventListener('click', function(){ openImgPick('node'); });
 }
 
+/* 云端/历史数据里可能混进 null 标签（库的 escapeHtml 直接 .replace 会炸整棵树），
+   渲染和落盘前统一清洗：tags 只留非空字符串，topic/children 形态兜底 */
+function sanitizeTree(t){
+  if(!t || typeof t !== 'object') return t;
+  if(t.topic === null || t.topic === undefined) t.topic = '';
+  else if(typeof t.topic !== 'string') t.topic = String(t.topic);
+  if(t.tags !== undefined){
+    if(!Array.isArray(t.tags)) delete t.tags;
+    else {
+      var keep = [];
+      for(var i=0;i<t.tags.length;i++){
+        var v = t.tags[i];
+        if(typeof v === 'string'){ if(v.trim()) keep.push(v); }
+        else if(v && typeof v === 'object'){
+          var nm = v.name || v.text || v.label;
+          if(nm !== null && nm !== undefined && String(nm).trim()) keep.push(String(nm));
+        }
+      }
+      t.tags = keep;
+    }
+  }
+  if(t.children !== undefined){
+    if(!Array.isArray(t.children)) delete t.children;
+    else for(var j=0;j<t.children.length;j++) sanitizeTree(t.children[j]);
+  }
+  return t;
+}
 function initMind(data){
+  try{ sanitizeTree(data && data.nodeData); }catch(e){}
   if(mind){ try{ mind.destroy(); }catch(e){} }
   applyInlineHtml(data);
   mind = new MindElixir({
