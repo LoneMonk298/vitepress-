@@ -1,0 +1,1834 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>每日规划 · 80 天冲刺</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg: #f1f5f9; --card: #ffffff; --border: #e2e8f0;
+  --text: #1e293b; --text2: #64748b; --text3: #94a3b8;
+  --brand: #667eea; --brand2: #764ba2; --brand-soft: #eef2ff;
+  --ok: #10b981; --warn: #f59e0b; --danger: #ef4444;
+}
+body.dark {
+  --bg: #0f172a; --card: #1e293b; --border: #334155;
+  --text: #f1f5f9; --text2: #cbd5e1; --text3: #94a3b8;
+  --brand-soft: rgba(102,126,234,0.14);
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg); color: var(--text); min-height: 100vh;
+  padding-bottom: 40px; transition: background 0.3s, color 0.3s;
+}
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
+.layout .main-col { min-width: 0; }
+.layout .side-col { min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.layout .sec { margin-top: 0; }
+.layout .sec + .sec { margin-top: 20px; }
+@media (max-width: 1000px) {
+  .wrap { max-width: 960px; }
+  .layout { grid-template-columns: 1fr; }
+  .layout .side-col { flex-direction: column; }
+  .layout .sec, .layout .sec + .sec { margin-top: 26px; }
+  .layout .sec:first-child, .layout .sec + .sec:first-child { margin-top: 0; }
+}
+
+/* ===== header ===== */
+.hero {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white; padding: 26px 0 22px; position: relative; overflow: hidden;
+}
+.hero::after {
+  content: ''; position: absolute; right: -60px; top: -60px; width: 220px; height: 220px;
+  border-radius: 50%; background: rgba(255,255,255,0.08);
+}
+.hero-row { display: flex; align-items: center; justify-content: space-between; max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+.hero h1 { font-size: 22px; font-weight: 800; letter-spacing: 0.5px; }
+.hero-date { font-size: 13px; opacity: 0.9; margin-top: 4px; }
+.hero-stats { display: flex; gap: 12px; margin-top: 18px; flex-wrap: wrap; max-width: 1180px; margin-left: auto; margin-right: auto; padding: 0 24px; }
+.hero-chip {
+  background: rgba(255,255,255,0.15); backdrop-filter: blur(4px);
+  border-radius: 12px; padding: 10px 16px; min-width: 110px;
+}
+.hero-chip .num { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.hero-chip .lbl { font-size: 11px; opacity: 0.85; margin-top: 2px; }
+.hero-chip .num small { font-size: 14px; opacity: 0.8; font-weight: 600; }
+.focus-session {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 12px 16px; margin: 12px auto 0;
+  max-width: 1180px;
+  background: linear-gradient(135deg, rgba(255,255,255,0.22), rgba(255,255,255,0.08));
+  border: 1px solid rgba(255,255,255,0.3); border-radius: 12px;
+  backdrop-filter: blur(8px);
+}
+.focus-session .fs-icon { font-size: 22px; }
+.focus-session .fs-label {
+  font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px;
+  background: rgba(255,255,255,0.25); color: white; text-transform: uppercase; letter-spacing: 0.5px;
+}
+.focus-session .fs-title { font-size: 16px; font-weight: 700; color: white; flex: 1; }
+.focus-session .fs-time {
+  font-size: 14px; font-weight: 800; color: white;
+  background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.focus-session .fs-cat {
+  font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px;
+  background: rgba(255,255,255,0.2); color: white;
+}
+.focus-session .fs-check {
+  padding: 6px 14px; border-radius: 8px; border: none;
+  background: white; color: #1e293b; font-size: 13px; font-weight: 700; cursor: pointer;
+  font-family: inherit;
+}
+.focus-session .fs-check:hover { background: #f1f5f9; }
+.focus-session .fs-left { font-size: 12px; font-weight: 700; color: #fde68a; }
+.focus-session.next { background: linear-gradient(135deg, rgba(255,255,255,0.16), rgba(255,255,255,0.06)); }
+.focus-session.empty { background: rgba(255,255,255,0.12); }
+.focus-session .fs-bar {
+  position: absolute; left: 0; bottom: 0; height: 3px; width: 100%;
+  background: rgba(255,255,255,0.15); border-radius: 0 0 12px 12px; overflow: hidden;
+}
+.focus-session .fs-bar i { display: block; height: 100%; background: linear-gradient(90deg, #fde68a, #fbbf24); transition: width 0.5s; }
+.weekly {
+  margin-bottom: 16px; padding: 14px;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--card);
+}
+.weekly.sunday {
+  border: 2px solid #f59e0b;
+  background: linear-gradient(135deg, rgba(245,158,11,0.08), rgba(245,158,11,0.02));
+}
+.weekly-head {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 12px; flex-wrap: wrap; gap: 8px;
+}
+.weekly-title {
+  font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 6px;
+}
+.weekly-info { font-size: 11px; color: var(--text3); }
+.weekly-stats {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+}
+.weekly-pill {
+  font-size: 12px; padding: 5px 11px; border-radius: 16px;
+  background: var(--bg); color: var(--text2); font-weight: 700;
+}
+.weekly-pill b { color: var(--brand); font-size: 14px; margin: 0 2px; }
+.weekly-pill.fire b { color: #ef4444; }
+.weekly-list { display: flex; flex-direction: column; gap: 8px; }
+.weekly-dim {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 12px; border-radius: 10px; background: var(--bg);
+}
+.weekly-dim.all {
+  background: rgba(16,185,129,0.08);
+  border: 1px solid rgba(16,185,129,0.3);
+}
+.weekly-dim-icon { font-size: 18px; flex-shrink: 0; padding-top: 1px; }
+.weekly-dim-body { flex: 1; min-width: 0; }
+.weekly-dim-name {
+  font-size: 13px; font-weight: 700; margin-bottom: 5px;
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+}
+.weekly-dim-cnt { font-size: 11px; color: var(--text3); font-weight: 600; }
+.weekly-dim-cnt.done { color: var(--ok); }
+.weekly-item {
+  display: flex; align-items: flex-start; gap: 7px;
+  padding: 4px 0; font-size: 12px; color: var(--text2); line-height: 1.5;
+  cursor: pointer;
+}
+.weekly-item input { margin-top: 2px; flex-shrink: 0; }
+.weekly-item.checked { color: var(--text3); text-decoration: line-through; }
+.weekly-item b { color: var(--text); font-weight: 700; }
+.weekly-actions {
+  display: flex; gap: 8px; justify-content: center; margin-top: 12px;
+}
+.weekly-save {
+  padding: 8px 22px; border-radius: 9px; border: none;
+  background: linear-gradient(135deg, #f59e0b, #ef4444); color: white;
+  font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit;
+}
+.weekly-save:hover { filter: brightness(1.1); }
+.weekly-save:disabled { background: var(--border); color: var(--text3); cursor: not-allowed; }
+.weekly-hint {
+  text-align: center; font-size: 11px; color: var(--text3); margin-top: 10px;
+}
+.weekly-empty {
+  text-align: center; padding: 20px; font-size: 13px; color: var(--text3);
+}
+
+.focus-session { position: relative; overflow: hidden; }
+.stage-chip { margin-top: 14px; background: rgba(255,255,255,0.15); border-radius: 12px; padding: 10px 16px; }
+.stage-chip .s-name { font-size: 14px; font-weight: 700; }
+.stage-chip .s-range { font-size: 11px; opacity: 0.85; margin-top: 2px; }
+.stage-bar { height: 5px; background: rgba(255,255,255,0.25); border-radius: 3px; margin-top: 8px; overflow: hidden; }
+.stage-bar i { display: block; height: 100%; background: #fbbf24; border-radius: 3px; transition: width 0.5s; }
+.hero-foot { margin-top: 10px; font-size: 11px; opacity: 0.8; }
+
+/* ===== 通用卡片 ===== */
+.sec { margin-top: 26px; }
+.sec-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.sec-title small { font-weight: 400; color: var(--text3); font-size: 12px; margin-left: auto; }
+
+/* ===== 分类样式 ===== */
+.cat-badge {
+  font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 7px;
+  flex-shrink: 0;
+}
+.cat-select {
+  font-size: 10px; font-weight: 700; padding: 2px 4px; border-radius: 7px;
+  border: none; font-family: inherit; cursor: pointer; flex-shrink: 0;
+  appearance: none; -webkit-appearance: none; text-align: center;
+}
+.cat-select:focus { outline: 2px solid var(--brand); }
+.cat-badge.cat-new { background: #fed7aa; color: #9a3412; }
+.cat-badge.cat-english, .cat-select.cat-english { background: rgba(59,130,246,0.18); color: #1d4ed8; }
+.cat-badge.cat-ds, .cat-select.cat-ds { background: rgba(96,165,250,0.2); color: #1d4ed8; }
+.cat-badge.cat-os, .cat-select.cat-os { background: rgba(244,114,182,0.2); color: #be185d; }
+.cat-badge.cat-cn, .cat-select.cat-cn { background: rgba(52,211,153,0.2); color: #047857; }
+.cat-badge.cat-cs, .cat-select.cat-cs { background: rgba(251,191,36,0.24); color: #b45309; }
+.cat-badge.cat-politics, .cat-select.cat-politics { background: rgba(236,72,153,0.2); color: #be185d; }
+body.dark .cat-select.cat-english, body.dark .cat-select.cat-ds { background: rgba(59,130,246,0.25); color: #93c5fd; }
+body.dark .cat-select.cat-os, body.dark .cat-select.cat-politics { background: rgba(236,72,153,0.25); color: #f9a8d4; }
+body.dark .cat-select.cat-cn { background: rgba(52,211,153,0.25); color: #6ee7b7; }
+body.dark .cat-select.cat-cs { background: rgba(251,191,36,0.25); color: #fcd34d; }
+body.dark .cat-select.cat-new { background: rgba(249,115,22,0.25); color: #fdba74; }
+body.dark .cat-select.cat-review, body.dark .cat-select.cat-math { background: rgba(34,197,94,0.25); color: #86efac; }
+body.dark .cat-select.cat-memory { background: rgba(168,85,247,0.25); color: #d8b4fe; }
+body.dark .cat-select.cat-break, body.dark .cat-select.cat-other { background: rgba(100,116,139,0.25); color: #cbd5e1; }
+.btn-report {
+  padding: 8px 14px; border-radius: 9px; border: none;
+  background: linear-gradient(135deg, #667eea, #764ba2); color: white;
+  font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit;
+}
+.btn-report:hover { filter: brightness(1.1); }
+.ab-preview { font-size: 12px; color: var(--text2); flex: 1; }
+.ab-preview b { color: var(--brand); font-weight: 800; }
+.ab-add {
+  padding: 9px 18px; border-radius: 9px; border: 2px dashed var(--brand);
+  background: var(--brand-soft); color: var(--brand); font-size: 13px; font-weight: 700;
+  cursor: pointer; font-family: inherit; white-space: nowrap;
+}
+.ab-add:hover { background: var(--brand); color: white; }
+
+.done-toggle {
+  font-size: 12px; color: var(--text3); cursor: pointer; padding: 6px 4px;
+  text-align: center; user-select: none;
+}
+.done-toggle:hover { color: var(--brand); }
+.cat-badge.cat-review { background: #dcfce7; color: #15803d; }
+.cat-badge.cat-memory { background: #f3e8ff; color: #6b21a8; }
+.cat-badge.cat-break { background: #f1f5f9; color: #64748b; }
+.cat-badge.cat-other { background: #e0e7ff; color: #4338ca; }
+.cat-badge.cat-en { background: #dbeafe; color: #1e40af; }
+.cat-badge.cat-math { background: #dcfce7; color: #15803d; }
+.cat-badge.cat-408 { background: #fef3c7; color: #b45309; }
+.cat-badge.cat-pol { background: #fce7f3; color: #be185d; }
+body.dark .cat-badge.cat-new { background: rgba(249,115,22,0.2); color: #fdba74; }
+body.dark .cat-badge.cat-review { background: rgba(22,163,74,0.2); color: #86efac; }
+body.dark .cat-badge.cat-memory { background: rgba(147,51,234,0.2); color: #d8b4fe; }
+body.dark .cat-badge.cat-break { background: rgba(100,116,139,0.2); color: #cbd5e1; }
+body.dark .cat-badge.cat-other { background: rgba(67,56,202,0.2); color: #c7d2fe; }
+body.dark .cat-badge.cat-en { background: rgba(59,130,246,0.2); color: #93c5fd; }
+body.dark .cat-badge.cat-math { background: rgba(22,163,74,0.2); color: #86efac; }
+body.dark .cat-badge.cat-408 { background: rgba(217,119,6,0.2); color: #fcd34d; }
+body.dark .cat-badge.cat-pol { background: rgba(190,24,93,0.2); color: #fbcfe8; }
+
+/* ===== 自定义时间表（sessions）===== */
+.sessions {
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+  padding: 14px 16px;
+}
+.session-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.session {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg);
+}
+.session.now { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(102,126,234,0.15); }
+.session.done { background: rgba(16,185,129,0.06); border-color: rgba(16,185,129,0.3); }
+.session.done .session-title { text-decoration: line-through; color: var(--text3); }
+.session-icon {
+  width: 36px; height: 36px; border-radius: 8px; background: var(--brand-soft);
+  display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;
+}
+.session-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.session-title { font-size: 14px; font-weight: 600; word-break: break-word; }
+.session-meta { font-size: 11px; color: var(--text3); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.session-time {
+  font-size: 11px; font-weight: 700; color: var(--brand);
+  background: var(--brand-soft); padding: 2px 8px; border-radius: 6px;
+  font-variant-numeric: tabular-nums; flex-shrink: 0;
+}
+.session-title[contenteditable] { outline: none; border-radius: 4px; padding: 1px 4px; cursor: text; }
+.session-title[contenteditable]:focus { background: var(--brand-soft); box-shadow: 0 0 0 2px rgba(102,126,234,0.25); }
+.s-time-in { width: 96px; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 12px; font-family: inherit; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.s-dur-in { width: 52px; padding: 4px 4px; border-radius: 6px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 12px; font-family: inherit; text-align: center; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.s-time-in:focus, .s-dur-in:focus { outline: none; border-color: var(--brand); }
+.session-range { font-size: 12px; font-weight: 800; color: var(--brand); padding: 4px 2px; font-variant-numeric: tabular-nums; flex-shrink: 0; white-space: nowrap; }
+.routine-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.routine-bar button { padding: 8px 14px; border-radius: 9px; border: 1px dashed var(--brand); background: var(--brand-soft); color: var(--brand); font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
+.routine-bar button:hover { background: var(--brand); color: white; }
+.routine-bar .rb-hint { font-size: 11px; color: var(--text3); }
+.routine-bar .rb-hint b { color: var(--brand); }
+.session-duration {
+  font-size: 11px; color: var(--text2); font-variant-numeric: tabular-nums;
+  padding: 2px 8px; background: var(--bg); border-radius: 6px; border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.session-now-tag { font-size: 10px; color: var(--danger); font-weight: 700; }
+.session-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.session-cb {
+  width: 24px; height: 24px; border-radius: 7px; border: 1.5px solid var(--border);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-size: 13px; color: transparent; background: transparent; transition: all 0.15s;
+}
+.session-cb.on { background: var(--ok); border-color: var(--ok); color: white; }
+.session-del {
+  width: 22px; height: 22px; border-radius: 6px; border: none; background: transparent;
+  color: var(--text3); cursor: pointer; font-size: 13px;
+}
+.session-del:hover { color: var(--danger); background: rgba(239,68,68,0.1); }
+.add-bar {
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  padding: 10px 12px; background: var(--bg); border-radius: 10px;
+}
+.add-bar input {
+  flex: 1; min-width: 180px; padding: 7px 11px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--card); color: var(--text); font-size: 13px; font-family: inherit;
+}
+.add-bar input:focus { outline: none; border-color: var(--brand); }
+.add-bar input[type="time"] { flex: 0 0 140px; min-width: 140px; font-size: 14px; padding: 9px 10px; }
+.add-bar input[type="number"] { flex: 0 0 80px; min-width: 80px; text-align: center; font-size: 14px; padding: 9px 6px; }
+.add-bar select {
+  padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--card); color: var(--text); font-size: 12px; font-family: inherit;
+  flex-shrink: 0;
+}
+.add-bar button {
+  padding: 7px 14px; border-radius: 8px; border: none; font-family: inherit;
+  background: linear-gradient(135deg, #667eea, #764ba2); color: white;
+  font-size: 13px; font-weight: 600; cursor: pointer; flex-shrink: 0;
+}
+.add-bar button:hover { opacity: 0.9; }
+
+/* ===== 自定义任务 ===== */
+.tasks {
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+  padding: 14px 16px;
+}
+.task-list { display: flex; flex-direction: column; gap: 6px; }
+.task {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg);
+}
+.task.done { background: rgba(16,185,129,0.06); border-color: rgba(16,185,129,0.3); }
+.task.done .task-title { text-decoration: line-through; color: var(--text3); }
+.task-cb {
+  width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--border);
+  flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-size: 12px; color: transparent; background: transparent; transition: all 0.15s;
+}
+.task-cb.on { background: var(--ok); border-color: var(--ok); color: white; }
+.task-main { flex: 1; min-width: 0; }
+.task-title { font-size: 13.5px; font-weight: 500; word-break: break-word; }
+.task-meta { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.task-del {
+  width: 24px; height: 24px; border-radius: 6px; border: none; background: transparent;
+  color: var(--text3); cursor: pointer; font-size: 14px; flex-shrink: 0;
+}
+.task-del:hover { color: var(--danger); background: rgba(239,68,68,0.1); }
+.task-add {
+  display: flex; gap: 8px; margin-top: 10px;
+}
+.task-add input {
+  flex: 1; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--bg); color: var(--text); font-size: 13px; font-family: inherit; min-width: 0;
+}
+.task-add input:focus { outline: none; border-color: var(--brand); }
+.task-add button {
+  padding: 8px 16px; border-radius: 10px; border: none; font-family: inherit;
+  background: linear-gradient(135deg, #667eea, #764ba2); color: white;
+  font-size: 13px; font-weight: 600; cursor: pointer; flex-shrink: 0;
+}
+
+/* ===== 关键节点 ===== */
+.milestones {
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+  padding: 14px 16px;
+}
+.ms-list { display: flex; flex-direction: column; gap: 6px; }
+.ms-item {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg);
+  border-left: 3px solid var(--brand);
+}
+.ms-item.past { opacity: 0.5; border-left-color: var(--text3); }
+.ms-item.urgent { border-left-color: var(--danger); background: rgba(239,68,68,0.05); }
+.ms-item.soon { border-left-color: var(--warn); background: rgba(245,158,11,0.05); }
+.ms-icon {
+  width: 32px; height: 32px; border-radius: 8px; background: var(--brand-soft);
+  display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
+}
+.ms-main { flex: 1; min-width: 0; }
+.ms-name { font-size: 13.5px; font-weight: 600; }
+.ms-desc { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.ms-right { text-align: right; flex-shrink: 0; }
+.ms-date {
+  font-size: 11px; color: var(--text2); font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.ms-countdown {
+  font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums;
+  color: var(--brand); line-height: 1.2;
+}
+.ms-countdown.past { color: var(--text3); font-size: 12px; font-weight: 600; }
+.ms-countdown.urgent { color: var(--danger); }
+.ms-countdown.soon { color: var(--warn); }
+.ms-countdown small { font-size: 10px; font-weight: 600; opacity: 0.8; }
+
+/* ===== AI 顾问 ===== */
+.ai-advisor {
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+  padding: 14px 16px;
+}
+.ai-advisor-desc {
+  font-size: 12px; color: var(--text2); line-height: 1.6; margin-bottom: 12px;
+  background: var(--brand-soft); padding: 10px 12px; border-radius: 8px;
+}
+.ai-advisor-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.ai-advisor-actions button {
+  padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: transparent;
+  color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit;
+}
+.ai-advisor-actions button:hover { border-color: var(--brand); color: var(--brand); }
+.ai-advisor-actions button.primary {
+  background: linear-gradient(135deg, #667eea, #764ba2); color: white; border-color: transparent;
+}
+
+/* ===== 工具栏 ===== */
+.toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 14px; padding: 10px 16px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+}
+.toolbar-btn {
+  font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 8px;
+  border: 1px solid var(--border); background: transparent; color: var(--text2);
+  cursor: pointer; font-family: inherit; transition: all 0.15s;
+}
+.toolbar-btn:hover { border-color: var(--brand); color: var(--brand); }
+.toolbar-btn.danger:hover { border-color: var(--danger); color: var(--danger); background: rgba(239,68,68,0.08); }
+.toolbar-btn.primary {
+  background: linear-gradient(135deg, #667eea, #764ba2); color: white; border-color: transparent;
+}
+.toolbar-info { font-size: 11px; color: var(--text3); font-variant-numeric: tabular-nums; }
+
+/* ===== footer ===== */
+.foot {
+  text-align: center; font-size: 11px; color: var(--text3); margin-top: 30px;
+}
+.foot a { color: var(--brand); }
+
+/* ===== 模态框 ===== */
+.modal {
+  position: fixed; inset: 0; z-index: 200; display: none;
+  background: rgba(0,0,0,0.5); backdrop-filter: blur(3px);
+  align-items: center; justify-content: center; padding: 16px;
+}
+.modal.show { display: flex; }
+.modal-box {
+  background: var(--card); border-radius: 14px; padding: 18px 20px;
+  max-width: 520px; width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+  max-height: 80vh; overflow-y: auto;
+}
+.modal-title {
+  font-size: 15px; font-weight: 700; margin-bottom: 12px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.modal-title .close {
+  width: 26px; height: 26px; border-radius: 6px; border: none; background: var(--bg);
+  color: var(--text2); cursor: pointer; font-size: 14px;
+}
+.modal-title .close:hover { background: rgba(239,68,68,0.1); color: var(--danger); }
+.modal-form { display: flex; flex-direction: column; gap: 12px; }
+.modal-form label {
+  font-size: 12px; color: var(--text2); font-weight: 600;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.modal-form label .row {
+  display: flex; gap: 8px; align-items: center;
+}
+.modal-form label .row .flex-grow { flex: 1; min-width: 0; }
+.modal-form input, .modal-form select {
+  padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--bg); color: var(--text); font-size: 13px; font-family: inherit;
+  width: 100%; box-sizing: border-box;
+}
+.modal-form input:focus, .modal-form select:focus { outline: none; border-color: var(--brand); }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
+.modal-actions button {
+  padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border);
+  background: transparent; color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
+}
+.modal-actions button.primary {
+  background: linear-gradient(135deg, #667eea, #764ba2); color: white; border-color: transparent;
+}
+
+/* ===== 导出模态 ===== */
+.clip-body {
+  background: var(--bg); border-radius: 10px; padding: 12px;
+  font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: 12px;
+  white-space: pre-wrap; word-break: break-word; max-height: 380px; overflow-y: auto;
+  color: var(--text); line-height: 1.6;
+}
+.clip-hint { font-size: 12px; color: var(--text3); margin-top: 8px; line-height: 1.6; }
+
+/* ===== Toast ===== */
+.toast {
+  position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(20px);
+  background: var(--text); color: var(--card); padding: 10px 20px; border-radius: 10px;
+  font-size: 13px; font-weight: 600; opacity: 0; transition: all 0.3s; z-index: 300;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.success { background: var(--ok); }
+.toast.error { background: var(--danger); }
+
+@media (max-width: 640px) {
+  .hero-stats { gap: 8px; }
+  .hero-chip { min-width: 90px; padding: 8px 12px; }
+  .hero-chip .num { font-size: 20px; }
+  .add-bar { flex-direction: column; align-items: stretch; }
+  .add-bar input[type="time"] { flex: 1; min-width: 0; }
+  .session-duration, .session-time { font-size: 10px; padding: 1px 6px; }
+}
+
+/* ===== 进度登记 + 今晚待复习 ===== */
+.review-section { background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 20px; border: 1px solid var(--border); }
+.review-log-form { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.review-log-form .field { display: flex; flex-direction: column; gap: 4px; }
+.review-log-form .field label { font-size: 12px; color: var(--text2); }
+.review-log-form select, .review-log-form input { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 14px; }
+.review-log-form select { min-width: 100px; }
+.review-log-form input[type=text] { flex: 1; min-width: 120px; }
+.review-log-form button { padding: 8px 16px; border-radius: 8px; border: none; background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+.review-log-form button:hover { opacity: 0.9; }
+.review-log-form button:disabled { opacity: 0.5; cursor: not-allowed; }
+.review-today { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+.review-today-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.review-today-title { font-size: 14px; font-weight: 600; color: var(--text); }
+.review-today-count { font-size: 13px; color: var(--text2); }
+.review-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; background: var(--bg); margin-bottom: 6px; }
+.review-item .ri-icon { font-size: 16px; flex-shrink: 0; }
+.review-item .ri-info { flex: 1; min-width: 0; }
+.review-item .ri-title { font-size: 13px; color: var(--text); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.review-item .ri-meta { font-size: 11px; color: var(--text2); }
+.review-item .ri-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.review-item .ri-btn { padding: 4px 10px; border-radius: 6px; border: none; font-size: 12px; cursor: pointer; }
+.review-item .ri-done { background: #10b981; color: #fff; }
+.review-item .ri-skip { background: var(--bg); color: var(--text2); border: 1px solid var(--border); }
+.review-empty { padding: 16px; text-align: center; color: var(--text2); font-size: 13px; }
+.review-loading { padding: 16px; text-align: center; color: var(--text2); font-size: 13px; }
+.review-status { font-size: 11px; color: var(--text2); margin-top: 6px; }
+.review-status.ok { font-size: 13px; font-weight: 600; color: #10b981; }
+.review-status.err { font-size: 13px; font-weight: 600; color: #ef4444; }
+.review-status .rs-detail { display: block; margin-top: 3px; font-size: 11px; font-weight: 400; color: var(--text2); }
+.review-logged { margin-top: 14px; }
+/* 今日提交数据 按钮 */
+
+/* 列表条目 - 缩小字号 */
+.logged-item { display: flex; align-items: center; gap: 6px; padding: 5px 7px; border-radius: 5px; background: var(--bg); margin-bottom: 4px; }
+.logged-item:last-child { margin-bottom: 0; }
+.logged-item .logged-icon { font-size: 9px; padding: 2px 4px; flex-shrink: 0; border-radius: 3px; background: rgba(16,185,129,.12); color: #10b981; }
+.logged-item .logged-info { flex: 1; min-width: 0; overflow: hidden; }
+.logged-item .logged-title { font-size: 11px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.logged-item .logged-meta { font-size: 10px; color: var(--text2); margin-top: 1px; }
+.logged-item .logged-del { border: none; background: transparent; color: var(--text2); font-size: 12px; cursor: pointer; padding: 3px 6px; border-radius: 5px; flex-shrink: 0; opacity: 0.4; transition: opacity 0.15s; }
+.logged-item .logged-del:hover { background: rgba(239,68,68,.12); color: #ef4444; opacity: 1; }
+
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* ===== 主题切换按钮 ===== */
+.theme-btn {
+  width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--bg); color: var(--text); font-size: 16px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.theme-btn:hover { border-color: var(--brand); }
+
+/* ===== 空状态 ===== */
+.rc-empty { text-align: center; padding: 14px; color: var(--text3); font-size: 13px; line-height: 1.6; }
+.tasks .rc-empty { color: var(--text2); }  /* 更具体，确保不被 .tasks 覆盖 */
+.rc-empty .big { font-size: 28px; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<!-- 通用模态 -->
+<div class="modal" id="general-modal">
+  <div class="modal-box">
+    <div class="modal-title">
+      <span id="modal-title-text">操作</span>
+      <button class="close" onclick="window.__modalClose()">✕</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<!-- 导出汇报模态 -->
+<div class="modal" id="export-modal">
+  <div class="modal-box">
+    <div class="modal-title">
+      <span>📋 导出今日汇报</span>
+      <button class="close" onclick="window.__exportClose()">✕</button>
+    </div>
+    <div class="clip-body" id="export-content"></div>
+    <div class="clip-hint">复制以下内容到 AI（如 Gemini/GPT）询问明日建议，或将 JSON 反馈给我更新计划。</div>
+    <div class="modal-actions">
+      <button class="primary" onclick="window.__copyExport()">复制到剪贴板</button>
+    </div>
+  </div>
+</div>
+
+<!-- 清空数据确认模态 -->
+<div class="modal" id="reset-modal">
+  <div class="modal-box">
+    <div class="modal-title">⚠️ 清空所有数据</div>
+    <p style="font-size: 13px; color: var(--text2); line-height: 1.7; margin-bottom: 12px;">
+      这将清空：<br>
+      · 所有打卡记录<br>
+      · 所有 AI 费曼复盘对话历史<br>
+      · 所有日程计划<br>
+      · 所有自定义任务<br>
+      · 所有背诵卡片<br><br>
+      <b>保留</b>：<br>
+      · 408 考点表（与学习表共享的进度数据）
+    </p>
+    <div class="modal-actions">
+      <button onclick="window.__resetCancel()">取消</button>
+      <button class="primary" onclick="window.__resetConfirm()" style="background:var(--danger);border-color:transparent;">清空</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== 数据键 =====
+var DATA_KEY_V2 = 'kaoyan_408_v2';        // 主数据（sessions + tasks + reset 标记）
+var SPRINT_START_V2 = '2026-09-29';       // 冲刺开始（今天）
+var PLAN_END_V2 = '2026-12-18';           // 计划最后一天（公式背诵+调整心态）
+var EXAM_DATE_V2 = '2026-12-19';          // 考试日
+var API_BASE = 'https://web.lonemonk.xyz/api-review';  // 复习调度后端
+var DATA_KEY_V1 = 'kaoyan_408_study_data_v1'; // 408 考点表（保留）
+
+// 80 天冲刺 4 阶段（含冲刺准备期）
+var STAGES_V2 = [
+  { id: 's1', name: '清尾攻坚', icon: '🚀', range: ['2026-09-29', '2026-10-20'],
+    note: '数学一轮复习收尾 + 408 基础知识冲刺（10/15 完成基础转大题）' },
+  { id: 's2', name: '真题启航', icon: '📝', range: ['2026-10-21', '2026-10-31'],
+    note: '数学转真题 + 408 大题与代码（10/30 启动 408 真题）' },
+  { id: 's3', name: '真题拉练', icon: '💪', range: ['2026-11-01', '2026-11-30'],
+    note: '全科真题强化 + 政治入局' },
+  { id: 's4', name: '弱点爆破', icon: '🎯', range: ['2026-12-01', '2026-12-11'],
+    note: '查漏补缺，专攻薄弱章节' },
+  { id: 's5', name: '终极保底', icon: '🛡️', range: ['2026-12-12', '2026-12-18'],
+    note: '保底复习 + 12/18 公式背诵与心态调整' }
+];
+
+// 关键节点（倒计时）
+var MILESTONES_V2 = [
+  { date: '2026-10-15', icon: '📘', name: '408 基础收尾', desc: '结束基础知识，转大题与代码' },
+  { date: '2026-10-20', icon: '📐', name: '数学一轮清尾', desc: '约 20 天一轮，转真题' },
+  { date: '2026-10-30', icon: '📋', name: '408 真题启动', desc: '开始刷 408 历年真题' },
+  { date: '2026-11-01', icon: '📜', name: '政治入局', desc: '政治开始系统复习' },
+  { date: '2026-12-18', icon: '🧘', name: '公式背诵 · 调整心态', desc: '最后一天，轻量过公式' },
+  { date: '2026-12-19', icon: '🎯', name: '考试日', desc: '上考场' }
+];
+
+// 类别（用于时间表 session）
+var CATEGORIES = [
+  { id: 'new',     name: '新学',  icon: '📐', color: '#f97316' },
+  { id: 'review',  name: '复习',  icon: '📖', color: '#22c55e' },
+  { id: 'memory',  name: '背诵',  icon: '🧠', color: '#a855f7' },
+  { id: 'break',   name: '休息',  icon: '☕', color: '#64748b' },
+  { id: 'english', name: '英语',  icon: '📚', color: '#3b82f6' },
+  { id: 'math',    name: '数学',  icon: '📐', color: '#16a34a' },
+  { id: 'ds',      name: '数据结构', icon: '🌳', color: '#60a5fa' },
+  { id: 'os',      name: '操作系统', icon: '⚙️', color: '#f472b6' },
+  { id: 'cn',      name: '计网',   icon: '🌐', color: '#34d399' },
+  { id: 'cs',      name: '计组',   icon: '🔧', color: '#fbbf24' },
+  { id: 'politics',name: '政治',   icon: '📜', color: '#ec4899' },
+  { id: 'other',   name: '其他',  icon: '✨', color: '#94a3b8' }
+];
+
+// ===== 工具 =====
+function pad(n) { return String(n).padStart(2, '0'); }
+function getTodayStr() {
+  var t = new Date();
+  return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate());
+}
+function daysBetween(a, b) {
+  return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
+}
+function addDays(dateStr, n) {
+  var dt = new Date(dateStr + 'T00:00:00');
+  dt.setDate(dt.getDate() + n);
+  return dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate());
+}
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (ch) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+  });
+}
+function attrJsStr(s) {
+  return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'")
+    .replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+function readJson(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; }
+}
+
+// ===== 数据加载/保存 =====
+function initData() {
+  var data = readJson(DATA_KEY_V2, null);
+  if (data && data.date === getTodayStr()) return data;
+  // 新的一天：尝试从昨日快照复用
+  var snap = readJson(DATA_KEY_V2 + '_snapshot', null);
+  data = {
+    date: getTodayStr(),
+    sessions: [],
+    customTasks: [],
+    resetV1: false,
+    reviewToday: [],
+    todayLogs: [],
+    reviewStats: {logs:0,active:0,done:0,skipped:0,stale:0}
+  };
+  if (snap && (Array.isArray(snap.sessions) || Array.isArray(snap.customTasks))) {
+    // 沿用昨日计划：done 全部重置为 false
+    data.sessions = (snap.sessions || []).map(function(s) {
+      return { id: 'c' + Date.now() + '_' + Math.floor(Math.random()*1000), time: s.time, duration: s.duration, cat: s.cat, title: s.title, done: false, framework: false };
+    });
+    data.customTasks = (snap.customTasks || []).map(function(t) {
+      return { text: t.text, done: false, inferredCat: t.inferredCat, reviews: t.reviews || 0 };
+    });
+  }
+  return data;
+}
+var data = initData();
+function saveData() {
+  localStorage.setItem(DATA_KEY_V2, JSON.stringify(data));
+  // 同步存快照供次日复用（done 不存）
+  localStorage.setItem(DATA_KEY_V2 + '_snapshot', JSON.stringify({
+    date: data.date,
+    sessions: (data.sessions || []).map(function(s) {
+      return { time: s.time, duration: s.duration, cat: s.cat, title: s.title };
+    }),
+    customTasks: (data.customTasks || []).map(function(t) {
+      return { text: t.text, inferredCat: t.inferredCat, reviews: t.reviews || 0 };
+    })
+  }));
+}
+
+// ===== 清空数据 =====
+function doClearAll() {
+  localStorage.removeItem(DATA_KEY_V2);
+  localStorage.removeItem('kaoyan_daily_plan_v1');
+  localStorage.removeItem('kaoyan_408_activity_log');
+  localStorage.removeItem('kaoyan_schedule_v1');
+  localStorage.removeItem('kaoyan_hermes_history');
+  // 保留 kaoyan_408_study_data_v1（考点表）
+  data = { date: getTodayStr(), sessions: [], customTasks: [], resetV1: true };
+  saveData();
+  render();
+}
+function clearAllConfirm() {
+  openModal('⚠️ 清空所有数据',
+    '<p style="font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:12px;">' +
+    '这将清空：<br>' +
+    '· 所有时间表<br>' +
+    '· 所有自定义任务<br>' +
+    '· 所有背诵卡片<br>' +
+    '· 所有打卡记录<br><br>' +
+    '<b>保留</b>：<br>' +
+    '· 408 考点表（与学习表共享的进度数据）' +
+    '</p>' +
+    '<div class="modal-actions">' +
+    '<button onclick="window.__closeModal()">取消</button>' +
+    '<button class="primary" onclick="window.__doClearAll()" style="background:var(--danger);border-color:transparent;">清空</button>' +
+    '</div>'
+  );
+}
+
+// ===== 阶段计算 =====
+function getSprintStats() {
+  var today = getTodayStr();
+  var totalDays = daysBetween(SPRINT_START_V2, EXAM_DATE_V2);
+  var dayIndex = daysBetween(SPRINT_START_V2, today);
+  var daysLeft = daysBetween(today, EXAM_DATE_V2);
+  
+  var currentStage = null;
+  var stagePct = 0;
+  for (var i = 0; i < STAGES_V2.length; i++) {
+    var st = STAGES_V2[i];
+    if (today >= st.range[0] && today <= st.range[1]) {
+      currentStage = st;
+      var stageLen = daysBetween(st.range[0], st.range[1]) + 1;
+      stagePct = Math.min(100, Math.max(0, Math.round((daysBetween(st.range[0], today) + 1) / stageLen * 100)));
+      break;
+    }
+  }
+  
+  return {
+    dayIndex: dayIndex,
+    totalDays: totalDays,
+    daysLeft: daysLeft,
+    stage: currentStage,
+    stagePct: stagePct
+  };
+}
+
+// ===== 工具 =====
+function catById(id) {
+  for (var i = 0; i < CATEGORIES.length; i++) {
+    if (CATEGORIES[i].id === id) return CATEGORIES[i];
+  }
+  return CATEGORIES[CATEGORIES.length - 1];
+}
+function fmtClock(timeStr) {
+  if (!timeStr) return '';
+  var parts = timeStr.split(':');
+  return (parseInt(parts[0]) || 0) + ':' + (parts[1] || '00');
+}
+function fmtClockEnd(startStr, duration) {
+  if (!startStr) return '';
+  var parts = startStr.split(':');
+  var m = (parseInt(parts[0]) || 0) * 60 + (parseInt(parts[1]) || 0);
+  m += (parseInt(duration) || 0);
+  var h = Math.floor(m / 60) % 24;
+  var mm = m % 60;
+  return String(h).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+}
+// ===== 时间表操作 =====
+function addSession(time, duration, title, catId) {
+  if (!title || !title.trim()) {
+    showToast('请输入标题', 'error');
+    return;
+  }
+  data.sessions.push({
+    id: 's_' + Date.now(),
+    time: time || '',
+    duration: duration || 30,
+    title: title.trim(),
+    cat: catId || 'other',
+    done: false
+  });
+  saveData();
+  render();
+}
+function deleteSession(id) {
+  data.sessions = data.sessions.filter(function (s) { return s.id !== id; });
+  saveData();
+  render();
+}
+function toggleSession(id) {
+  data.sessions.forEach(function (s) {
+    if (s.id === id) s.done = !s.done;
+  });
+  saveData();
+  render();
+}
+function updateSession(id, field, value) {
+  data.sessions.forEach(function (s) {
+    if (s.id === id) s[field] = value;
+  });
+  saveData();
+  render();
+}
+
+// ===== 任务操作 =====
+function addTask(text) {
+  if (!text || !text.trim()) return;
+  data.customTasks.push({
+    id: 't_' + Date.now(),
+    text: text.trim(),
+    done: false,
+    addedAt: getTodayStr()
+  });
+  saveData();
+  render();
+}
+function deleteTask(idx) {
+  data.customTasks.splice(idx, 1);
+  saveData();
+  render();
+}
+function toggleTask(idx) {
+  if (!data.customTasks[idx]) return;
+  data.customTasks[idx].done = !data.customTasks[idx].done;
+  saveData();
+  render();
+}
+
+// ===== 模态操作 =====
+function openModal(title, bodyHtml) {
+  document.getElementById('modal-title-text').textContent = title;
+  document.getElementById('modal-body').innerHTML = bodyHtml;
+  document.getElementById('general-modal').classList.add('show');
+}
+function closeModal() {
+  document.getElementById('general-modal').classList.remove('show');
+}
+
+function addSessionForm() {
+  var cats = CATEGORIES.map(function (c) {
+    return '<option value="' + c.id + '">' + c.icon + ' ' + c.name + '</option>';
+  }).join('');
+  openModal('➕ 添加时间表', 
+    '<div class="modal-form">' +
+    '<label>时间<input type="time" id="add-time"></label>' +
+    '<label>时长 (分钟)<input type="number" id="add-duration" value="30" min="5" max="240" step="5"></label>' +
+    '<label>类别<select id="add-cat">' + cats + '</select></label>' +
+    '<label>标题<input type="text" id="add-title" placeholder="今天学什么？" autofocus></label>' +
+    '<div class="modal-actions">' +
+    '<button onclick="window.__closeModal()">取消</button>' +
+    '<button class="primary" onclick="window.__submitAddSession()">添加</button>' +
+    '</div></div>'
+  );
+  setTimeout(function () {
+    var inp = document.getElementById('add-time');
+    if (inp) inp.value = '08:00';
+    var title = document.getElementById('add-title');
+    if (title) title.focus();
+  }, 100);
+}
+function submitAddSession() {
+  var time = document.getElementById('add-time').value;
+  var duration = parseInt(document.getElementById('add-duration').value) || 30;
+  var cat = document.getElementById('add-cat').value;
+  var title = document.getElementById('add-title').value;
+  closeModal();
+  addSession(time, duration, title, cat);
+}
+function editSessionForm(id) {
+  var s = data.sessions.find(function (x) { return x.id === id; });
+  if (!s) return;
+  var cats = CATEGORIES.map(function (c) {
+    var sel = c.id === s.cat ? 'selected' : '';
+    return '<option value="' + c.id + '" ' + sel + '>' + c.icon + ' ' + c.name + '</option>';
+  }).join('');
+  openModal('✏️ 编辑',
+    '<div class="modal-form">' +
+    '<label>时间<input type="time" id="edit-time" value="' + (s.time || '') + '"></label>' +
+    '<label>时长 (分钟)<input type="number" id="edit-duration" value="' + (s.duration || 30) + '" min="5" max="240" step="5"></label>' +
+    '<label>类别<select id="edit-cat">' + cats + '</select></label>' +
+    '<label>标题<input type="text" id="edit-title" value="' + escapeHtml(s.title) + '"></label>' +
+    '<div class="modal-actions">' +
+    '<button onclick="window.__deleteSession(\'' + id + '\')">删除</button>' +
+    '<button onclick="window.__closeModal()">取消</button>' +
+    '<button class="primary" onclick="window.__submitEditSession(\'' + id + '\')">保存</button>' +
+    '</div></div>'
+  );
+}
+function submitEditSession(id) {
+  var s = data.sessions.find(function (x) { return x.id === id; });
+  if (!s) return;
+  s.time = document.getElementById('edit-time').value;
+  s.duration = parseInt(document.getElementById('edit-duration').value) || 30;
+  s.cat = document.getElementById('edit-cat').value;
+  s.title = document.getElementById('edit-title').value;
+  closeModal();
+  saveData();
+  render();
+}
+function confirmDeleteSession(id) {
+  openModal('🗑 删除时间表',
+    '<p style="font-size:13px;color:var(--text2);line-height:1.7;">确定要删除这个时间表吗？</p>' +
+    '<div class="modal-actions">' +
+    '<button onclick="window.__closeModal()">取消</button>' +
+    '<button class="primary" onclick="window.__doDeleteSession(\'' + id + '\')" style="background:var(--danger);border-color:transparent;">删除</button>' +
+    '</div>'
+  );
+}
+
+// ===== 作息框架（7:30 起床 → 24:00 睡）=====
+var ROUTINE = [
+  { time: '07:30', dur: 30, cat: 'break',   title: '起床洗漱' },
+  { time: '08:00', dur: 45, cat: 'math',    title: '学习 1' },
+  { time: '08:55', dur: 45, cat: 'ds',      title: '学习 2' },
+  { time: '09:50', dur: 45, cat: 'english', title: '学习 3' },
+  { time: '10:45', dur: 45, cat: 'os',      title: '学习 4' },
+  { time: '11:40', dur: 45, cat: 'cs',      title: '学习 5' },
+  { time: '12:30', dur: 80, cat: 'break',   title: '午饭 · 午休' },
+  { time: '13:50', dur: 45, cat: 'math',    title: '学习 6' },
+  { time: '14:45', dur: 45, cat: 'ds',      title: '学习 7' },
+  { time: '15:40', dur: 45, cat: 'english', title: '学习 8' },
+  { time: '16:35', dur: 45, cat: 'cn',      title: '学习 9' },
+  { time: '17:30', dur: 45, cat: 'review',  title: '学习 10' },
+  { time: '18:30', dur: 60, cat: 'break',   title: '晚饭 · 洗漱' },
+  { time: '19:30', dur: 45, cat: 'math',    title: '晚自习 1' },
+  { time: '20:25', dur: 45, cat: 'ds',      title: '晚自习 2' },
+  { time: '21:20', dur: 45, cat: 'cs',      title: '晚自习 3' },
+  { time: '22:15', dur: 45, cat: 'memory',  title: '晚自习 4' },
+  { time: '23:10', dur: 45, cat: 'review',  title: '晚自习 5' }
+];
+
+// ===== 周日自查（每周日晚 23:30 对照打勾）=====
+var WEEKLY_CHECK = [
+  { id: 'math', icon: '🧮', name: '数学二', goal: '死保 100 分', items: [
+    { t: '进度控制：本周规定的《三十讲》或 1000题 A 组任务是否按时清零？' },
+    { t: '战术执行：本周是否坚决跳过了复杂的证明题和 1000题 B/C 组？' },
+    { t: '肌肉记忆：本周是否每天都默写了泰勒展开、基本求导/积分公式？' },
+    { t: '复盘质量：本周做错的 A 组题/真题选填，我是否能直接口述错因？' }
+  ]},
+  { id: 'p408', icon: '💻', name: '408 专业课', goal: '死保 100 分', items: [
+    { t: '进度控制：本周 OS/计网 进度是否达标？没有因某个底层原理停滞整周？' },
+    { t: '战术执行：遇到数据结构代码大题、CPU 数据通路图时，是否果断跳过了？' },
+    { t: '专题抢分：本周是否训练了 4 个必考大题（OS内存/PV/计网IP/TCP拥塞）之一？' },
+    { t: '抗遗忘：本周是否利用碎片时间默写特殊矩阵公式或树节点公式？' }
+  ]},
+  { id: 'eng', icon: '🇬🇧', name: '英语二', goal: '70 分基石', items: [
+    { t: '节奏维持：本周是否严格「1天1篇阅读精读 + 间隔小三门」？没有超量也没欠账？' },
+    { t: '单词语境：每天单词背诵是否坚持？阅读中做错的关键生词是否单独摘录？' },
+    { t: '作文模板：我的专属作文模板是否又迭代一次，并能 15 分钟默写出来？' }
+  ]},
+  { id: 'pol', icon: '📕', name: '政治', goal: '60 分（10月中旬启动）', items: [
+    { t: '选择题为王：本周政治时间是否严格控制在 1-1.5 小时以内？' },
+    { t: '底线动作：是否只听核心强化课并盲刷 1000题，绝对没背主观题大段文字？' }
+  ]},
+  { id: 'mind', icon: '🧠', name: '身心执行', goal: '撑到最后', items: [
+    { t: '睡眠红线：本周是否保证每天 1:30 前进入睡眠？' },
+    { t: '焦虑阻断：本周因「很多题没做」焦虑时，是否用「算对一道基础题」的行动击碎了它？' }
+  ]}
+];
+var WEEKLY_KEY = 'kaoyan_weekly_check_v1';
+function getWeekIdx(d) {
+  var date = d ? new Date(d) : new Date();
+  var time = Math.floor(date.getTime() / 1000);
+  var day = date.getDay() === 0 ? 7 : date.getDay();
+  return Math.floor((time - 252460800 + (day - 1) * 86400) / 604800);
+}
+function getWeeklyHistory() {
+  try { return JSON.parse(localStorage.getItem(WEEKLY_KEY)) || {}; } catch (e) { return {}; }
+}
+function saveWeeklyHistory(h) { localStorage.setItem(WEEKLY_KEY, JSON.stringify(h)); }
+function weeklyTotalCount() {
+  var n = 0; WEEKLY_CHECK.forEach(function (d) { n += d.items.length; }); return n;
+}
+function weeklyStreak() {
+  var h = getWeeklyHistory();
+  var cur = getWeekIdx();
+  var n = 0;
+  for (var i = 0; i < 52; i++) {
+    var w = h[cur - i];
+    if (w && w.pct >= 80) n++;
+    else if (i === 0) continue;
+    else break;
+  }
+  return n;
+}
+
+// ===== 行内编辑：保存标题 =====
+function saveTitle(id, newText) {
+  var s = data.sessions.find(function (x) { return x.id === id; });
+  if (!s) return;
+  var clean = (newText || '').replace(/<[^>]+>/g, '').trim();
+  if (!clean) clean = s.title;
+  s.title = clean;
+  saveData();
+  render();
+}
+// ===== 行内编辑：更新时间 =====
+function updateTime(id, val) {
+  var s = data.sessions.find(function (x) { return x.id === id; });
+  if (!s) return;
+  s.time = val;
+  saveData();
+  render();
+}
+// ===== 行内编辑：更新时长 =====
+function updateDuration(id, val) {
+  var s = data.sessions.find(function (x) { return x.id === id; });
+  if (!s) return;
+  var d = parseInt(val) || 30;
+  if (d < 5) d = 5;
+  if (d > 720) d = 720;
+  s.duration = d;
+  saveData();
+  render();
+}
+// ===== 直接删除（不弹确认）=====
+function deleteSessionRow(id) {
+  data.sessions = data.sessions.filter(function (x) { return x.id !== id; });
+  saveData();
+  render();
+  showToast('已删除', 'success');
+}
+// ===== 生成作息框架 =====
+function applyRoutine() {
+  if (data.sessions.length > 0) {
+    openModal('📅 生成今日作息框架',
+      '<p style="font-size:13px;color:var(--text2);line-height:1.7;">今天已有 ' + data.sessions.length + ' 个时段。<br>生成框架将<b>覆盖</b>当前时间表（保留任务/背诵卡片/打卡记录）。<br><br>继续生成？</p>' +
+      '<div class="modal-actions">' +
+      '<button onclick="window.__closeModal()">取消</button>' +
+      '<button class="primary" onclick="window.__doApplyRoutine()">继续生成</button>' +
+      '</div>'
+    );
+  } else {
+    doApplyRoutine();
+  }
+}
+function doApplyRoutine() {
+  closeModal();
+  data.sessions = ROUTINE.map(function (r, i) {
+    return { id: 'r' + i + '_' + Date.now(), time: r.time, duration: r.dur, cat: r.cat, title: r.title, done: false, framework: true };
+  });
+  saveData();
+  render();
+  showToast('已生成今日作息框架 · ' + data.sessions.length + ' 个时段', 'success');
+}
+
+// ===== 导出今日汇报 =====
+function exportToday() {
+  var stats = getSprintStats();
+  var today = getTodayStr();
+  var sessions = data.sessions.map(function (s) {
+    return {
+      time: s.time,
+      duration: s.duration,
+      title: s.title,
+      cat: s.cat,
+      done: s.done
+    };
+  });
+  var tasks = data.customTasks.map(function (t) {
+    return { text: t.text, done: t.done };
+  });
+  var report = {
+    date: today,
+    sprint: {
+      start: SPRINT_START_V2,
+      exam: EXAM_DATE_V2,
+      day: stats.dayIndex,
+      daysLeft: stats.daysLeft,
+      stage: stats.stage ? stats.stage.name : '冲刺准备期'
+    },
+    todaySessions: sessions,
+    todayTasks: tasks,
+  };
+  document.getElementById('export-content').textContent = JSON.stringify(report, null, 2);
+  document.getElementById('export-modal').classList.add('show');
+}
+function copyExport() {
+  var text = document.getElementById('export-content').textContent;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { showToast('已复制', 'success'); });
+  } else {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); showToast('已复制', 'success'); }
+    catch (e) { showToast('复制失败', 'error'); }
+    document.body.removeChild(ta);
+  }
+}
+
+// ===== Toast =====
+function showToast(msg, type) {
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (type ? ' ' + type : '');
+  setTimeout(function () { el.className = 'toast'; }, 2200);
+}
+
+// ===== 渲染 =====
+var showDoneSessions = false;
+function render() {
+  var stats = getSprintStats();
+  var today = getTodayStr();
+  var now = new Date();
+  var nowMin = now.getHours() * 60 + now.getMinutes();
+  var week = ['日','一','二','三','四','五','六'][now.getDay()];
+  var dateTxt = (now.getMonth() + 1) + '月' + now.getDate() + '日 星期' + week;
+  var isDark = document.body.classList.contains('dark');
+  
+  // 分类今天的任务完成情况
+  var usedMin = data.sessions.filter(function(s){return s.done;}).reduce(function(a,s){return a+(s.duration||0);},0);
+  var sessionDone = data.sessions.filter(function (s) { return s.done; }).length;
+  var sessionTotal = data.sessions.length;
+  var taskDone = data.customTasks.filter(function (t) { return t.done; }).length;
+  var taskTotal = data.customTasks.length;
+  
+  var html = '';
+  
+  // hero
+  html += '<div class="hero">';
+  html += '<div class="hero-row">';
+  html += '<div><h1>📅 每日规划</h1><div class="hero-date">' + dateTxt + ' · 80 天冲刺</div></div>';
+  html += '<button class="theme-btn" onclick="window.__toggleTheme()" title="切换主题">' + (isDark ? '☀️' : '🌙') + '</button>';
+  html += '</div>';
+  html += '<div class="hero-stats">';
+  html += '<div class="hero-chip"><div class="num">Day ' + (stats.dayIndex + 1) + '<small>/' + stats.totalDays + '</small></div><div class="lbl">总天数</div></div>';
+  html += '<div class="hero-chip"><div class="num">' + stats.daysLeft + '</div><div class="lbl">天后考研</div></div>';
+  html += '<div class="hero-chip"><div class="num">' + (stats.stage ? stats.stage.icon + ' ' + stats.stage.name : '🏃 冲刺准备期') + '</div><div class="lbl">' + (stats.stage ? stats.stage.range[0].slice(5).replace('-', '.') + '–' + stats.stage.range[1].slice(5).replace('-', '.') + ' · ' : '') + stats.stagePct + '%</div></div>';
+  html += '<div class="hero-chip"><div class="num">' + usedMin + '<small>分</small></div><div class="lbl">今日已学</div></div>';
+  html += '</div>';
+  // 当前/下一个聚焦时段
+  var focusSession = null;
+  var focusNext = null;
+  var focusNextGap = null;
+  data.sessions.forEach(function (s) {
+    if (s.done || !s.time) return;
+    var p = s.time.split(':');
+    var sm = (parseInt(p[0]) || 0) * 60 + (parseInt(p[1]) || 0);
+    var em = sm + (s.duration || 30);
+    if (nowMin >= sm && nowMin < em) {
+      focusSession = s;
+    } else if (sm > nowMin) {
+      var gap = sm - nowMin;
+      if (focusNextGap === null || gap < focusNextGap) { focusNextGap = gap; focusNext = s; }
+    }
+  });
+
+  // 显示「进行中」或「下一个」时段
+  if (focusSession) {
+    var fsCat = catById(focusSession.cat);
+    var p2 = focusSession.time.split(':');
+    var sm2 = (parseInt(p2[0]) || 0) * 60 + (parseInt(p2[1]) || 0);
+    var elapsed = nowMin - sm2;
+    var pct = Math.max(0, Math.min(100, Math.round(elapsed / (focusSession.duration || 30) * 100)));
+    var leftMin = (focusSession.duration || 30) - elapsed;
+    html += '<div class="focus-session">';
+    html += '<span class="fs-icon">' + fsCat.icon + '</span>';
+    html += '<span class="fs-label">▶ 进行中</span>';
+    html += '<span class="fs-title">' + escapeHtml(focusSession.title) + '</span>';
+    html += '<span class="fs-time">' + focusSession.time + '-' + fmtClockEnd(focusSession.time, focusSession.duration) + '</span>';
+    html += '<span class="fs-left">还剩 ' + leftMin + ' 分钟</span>';
+    html += '<span class="fs-cat cat-' + focusSession.cat + '">' + fsCat.name + '</span>';
+    html += '<button class="fs-check" onclick="window.__toggleSession(\'' + String(focusSession.id) + '\')">✓ 完成</button>';
+    html += '<div class="fs-bar"><i style="width:' + pct + '%"></i></div>';
+    html += '</div>';
+  } else if (focusNext) {
+    var fnCat = catById(focusNext.cat);
+    html += '<div class="focus-session next">';
+    html += '<span class="fs-icon">' + fnCat.icon + '</span>';
+    html += '<span class="fs-label">⏭ 下一个</span>';
+    html += '<span class="fs-title">' + escapeHtml(focusNext.title) + '</span>';
+    html += '<span class="fs-time">' + focusNext.time + '-' + fmtClockEnd(focusNext.time, focusNext.duration) + '</span>';
+    html += '<span class="fs-left">' + focusNextGap + ' 分钟后开始</span>';
+    html += '<span class="fs-cat cat-' + focusNext.cat + '">' + fnCat.name + '</span>';
+    html += '</div>';
+  } else if (data.sessions.length === 0) {
+    html += '<div class="focus-session empty">';
+    html += '<span class="fs-icon">📅</span>';
+    html += '<span class="fs-title">还没有今日时间表 —— 点下方「📅 生成今日作息框架」一键生成</span>';
+    html += '</div>';
+  } else {
+    html += '<div class="focus-session empty">';
+    html += '<span class="fs-icon">🎉</span>';
+    html += '<span class="fs-title">今日时间表已全部完成</span>';
+    html += '</div>';
+  }
+  html += '</div>';  // 关闭 hero
+    html += '<div class="wrap">';
+  html += '<div class="layout">';
+  html += '<div class="main-col">';
+
+// ===== 今日进度登记 + 今晚待复习 =====
+  html += '<div class="review-section">';
+  html += '<div class="review-log-form">';
+  html += '<div class="field"><label>科目</label><select id="rv-subject">';
+  ['计网','数据结构','操作系统','计组','数学','公式','英语','政治'].forEach(function(s) {
+    html += '<option value="' + s + '">' + s + '</option>';
+  });
+  html += '</select></div>';
+  html += '<div class="field"><label>章节/内容</label><input type="text" id="rv-chapter" placeholder="如：物理层" style="flex:1;min-width:140px;"></div>';
+  html += '<div class="field"><label>类型</label><select id="rv-type"><option value="学习">学习</option><option value="背诵">背诵</option><option value="复盘">复盘</option></select></div>';
+  html += '<div class="field"><label>备注(可选)</label><input type="text" id="rv-note" placeholder="备注"></div>';
+  html += '<button onclick="window.__logProgress()" id="rv-submit">登记</button>';
+  html += '</div>';
+  html += '<div class="review-status" id="rv-status"></div>';
+  // 今日已登记（当天可见，不用等卡片到期）
+  html += '<div class="review-logged">';
+  html += '<div class="review-logged-head">';
+  html += '<span class="review-logged-title">今日已登记</span>';
+  html += '<span class="review-logged-count" id="rv-logged-count">' + (data.todayLogs ? data.todayLogs.length : 0) + ' 条</span>';
+  html += '</div>';
+  html += '<div id="rv-logged-list">' + renderLoggedItems(data.todayLogs) + '</div>';
+  html += '</div>';
+  html += '<div class="review-today">';
+  html += '<div class="review-today-head">';
+  html += '<span class="review-today-title">今日待复习</span>';
+  html += '<span class="review-today-count" id="rv-count">0 项</span>';
+  html += '</div>';
+  if (data.reviewToday.length === 0) {
+    html += '<div class="review-empty">暂无待复习项 —— 登记进度后自动生成复习计划</div>';
+  } else {
+    data.reviewToday.forEach(function(item) {
+      var icons = {'计网':'计网','数据结构':'数结','操作系统':'系统','计组':'计组','数学':'数学','公式':'公式','英语':'英语','政治':'政治'};
+      var icon = icons[item.subject] || '';
+      html += '<div class="review-item" id="rv-item-' + item.id + '">';
+      html += '<span class="ri-icon">' + icon + '</span>';
+      html += '<div class="ri-info">';
+      html += '<div class="ri-title">' + escapeHtml(item.subject + ' · ' + item.chapter) + '</div>';
+      html += '<div class="ri-meta">第 ' + (item.stage + 1) + ' 次</div>';
+      html += '</div>';
+      html += '<div class="ri-actions">';
+      html += '<button class="ri-btn ri-done" onclick="window.__markDone(' + item.id + ')">✓ 完成</button>';
+      html += '<button class="ri-btn ri-skip" onclick="window.__markSkip(' + item.id + ')">跳过</button>';
+      html += '</div>';
+      html += '</div>';
+    });
+  }
+  html += '</div>';  // review-today
+  html += '</div>';  // review-section
+
+  // ===== 周日自查 =====
+
+
+
+// ===== 周日自查 =====
+  var isSunday = now.getDay() === 0;
+  var wkIdx = getWeekIdx();
+  var wkHist = getWeeklyHistory();
+  var wkRec = wkHist[wkIdx] || null;
+  var wkTotal = weeklyTotalCount();
+  var wkDone = wkRec ? wkRec.doneCount : 0;
+  var wkPct = wkRec ? Math.round(wkRec.pct) : 0;
+  var streak = weeklyStreak();
+  html += '<div class="weekly' + (isSunday ? ' sunday' : '') + '">';
+  html += '<div class="weekly-head">';
+  html += '<div class="weekly-title">📝 周日自查 <small style="font-weight:400;color:var(--text3);font-size:11px;">' + (isSunday ? '今天 23:30 来打个勾吧' : '每周日晚 23:30 对照打勾') + '</small></div>';
+  html += '<div class="weekly-info">第 ' + wkIdx + ' 周</div>';
+  html += '</div>';
+  html += '<div class="weekly-stats">';
+  html += '<span class="weekly-pill">本周完成 <b>' + wkDone + '</b>/' + wkTotal + '</span>';
+  html += '<span class="weekly-pill">完成率 <b>' + wkPct + '%</b></span>';
+  html += '<span class="weekly-pill fire">连续达标 <b>' + streak + '</b> 周</span>';
+  html += '</div>';
+  WEEKLY_CHECK.forEach(function (dim) {
+    var dimDone = 0;
+    var dimTotal = dim.items.length;
+    dim.items.forEach(function (it, ii) {
+      if (wkRec && wkRec.items && wkRec.items[dim.id + '_' + ii]) dimDone++;
+    });
+    var allDone = dimDone === dimTotal;
+    html += '<div class="weekly-dim' + (allDone ? ' all' : '') + '">';
+    html += '<span class="weekly-dim-icon">' + dim.icon + '</span>';
+    html += '<div class="weekly-dim-body">';
+    html += '<div class="weekly-dim-name">' + dim.name + ' <span style="font-size:11px;color:var(--text3);font-weight:400;">' + dim.goal + '</span> <span class="weekly-dim-cnt' + (allDone ? ' done' : '') + '">' + dimDone + '/' + dimTotal + '</span></div>';
+    dim.items.forEach(function (it, ii) {
+      var key = dim.id + '_' + ii;
+      var checked = wkRec && wkRec.items && wkRec.items[key];
+      html += '<label class="weekly-item' + (checked ? ' checked' : '') + '"><input type="checkbox"' + (checked ? ' checked' : '') + ' onchange="window.__toggleWeeklyItem(\'' + key + '\', this.checked)"> ' + escapeHtml(it.t) + '</label>';
+    });
+    html += '</div></div>';
+  });
+  html += '<div class="weekly-actions"><button class="weekly-save" onclick="window.__saveWeekly()">✓ 保存本周自查</button></div>';
+  if (!isSunday) html += '<div class="weekly-hint">周日会自动高亮 · 平时可提前勾选</div>';
+  html += '</div>';  // 关闭 weekly
+
+  // ===== 自定义时间表 =====
+  html += '<div class="sec"><div class="sec-title">⏰ 自定义时间表 <small>点击标题/时间/时长/标签直接改</small></div>';
+  html += '<div class="sessions">';
+  html += '<div class="routine-bar">';
+  html += '<button onclick="window.__applyRoutine()">📅 生成今日作息框架</button>';
+  html += '<button onclick="window.__addSession()" title="中途插入新时段">➕ 添加时间表</button>';
+  html += '</div>';
+  html += '<div class="rb-hint" style="margin:-2px 0 10px">7:30 起床 · 8:00 学习(45min+10min休息) · 12:30 午饭午休至 13:50 · 18:30 晚饭洗漱 · 19:30-24:00 自习室</div>';
+  var allSessions = data.sessions;
+  var doneCount = allSessions.filter(function(s){return s.done;}).length;
+  var visSessions = showDoneSessions ? allSessions : allSessions.filter(function(s){return !s.done;});
+  if (!allSessions.length) {
+    html += '<div class="rc-empty" style="padding:20px"><div class="big" style="font-size:32px">📅</div>今天还没安排时间表<br><small>点上方「📅 生成今日作息框架」一键生成，或下方手动添加</small></div>';
+  } else {
+    html += '<div class="session-list">';
+    visSessions.forEach(function (s) {
+      var nowIs = false;
+      if (s.time) {
+        var parts = s.time.split(':');
+        var sMin = (parseInt(parts[0]) || 0) * 60 + (parseInt(parts[1]) || 0);
+        nowIs = nowMin >= sMin && nowMin < sMin + s.duration;
+      }
+      var cat = catById(s.cat);
+      var endT = fmtClockEnd(s.time, s.duration);
+      var id = String(s.id);
+      var catOpts = CATEGORIES.map(function (cc) {
+        return '<option value="' + cc.id + '"' + (cc.id === s.cat ? ' selected' : '') + '>' + cc.icon + ' ' + cc.name + '</option>';
+      }).join('');
+      html += '<div class="session' + (nowIs ? ' now' : '') + (s.done ? ' done' : '') + '">';
+      html += '<div class="session-icon">' + cat.icon + '</div>';
+      html += '<div class="session-main">';
+      html += '<div class="session-title" contenteditable="true" onblur="window.__saveTitle(\'' + id + '\', this.textContent)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur();}">' + escapeHtml(s.title) + '</div>';
+      html += '<div class="session-meta">';
+      html += '<select class="cat-select cat-' + cat.id + '" onchange="window.__updateCat(\'' + id + '\', this.value)" title="点击改标签">' + catOpts + '</select>';
+      if (nowIs) html += ' <span class="session-now-tag">进行中</span>';
+      html += '</div>';
+      html += '</div>';
+      html += '<input type="time" class="s-time-in" value="' + (s.time || '08:00') + '" onchange="window.__updateTime(\'' + id + '\', this.value)" step="300">';
+      html += '<input type="number" class="s-dur-in" value="' + s.duration + '" min="5" max="720" step="5" onchange="window.__updateDuration(\'' + id + '\', this.value)" title="时长(分钟)">';
+      html += '<span class="session-range">' + endT + '</span>';
+      html += '<div class="session-actions">';
+      html += '<button class="session-cb' + (s.done ? ' on' : '') + '" onclick="window.__toggleSession(\'' + id + '\')">' + (s.done ? '✓' : '○') + '</button>';
+      html += '<button class="session-del" onmousedown="event.stopPropagation();event.preventDefault();" onclick="window.__deleteSessionRow(\'' + id + '\')" title="删除">✕</button>';
+      html += '</div>';
+      html += '</div>';
+    });
+    html += '</div>';
+    if (doneCount > 0) {
+      html += '<div class="done-toggle" onclick="window.__toggleShowDone()">' + (showDoneSessions ? '🙈 隐藏已完成 (' + doneCount + ')' : '👁 显示已完成 (' + doneCount + ')') + '</div>';
+    }
+  }
+  // 添加栏：显示预览时间（最后时段结束+15min），点按钮直接生成新行
+  var lastEnd = '08:00';
+  var lastCat = 'math';
+  if (data.sessions.length > 0) {
+    var ls = data.sessions[data.sessions.length - 1];
+    lastEnd = fmtClockEnd(ls.time, ls.duration);
+    lastCat = ls.cat;
+  }
+  html += '<div class="add-bar">';
+  html += '<span class="ab-preview">⏰ 下一时段将自动排在 <b>' + lastEnd + '</b> · 默认 <b>45 分钟</b> · <b>' + (catById(lastCat) ? catById(lastCat).icon + ' ' + catById(lastCat).name : '数学') + '</b></span>';
+  html += '<button class="ab-add" onclick="window.__autoAddSession()">＋ 添加新时段</button>';
+  html += '</div>';  // add-bar
+  html += '</div>';  // 关闭 sessions
+  html += '</div>';  // 关闭时间表 sec
+  html += '</div>';  // 关闭 main-col
+  html += '<div class="side-col">';
+
+
+// ===== 自定义任务 =====
+  html += '<div class="sec"><div class="sec-title">📝 自定义任务</div>';
+  html += '<div class="tasks">';
+  if (!data.customTasks.length) {
+    html += '<div class="rc-empty" style="padding:10px"><div class="big" style="font-size:22px">📋</div>今日无自定义任务，在下方添加</div>';
+  } else {
+    html += '<div class="task-list">';
+    data.customTasks.forEach(function (t, idx) {
+      var done = !!t.done;
+      html += '<div class="task' + (done ? ' done' : '') + '">';
+      html += '<button class="task-cb' + (done ? ' on' : '') + '" onclick="window.__toggleTask(' + idx + ')">✓</button>';
+      html += '<div class="task-main">';
+      html += '<div class="task-title">' + escapeHtml(t.text) + '</div>';
+      html += '</div>';
+      html += '<button class="task-del" onclick="window.__deleteTask(' + idx + ')">✕</button>';
+      html += '</div>';
+    });
+    html += '</div>';
+  }
+  html += '<div class="task-add">';
+  html += '<input id="task-input" type="text" placeholder="添加今日任务（如：背诵 2023 真题 Part 1 单词）" onkeydown="if(event.key===\'Enter\'){window.__addTask();}">';
+  html += '<button onclick="window.__addTask()">+ 添加</button>';
+  html += '</div></div></div>';
+
+// ===== 关键节点倒计时 =====
+  html += '<div class="sec"><div class="sec-title">🎯 关键节点 <small>按你的里程碑排布</small></div>';
+  html += '<div class="milestones"><div class="ms-list">';
+  MILESTONES_V2.forEach(function (ms) {
+    var days = daysBetween(today, ms.date);
+    var isPast = days < 0;
+    var isToday = days === 0;
+    var cls = isPast ? 'past' : (days <= 7 ? 'urgent' : (days <= 20 ? 'soon' : ''));
+    var cdCls = isPast ? 'past' : (days <= 7 ? 'urgent' : (days <= 20 ? 'soon' : ''));
+    var cdTxt = isPast ? '已过' : (isToday ? '今天' : days + '<small> 天</small>');
+    html += '<div class="ms-item ' + cls + '">';
+    html += '<div class="ms-icon">' + ms.icon + '</div>';
+    html += '<div class="ms-main">';
+    html += '<div class="ms-name">' + escapeHtml(ms.name) + '</div>';
+    html += '<div class="ms-desc">' + escapeHtml(ms.desc) + '</div>';
+    html += '</div>';
+    html += '<div class="ms-right">';
+    html += '<div class="ms-date">' + ms.date.slice(5).replace('-', '.') + '</div>';
+    html += '<div class="ms-countdown ' + cdCls + '">' + cdTxt + '</div>';
+    html += '</div>';
+    html += '</div>';
+  });
+  html += '</div></div></div>';
+
+  // ===== 今日待复习卡片 =====
+  // ===== AI 顾问 =====
+  html += '<div class="sec"><div class="sec-title">🤖 AI 顾问 <small>每天可问 AI 怎么调整</small></div>';
+  html += '<div class="ai-advisor">';
+  html += '<div class="ai-advisor-desc">导出今日汇报 → 粘贴到 AI（如 Gemini/GPT）询问明日建议 → 把 AI 的建议反馈回来更新计划。AI 会根据你的考点进度、完成情况和背诵任务给出具体调整建议。</div>';
+  html += '<div class="ai-advisor-actions">';
+  html += '<button class="primary" onclick="window.__exportToday()">📋 导出今日汇报</button>';
+  html += '<button onclick="window.__hermesReport()">📊 查看考点进度</button>';
+  html += '</div>';
+  html += '</div></div>';
+  
+  
+  html += '</div>';  // 关闭 side-col
+  html += '</div>';  // 关闭 layout
+
+// ===== footer =====
+  html += '<div class="foot">数据与 <a href="考研408考点学习管理表.html">408 学习表</a> · <a href="https://mind.lonemonk.xyz/review/" target="_blank" rel="noopener">复习资料库</a> 同源共享 &nbsp;·&nbsp; 80 天冲刺 · 目标 330 分';
+  html += '<br><button class="toolbar-btn danger" style="margin-top:8px;" onclick="window.__clearAll()">⚠️ 清空所有数据</button>';
+  html += '</div>';
+  
+  html += '</div>';
+  
+  document.getElementById('app').innerHTML = html;
+  // 初始渲染不调用 __loadReviews（它定义在后面），由脚本末尾显式调用
+}
+
+// ===== AI 顾问：考点进度 =====
+function hermesReport() {
+  var appData = readJson(DATA_KEY_V1, null);
+  if (!appData || !Object.keys(appData).length) {
+    openModal('📊 考点进度', '<p style="font-size:13px;color:var(--text2);line-height:1.7;">还没有 408 考点数据。请先打开 <a href="考研408考点学习管理表.html" style="color:var(--brand);font-weight:600;">408 学习表</a> 初始化考点数据。</p>');
+    return;
+  }
+  var sheets = ['Sheet1_数据结构', 'Sheet2_计算机组成原理', 'Sheet3_操作系统', 'Sheet4_计算机网络'];
+  var display = { 'Sheet1_数据结构': '数据结构', 'Sheet2_计算机组成原理': '组成原理', 'Sheet3_操作系统': '操作系统', 'Sheet4_计算机网络': '计算机网络' };
+  var html = '<div style="display:flex;flex-direction:column;gap:10px;">';
+  sheets.forEach(function (sheet) {
+    var items = appData[sheet] || [];
+    var total = items.length;
+    var mastered = items.filter(function (it) { return it['掌握程度'] === '已掌握'; }).length;
+    var learning = items.filter(function (it) { return it['掌握程度'] === '学习中'; }).length;
+    var pct = total ? Math.round(mastered / total * 100) : 0;
+    html += '<div style="background:var(--bg);border-radius:10px;padding:10px 12px;">';
+    html += '<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;">';
+    html += '<span style="font-size:13px;font-weight:700;">' + display[sheet] + '</span>';
+    html += '<span style="font-size:16px;font-weight:800;color:var(--brand);font-variant-numeric:tabular-nums;">' + pct + '%</span>';
+    html += '</div>';
+    html += '<div style="height:6px;background:var(--border);border-radius:3px;overflow:hidden;margin-bottom:6px;">';
+    html += '<div style="height:100%;width:' + pct + '%;background:linear-gradient(90deg,#667eea,#10b981);"></div>';
+    html += '</div>';
+    html += '<div style="font-size:11px;color:var(--text3);">已掌握 <b>' + mastered + '</b> · 学习中 <b>' + learning + '</b> · 未开始 <b>' + (total - mastered - learning) + '</b> / ' + total + '</div>';
+    html += '</div>';
+  });
+  html += '</div>';
+  openModal('📊 408 考点进度（共享数据）', html);
+}
+
+// ===== 主题 =====
+function toggleTheme() {
+  var dark = document.body.classList.toggle('dark');
+  localStorage.setItem('kaoyan_408_theme', dark ? 'dark' : 'light');
+  render();
+}
+
+// ===== 桥接 =====
+window.__toggleTheme = toggleTheme;
+window.__addSession = addSessionForm;
+window.__submitAddSession = submitAddSession;
+window.__editSession = editSessionForm;
+window.__submitEditSession = submitEditSession;
+window.__deleteSession = confirmDeleteSession;
+window.__doDeleteSession = function(id) { closeModal(); deleteSession(id); };
+window.__deleteSessionRow = deleteSessionRow;
+window.__saveTitle = saveTitle;
+window.__updateTime = updateTime;
+window.__updateDuration = updateDuration;
+window.__applyRoutine = applyRoutine;
+window.__doApplyRoutine = doApplyRoutine;
+window.__toggleSession = toggleSession;
+window.__addTask = function() {
+  var inp = document.getElementById('task-input');
+  if (!inp) return;
+  var text = inp.value.trim();
+  if (!text) return;
+  addTask(text);
+  inp.value = '';
+};
+window.__toggleTask = toggleTask;
+window.__deleteTask = deleteTask;
+
+window.__openModal = openModal;
+window.__closeModal = closeModal;
+window.__modalClose = closeModal;  // 别名：HTML 里用的是 __modalClose
+window.__exportToday = exportToday;
+window.__exportClose = function() { document.getElementById('export-modal').classList.remove('show'); };
+window.__copyExport = copyExport;
+window.__hermesReport = hermesReport;
+window.__clearAll = clearAllConfirm;
+window.__doClearAll = doClearAll;
+window.__quickAddSession = function() {
+  // 兼容旧调用，转发到 autoAddSession
+  return window.__autoAddSession();
+};
+window.__autoAddSession = function() {
+  // 自动按最后时段结束时间+15min 生成新行，默认 45min，类别继承
+  var time = '08:00';
+  var duration = 45;
+  var cat = 'math';
+  if (data.sessions.length > 0) {
+    var ls = data.sessions[data.sessions.length - 1];
+    time = fmtClockEnd(ls.time, ls.duration);
+    // 往后推 15 分钟
+    var p = time.split(':');
+    var m = (parseInt(p[0]) || 0) * 60 + (parseInt(p[1]) || 0) + 15;
+    time = String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    cat = ls.cat;
+  }
+  var seq = data.sessions.length + 1;
+  var title = '学习 ' + seq;
+  addSession(time, duration, title, cat);
+  // 滚动到新行
+  setTimeout(function() {
+    var el = document.querySelector('.session-list .session:last-child');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    var titleEl = el && el.querySelector('.session-title');
+    if (titleEl) titleEl.focus();
+  }, 50);
+  showToast('已添加 · ' + time + ' 起 ' + duration + ' 分钟', 'success');
+}
+
+// 周日自查：切换勾选项
+window.__toggleWeeklyItem = function(key, checked) {
+  var wkIdx = getWeekIdx();
+  var h = getWeeklyHistory();
+  if (!h[wkIdx]) h[wkIdx] = { date: getTodayStr(), week: wkIdx, items: {}, doneCount: 0, pct: 0, savedAt: '' };
+  if (checked) h[wkIdx].items[key] = 1;
+  else delete h[wkIdx].items[key];
+  h[wkIdx].doneCount = Object.keys(h[wkIdx].items).length;
+  h[wkIdx].pct = Math.round(h[wkIdx].doneCount / weeklyTotalCount() * 100);
+  saveWeeklyHistory(h);
+  render();
+};
+// 周日自查：保存
+window.__saveWeekly = function() {
+  var wkIdx = getWeekIdx();
+  var h = getWeeklyHistory();
+  if (!h[wkIdx]) return;
+  h[wkIdx].savedAt = new Date().toISOString();
+  saveWeeklyHistory(h);
+  render();
+  showToast('本周自查已保存 · ' + h[wkIdx].doneCount + '/' + weeklyTotalCount() + ' · 完成率 ' + h[wkIdx].pct + '%', 'success');
+};
+
+// 显示已完成时间表（默认隐藏）— 定义在 render() 之前，避免首次 render 时报错
+window.__toggleShowDone = function() { showDoneSessions = !showDoneSessions; render(); };
+
+// 行内编辑：更新类别
+window.__updateCat = function(id, cat) {
+  var s = data.sessions.find(function (x) { return String(x.id) === id; });
+  if (!s) return;
+  s.cat = cat;
+  saveData();
+  render();
+};
+
+// 重置弹窗按钮
+window.__resetCancel = function() { document.getElementById('reset-modal').classList.remove('show'); };
+window.__resetConfirm = function() {
+  document.getElementById('reset-modal').classList.remove('show');
+  doClearAll();
+};
+
+// 生成今日日报（写入 localStorage + 弹窗显示）
+window.__genDailyReport = function() {
+  var today = getTodayStr();
+  var stats = getSprintStats();
+  var sessions = data.sessions.map(function (s) {
+    return { time: s.time, duration: s.duration, title: s.title, cat: s.cat, done: s.done };
+  });
+  var tasks = data.customTasks.map(function (t) {
+    return { text: t.text, done: t.done };
+  });
+  var report = {
+    date: today,
+    sprint: {
+      start: SPRINT_START_V2,
+      exam: EXAM_DATE_V2,
+      day: stats.dayIndex,
+      daysLeft: stats.daysLeft,
+      stage: stats.stage ? stats.stage.name : '冲刺准备期'
+    },
+    summary: {
+      totalSessions: sessions.length,
+      doneSessions: sessions.filter(function(s){return s.done;}).length,
+      totalTasks: tasks.length,
+      doneTasks: tasks.filter(function(t){return t.done;}).length,
+    },
+    todaySessions: sessions,
+    todayTasks: tasks,
+    generatedAt: new Date().toISOString()
+  };
+  // 存到 localStorage 供导出/查看
+  localStorage.setItem('kaoyan_daily_report_' + today, JSON.stringify(report));
+  // 写入导出框并打开
+  document.getElementById('export-content').textContent = JSON.stringify(report, null, 2);
+  document.getElementById('export-modal').classList.add('show');
+  showToast('今日日报已生成 · ' + report.summary.doneSessions + '/' + report.summary.totalSessions + ' 时段完成', 'success');
+};
+
+// 加载时恢复主题
+(function() {
+  var theme = localStorage.getItem('kaoyan_408_theme');
+  if (theme === 'dark' || !theme) document.body.classList.add('dark');
+})();
+
+// 模态框点击遮罩关闭
+(function() {
+  ['general-modal', 'export-modal', 'reset-modal'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('click', function(e) {
+      if (e.target === el) el.classList.remove('show');
+    });
+  });
+  // ESC 关闭任何打开的模态
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.modal.show').forEach(function(m) { m.classList.remove('show'); });
+    }
+  });
+})();
+
+// ===== 复习调度 API 调用 =====
+window.__loadReviews = async function() {
+  try {
+    var res = await fetch(API_BASE + '/today');
+    var data2 = await res.json();
+    data.reviewToday = data2.items || [];
+    var cnt = document.getElementById('rv-count');
+    if (cnt) cnt.textContent = data.reviewToday.length + ' 项';
+  } catch(e) {
+    console.warn('loadReviews failed:', e);
+    var st = document.getElementById('rv-status');
+    if (st) { st.className = 'review-status err'; st.textContent = '后端未连接，稍后自动重试'; }
+  }
+};
+
+// 今日已登记列表渲染（render 与局部刷新共用）
+function renderLoggedItems(arr) {
+  if (!arr || arr.length === 0) {
+    return '<div class="logged-empty">今天还没登记</div>';
+  }
+  var icons = {'计网':'计网','数据结构':'数结','操作系统':'系统','计组':'计组','数学':'数学','公式':'公式','英语':'英语','政治':'政治'};
+  var html = '';
+  arr.slice().reverse().forEach(function(lg) {
+    var icon = icons[lg.subject] || '';
+    html += '<div class="logged-item">';
+    html += '<span class="logged-icon">' + icon + '</span>';
+    html += '<div class="logged-info">';
+    html += '<div class="logged-title">' + escapeHtml(lg.subject + ' · ' + escapeHtml(lg.chapter)) + '</div>';
+    html += '<div class="logged-meta">' + escapeHtml(lg.log_type) + (lg.note ? ' · ' + escapeHtml(lg.note) : '') + '</div>';
+    html += '</div>';
+    html += '<button class="logged-del" onclick="event.stopPropagation();window.__delLog(' + lg.id + ')" title="删除">✕</button>';
+    html += '</div>';
+  });
+  return html;
+}
+
+// 加载今日已登记日志（当天立即可见，不等卡片到期）
+window.__loadTodayLogs = async function() {
+  try {
+    var res = await fetch(API_BASE + '/logs?limit=50&log_date=' + getTodayStr());
+    var arr = await res.json();
+    data.todayLogs = Array.isArray(arr) ? arr : [];
+  } catch(e) {
+    console.warn('loadTodayLogs failed:', e);
+  }
+    var cnt = document.getElementById('rv-logged-count');
+  if (cnt) cnt.textContent = (data.todayLogs ? data.todayLogs.length : 0) + ' 条';
+  var list = document.getElementById('rv-logged-list');
+  if (list) list.innerHTML = renderLoggedItems(data.todayLogs);
+};
+
+
+// 删除一条日志（连带其复习卡）
+window.__delLog = async function(logId) {
+  if (!confirm('删除这条登记记录及其复习计划？')) return;
+  try {
+    await fetch(API_BASE + '/log/' + logId, { method: 'DELETE' });
+    data.todayLogs = (data.todayLogs || []).filter(function(l) { return l.id !== logId; });
+    render();
+    window.__loadReviews();
+
+  } catch(e) {
+    console.warn('delLog failed:', e);
+    alert('删除失败：' + e.message);
+  }
+};
+
+// 初始渲染 + 加载复习数据
+render();
+try { window.__loadReviews(); } catch(e) { console.warn('init loadReviews:', e); }
+try { window.__loadTodayLogs(); } catch(e) { console.warn('init loadTodayLogs:', e); }
+// 每分钟刷新聚焦条
+setInterval(function() { render(); }, 60000);
+
+window.__logProgress = async function() {
+  var subject = document.getElementById('rv-subject').value;
+  var chapter = document.getElementById('rv-chapter').value.trim();
+  var log_type = document.getElementById('rv-type').value;
+  var note = document.getElementById('rv-note').value.trim();
+  if (!chapter) {
+    alert('请填写章节/内容');
+    return;
+  }
+  var btn = document.getElementById('rv-submit');
+  btn.disabled = true;
+  btn.textContent = '提交中...';
+  try {
+    var res = await fetch(API_BASE + '/log', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({subject: subject, chapter: chapter, log_type: log_type, note: note})
+    });
+    var result = await res.json();
+    if (result.log_id) {
+      document.getElementById('rv-chapter').value = '';
+      document.getElementById('rv-note').value = '';
+      await window.__loadTodayLogs();
+      render();
+      window.__loadReviews();
+      var statusEl = document.getElementById('rv-status');
+      if (statusEl) {
+        if (result.cards_created > 0) {
+          var plan = result.review_plan || [];
+          var planTxt = plan.length ? plan.join('、') : '';
+          statusEl.className = 'review-status ok';
+          statusEl.innerHTML = '已登记「' + escapeHtml(subject + ' · ' + chapter) + '」— 自动生成 ' + result.cards_created + ' 张复习卡<span class="rs-detail">下次复习：' + escapeHtml(planTxt) + '（第 1 次 ' + (result.first_review || '') + '）</span>';
+          // 提交后弹窗反馈
+          window.__openLoggedModal(result.log_id);
+        } else {
+          statusEl.className = 'review-status ok';
+          statusEl.textContent = '已记录「' + subject + ' · ' + chapter + '」（复盘不生成复习卡）';
+        }
+      }
+    } else {
+      var st2 = document.getElementById('rv-status');
+      if (st2) { st2.className = 'review-status err'; st2.textContent = '⚠️ 提交失败：服务返回异常'; }
+    }
+  } catch(e) {
+    console.warn('logProgress failed:', e);
+    var statusEl = document.getElementById('rv-status');
+    if (statusEl) { statusEl.className = 'review-status err'; statusEl.textContent = '提交失败：' + e.message; }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '登记';
+  }
+};
+
+window.__markDone = async function(cardId) {
+  try {
+    await fetch(API_BASE + '/done/' + cardId, {method: 'POST'});
+    window.__loadReviews();
+  } catch(e) {
+    console.warn('markDone failed:', e);
+  }
+};
+
+window.__markSkip = async function(cardId) {
+  try {
+    await fetch(API_BASE + '/skip/' + cardId, {method: 'POST'});
+    window.__loadReviews();
+  } catch(e) {
+    console.warn('markSkip failed:', e);
+  }
+};
+</script>
+</body>
+</html>

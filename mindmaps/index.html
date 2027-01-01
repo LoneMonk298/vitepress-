@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>408 思维导图</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{--bg:#f5f6f8;--card:#fff;--text:#1f2937;--text2:#6b7280;--bd:#e5e7eb;--pri:#667eea}
+  html.dark{--bg:#16171a;--card:#202127;--text:#e5e7eb;--text2:#9ca3af;--bd:#33353d}
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden}
+  .app{display:flex;height:100vh}
+  .sidebar{width:260px;background:var(--card);border-right:1px solid var(--bd);display:flex;flex-direction:column;transition:margin-left .2s}
+  .sidebar.hide{margin-left:-260px}
+  .side-h{padding:16px;font-weight:700;font-size:15px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center}
+  .side-h small{font-weight:400;color:var(--text2);font-size:11px}
+  .side-list{flex:1;overflow-y:auto;padding:8px}
+  .grp{margin-bottom:10px}
+  .grp-t{font-size:12px;color:var(--text2);padding:8px 10px 4px;font-weight:600;letter-spacing:.5px}
+  .ch{padding:8px 10px;border-radius:7px;cursor:pointer;font-size:13.5px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .ch:hover{background:var(--bg)}
+  .ch.on{background:linear-gradient(135deg,#667eea22,#764ba222);color:var(--pri);font-weight:600}
+  .ch .n{font-size:11px;color:var(--text2)}
+  .ch .dot{width:6px;height:6px;border-radius:50%;background:#f59e0b;flex:none;display:none}
+  .ch.edited .dot{display:block}
+  .main{flex:1;display:flex;flex-direction:column;position:relative;min-width:0}
+  .topbar{height:52px;background:var(--card);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:8px;padding:0 14px;flex:none}
+  .topbar .t{font-weight:600;font-size:14px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  button{font-family:inherit;font-size:12.5px;padding:7px 12px;border-radius:7px;border:1px solid var(--bd);background:var(--card);color:var(--text);cursor:pointer}
+  button:hover{border-color:var(--pri);color:var(--pri)}
+  
+.sync-status{display:none;padding:10px 12px;border-radius:8px;margin-bottom:14px;font-size:13px;line-height:1.5;word-break:break-word}
+.sync-status.show{display:block}
+.sync-status.info{background:#e6f0fb;color:#1b6fb8;border:1px solid #b6d6f2}
+.sync-status.success{background:#e7f6ec;color:#137a3e;border:1px solid #a8dfbd}
+.sync-status.error{background:#fdeaea;color:#c0392b;border:1px solid #f3c0c0}
+[data-theme="dark"] .sync-status.info{background:#152838;color:#7fb8e8;border-color:#254a68}
+[data-theme="dark"] .sync-status.success{background:#15301f;color:#6fce93;border-color:#2a5a3c}
+[data-theme="dark"] .sync-status.error{background:#331616;color:#f0908a;border-color:#5e2b2b}
+button.pri{background:var(--pri);color:#fff;border-color:var(--pri)}
+  button.pri:hover{opacity:.9;color:#fff}
+  .ico{padding:7px 10px;font-size:15px}
+  #find{padding:6px 10px;border:1px solid var(--bd);border-radius:7px;background:var(--bg);color:var(--text);font-size:12.5px;font-family:inherit;width:150px}
+  #map{flex:1;min-height:0;background:var(--bg)}
+  .mob-mask{display:none}
+  .status{position:absolute;left:14px;bottom:12px;font-size:12px;color:var(--text2);background:var(--card);padding:6px 12px;border-radius:20px;box-shadow:0 2px 8px #0001;max-width:70%}
+  .modal{position:fixed;inset:0;background:#0007;display:none;align-items:center;justify-content:center;z-index:99;padding:16px}
+  .modal.show{display:flex}
+  .mbox{background:var(--card);border-radius:12px;padding:22px;width:100%;max-width:420px}
+  .mbox h3{font-size:16px;margin-bottom:6px}
+  .mbox p{font-size:12.5px;color:var(--text2);margin-bottom:14px;line-height:1.6}
+  .mbox label{display:block;font-size:12px;color:var(--text2);margin:10px 0 4px}
+  .mbox input{width:100%;padding:8px 10px;border:1px solid var(--bd);border-radius:7px;background:var(--bg);color:var(--text);font-size:13px;font-family:inherit}
+  .mbox .row{display:flex;gap:8px;margin-top:18px}
+  .mbox .row button{flex:1;padding:9px}
+  @keyframes mmPulse{0%,100%{outline:3px solid rgba(250,204,21,.95);outline-offset:2px}50%{outline:3px solid rgba(250,204,21,.2);outline-offset:6px}}
+  .mm-hit{animation:mmPulse 1.2s ease-in-out 4}
+  @media(max-width:768px){
+    .sidebar{position:absolute;z-index:20;height:100%;box-shadow:4px 0 16px #0002}
+    .mob-mask{display:block;position:absolute;inset:0;background:#0004;z-index:10}
+    .mob-mask.hide{display:none}
+    .topbar .t{font-size:13px}
+    #find{width:110px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar hide" id="sidebar">
+    <div class="side-h"><span>408 思维导图</span><small id="cnt"></small></div>
+    <div class="side-list" id="list"></div>
+  </aside>
+  <div class="mob-mask hide" id="mask"></div>
+  <main class="main">
+    <div class="topbar">
+      <button class="ico" id="btnSide">&#9776;</button>
+      <span class="t" id="cur">请选择章节</span>
+      <input id="find" placeholder="搜索节点…">
+      <button id="btnFit">居中</button>
+      <button id="btnReset">恢复原版</button>
+      <button class="pri" id="btnSync">云同步</button>
+    </div>
+    <div id="map"></div>
+    <div class="status" id="status">选择左侧章节开始</div>
+  </main>
+</div>
+
+<div class="modal" id="modal">
+  <div class="mbox">
+    <h3>☁️ 云同步</h3>
+    <p>登录后自动增量同步到自建服务（Fastify + MySQL）。未登录时编辑只存在本机，功能不受影响。</p>
+
+    <div id="sync-status" class="sync-status"></div>
+
+    <div id="auth-anon">
+      <label>账号</label>
+      <input autocomplete="username" data-lpignore="true" spellcheck="false" type="text" id="acc-user" placeholder="账号">
+      <label>密码</label>
+      <input autocomplete="current-password" data-lpignore="true" spellcheck="false" type="password" id="acc-pass" placeholder="密码（至少 8 位）">
+      <div class="row"><button class="pri" id="btnLogin">登录</button><button id="btnRegister">注册</button></div>
+    </div>
+
+    <div id="auth-on" style="display:none">
+      <p style="margin-bottom:12px">已登录：<b id="acc-name">-</b></p>
+      <div class="row"><button id="btnPullAll">⬇️ 拉取云端</button><button class="pri" id="btnPushAll">⬆️ 推送本机</button></div>
+      <div class="row"><button id="btnLogout">退出登录</button></div>
+    </div>
+
+    <div id="sync-last-time" style="font-size:12px;color:var(--text2);margin-top:12px"></div>
+
+    <p style="font-size:12px;color:var(--text2);line-height:1.7;margin:10px 0 0">
+      编辑即时存本机，登录后约 2 秒自动推这一章；两端都改过会弹窗让你决定用哪一份。
+    </p>
+
+    <div class="row"><button id="btnClose">关闭</button></div>
+  </div>
+</div>
+
+<script src="./vendor/mind-elixir.global.js"></script>
+<script src="./api.js"></script>
+<script>
+(function(){
+var LS_CFG='mm408_cfg', LS_PFX='mm408:';
+var mind=null, curFile=null, curChapter='', curSheet='', index=[], timer=null, lastHit=null;
+
+function $(id){ return document.getElementById(id); }
+function isDark(){ return document.documentElement.classList.contains('dark')||window.matchMedia('(prefers-color-scheme:dark)').matches; }
+if(isDark()) document.documentElement.classList.add('dark');
+
+function setStatus(t,keep){
+  $('status').textContent=t;
+  if(keep) return;
+  clearTimeout(timer); timer=setTimeout(function(){ $('status').textContent=''; },4000);
+}
+function edited(f){ return isDirty(f) || (!authUser && !!localStorage.getItem(LS_PFX+f)); }
+
+function loadScript(src){
+  return new Promise(function(res,rej){
+    var s=document.createElement('script');
+    s.src=src;
+    s.onload=function(){ if(s.parentNode) s.parentNode.removeChild(s); res(); };
+    s.onerror=function(){ rej(new Error('无法加载 '+src)); };
+    document.head.appendChild(s);
+  });
+}
+
+/* ---------- 模糊匹配 ---------- */
+function norm(s){
+  return String(s||'')
+    .replace(/[\s\u3000]/g,'')
+    .replace(/[·、，,。.：:；;()（）\[\]【】《》""''"'"'\/\\\-—_]/g,'')
+    .toLowerCase();
+}
+function matchScore(topic, kw, loose){
+  var a=norm(topic), b=norm(kw);
+  if(!a||!b) return 0;
+  if(a===b) return 1000;
+  if(a.indexOf(b)>=0) return 600 + Math.min(b.length,40)*4;
+  if(b.indexOf(a)>=0) return 450 + Math.min(a.length,40)*4;
+  var set={}, i, hit=0;
+  for(i=0;i<b.length;i++) set[b[i]]=1;
+  for(i=0;i<a.length;i++) if(set[a[i]]) hit++;
+  var r = hit/Math.max(a.length,b.length);
+  if(r>=0.55) return Math.round(400*r);
+  /* 宽松模式（仅拆词时启用）：字符全包含 */
+  if(loose && b.length>=4){
+    var all=true;
+    for(i=0;i<b.length;i++){ if(a.indexOf(b[i])<0){ all=false; break; } }
+    if(all) return 250 + Math.min(b.length,20)*3;
+  }
+  return 0;
+}
+function splitKeywords(kw){
+  return String(kw||'').split(/[\u548c\u4e0e\u53ca\u3001,+;\uff1b]/)
+    .map(function(s){ return s.trim(); })
+    .filter(function(s){ return norm(s).length>=3; });
+}
+function locateOne(rootNode, kw, loose){
+  var best=null;
+  (function walk(n, path){
+    if(!n) return;
+    var sc=matchScore(n.topic, kw, loose);
+    if(sc>0){
+      var cand={node:n, path:path.concat([n]), score:sc, depth:path.length};
+      if(!best || cand.score>best.score || (cand.score>=best.score*0.95 && cand.depth>best.depth)) best=cand;
+    }
+    var ch=n.children||[];
+    for(var i=0;i<ch.length;i++) walk(ch[i], path.concat([n]));
+  })(rootNode, []);
+  return best;
+}
+function locateInData(rootNode, keyword){
+  var full = locateOne(rootNode, keyword, false);
+  if(full) return full;
+  var best=null, subs=splitKeywords(keyword);
+  for(var i=0;i<subs.length;i++){
+    var r = locateOne(rootNode, subs[i], true);
+    if(r && (!best || r.score>best.score)) best=r;
+  }
+  return best;
+}
+function applyFocus(rootNode, hit){
+  var onPath={};
+  for(var i=0;i<hit.path.length;i++) onPath[hit.path[i].id]=1;
+  (function walk(n, depth){
+    if(n.children && n.children.length){
+      n.expanded = (depth < 2) || !!onPath[n.id];
+    }
+    var ch=n.children||[];
+    for(var j=0;j<ch.length;j++) walk(ch[j], depth+1);
+  })(rootNode, 0);
+  hit.node.style = Object.assign({}, hit.node.style||{}, {
+    background:'#fde047', color:'#1f2937', fontWeight:'600', border:'2px solid #eab308'
+  });
+}
+function focusNodeElement(nodeId){
+  setTimeout(function(){
+    var el=document.querySelector('[data-nodeid="'+nodeId+'"]');
+    if(!el) return;
+    try{ el.scrollIntoView({block:'center', inline:'center', behavior:'smooth'}); }catch(e){}
+    el.classList.add('mm-hit');
+  }, 500);
+}
+
+/* ---------- 导图 ---------- */
+function initMind(data){
+  if(mind){ try{ mind.destroy(); }catch(e){} }
+  mind=new MindElixir({
+    el:'#map', direction:MindElixir.RIGHT, draggable:true, editable:true,
+    contextMenu:true, toolBar:true, keypress:true, overflowHidden:false,
+    theme: isDark()? MindElixir.DARK_THEME : MindElixir.THEME
+  });
+  mind.init(data);
+  if(mind.toCenter) mind.toCenter();
+  mind.bus.addListener('operation', function(){ queueSave(); });
+}
+function queueSave(){
+  if(!curFile) return;
+  clearTimeout(queueSave._t);
+  queueSave._t=setTimeout(function(){
+    try{
+      localStorage.setItem(LS_PFX+curFile, JSON.stringify(mind.getData()));
+      setDirty(curFile,true);
+      setStatus('已自动保存到本机',true);
+      var els=document.querySelectorAll('.ch');
+      for(var i=0;i<els.length;i++) if(els[i].dataset.f===curFile) els[i].classList.add('edited');
+      schedulePush(curFile);
+    }catch(e){ setStatus('保存失败：'+e.message); }
+  },800);
+}
+
+function loadChapter(item, keyword, opts){
+  curFile=item.file; curChapter=item.chapter; curSheet=item.sheet;
+  $('cur').textContent=item.sheet+' · '+item.chapter + (keyword? ' · 定位「'+keyword+'」':'');
+  var els=document.querySelectorAll('.ch');
+  for(var i=0;i<els.length;i++) els[i].classList.toggle('on', els[i].dataset.f===curFile);
+  $('sidebar').classList.add('hide'); $('mask').classList.add('hide');
+  try{
+    var hh='#'+item.file+(keyword? '|'+encodeURIComponent(keyword):'');
+    if(location.hash!==hh) history.replaceState(null,'',hh);
+  }catch(e){}
+  setStatus('加载中…',true);
+
+  function render(data, label){
+    var hit=null;
+    if(keyword){
+      try{ hit=locateInData(data.nodeData, keyword); }catch(e){ hit=null; }
+      if(hit){ applyFocus(data.nodeData, hit); lastHit=hit; } else lastHit=null;
+    } else lastHit=null;
+    initMind(data);
+    if(hit) focusNodeElement(hit.node.id);
+    var msg=label;
+    if(keyword){
+      msg += hit ? ' · 已定位「'+String(hit.node.topic).slice(0,18)+'」' : ' · 未找到「'+keyword+'」，显示整章';
+    }
+    setStatus(msg, true);
+  }
+
+  var local=localStorage.getItem(LS_PFX+item.file);
+  if(local){ try{ render(JSON.parse(local),'已载入本机编辑版本'); if(!(opts&&opts.nocheck)) remoteCheck(item.file); return; }catch(e){} }
+  window.MM_DATA=null;
+  loadScript('./data/'+item.file+'.js').then(function(){
+    if(!window.MM_DATA){ setStatus('数据为空'); return; }
+    render(window.MM_DATA, '已载入原版 · 共 '+item.nodes+' 个节点');
+    if(!(opts&&opts.nocheck)) remoteCheck(item.file);
+  }).catch(function(e){ setStatus('加载失败：'+e.message); });
+}
+
+function renderList(){
+  var list=$('list'), bySheet={}, order=[], i;
+  for(i=0;i<index.length;i++){
+    var it=index[i];
+    if(!bySheet[it.sheet]){ bySheet[it.sheet]=[]; order.push(it.sheet); }
+    bySheet[it.sheet].push(it);
+  }
+  $('cnt').textContent=index.length+' 章';
+  var h='';
+  for(var k=0;k<order.length;k++){
+    var s=order[k];
+    h+='<div class="grp"><div class="grp-t">'+s+'</div>';
+    for(i=0;i<bySheet[s].length;i++){
+      var t=bySheet[s][i];
+      h+='<div class="ch'+(edited(t.file)?' edited':'')+'" data-f="'+t.file+'" data-s="'+t.sheet+'" data-c="'+t.chapter+'" data-n="'+t.nodes+'">'
+        +'<span>'+t.chapter+'</span><span class="n">'+t.nodes+'</span><span class="dot"></span></div>';
+    }
+    h+='</div>';
+  }
+  list.innerHTML=h;
+  var els=list.querySelectorAll('.ch');
+  for(i=0;i<els.length;i++){
+    els[i].onclick=(function(el){ return function(){
+      loadChapter({sheet:el.dataset.s, chapter:el.dataset.c, file:el.dataset.f, nodes:el.dataset.n}, '');
+    };})(els[i]);
+  }
+}
+
+// ===== 云同步：自建 API（server/ + MySQL）=====
+// 原则：本地优先。编辑先落 localStorage，再按 rev 增量推/拉；未登录时纯本地，功能不退化。
+var LS_REV = 'mm408_rev:', LS_DIRTY = 'mm408_dirty:', LS_SYNC_TIME = 'mm408_last_sync';
+var authUser = null, metaCache = null, listCache = { at: 0, map: null }, pushTimers = {};
+
+function updateSyncStatus(type, message) {
+  var el = $('sync-status');
+  if (!el) return;
+  el.className = 'sync-status' + (type ? ' ' + type : '');
+  el.textContent = message || '';
+  el.classList.toggle('show', !!message);
+}
+function revOf(file) { return Number(localStorage.getItem(LS_REV + file) || 0); }
+function setRev(file, rev) { localStorage.setItem(LS_REV + file, String(rev || 0)); }
+function isDirty(file) { return localStorage.getItem(LS_DIRTY + file) === '1'; }
+function setDirty(file, on) {
+  if (on) localStorage.setItem(LS_DIRTY + file, '1');
+  else localStorage.removeItem(LS_DIRTY + file);
+}
+function chapterMeta(file) {
+  for (var i = 0; i < index.length; i++) if (index[i].file === file) return index[i];
+  return null;
+}
+function docTitle(file) {
+  var it = chapterMeta(file);
+  return it ? (it.sheet + ' · ' + it.chapter) : file;
+}
+function editedFiles() {
+  var out = [];
+  for (var k in localStorage) if (k.indexOf(LS_PFX) === 0) out.push(k.slice(LS_PFX.length));
+  return out.sort();
+}
+function markSyncTime() {
+  var now = new Date().toLocaleString('zh-CN');
+  localStorage.setItem(LS_SYNC_TIME, now);
+  if ($('sync-last-time')) $('sync-last-time').textContent = '上次同步: ' + now;
+}
+
+function renderAuth() {
+  if (!$('auth-anon')) return;
+  $('auth-anon').style.display = authUser ? 'none' : 'block';
+  $('auth-on').style.display = authUser ? 'block' : 'none';
+  if (authUser) $('acc-name').textContent = authUser.displayName || authUser.username;
+  var b = $('btnSync');
+  if (b) b.title = authUser ? ('已登录：' + authUser.username) : '未登录，只保存在本机';
+}
+
+async function refreshMe() {
+  if (!window.MMApi) return null;
+  var r = await MMApi.me();
+  authUser = r.ok ? r.data.user : null;
+  renderAuth();
+  return authUser;
+}
+
+async function ensureMeta() {
+  if (metaCache) return metaCache;
+  var r = await MMApi.meta();
+  metaCache = r.ok ? r.data : { allowRegister: false };
+  return metaCache;
+}
+
+// 只拉元信息（key / rev），缓存 30 秒；打开章节时用它对账
+async function ensureList(force) {
+  var now = Date.now();
+  if (!force && listCache.map && now - listCache.at < 30000) return listCache.map;
+  var r = await MMApi.list('mindmap');
+  if (!r.ok) {
+    if (r.status === 401) { authUser = null; renderAuth(); }
+    return null;
+  }
+  var map = {};
+  (r.data.docs || []).forEach(function (d) { map[d.key] = d; });
+  listCache = { at: now, map: map };
+  return map;
+}
+
+async function doLogin() {
+  var u = $('acc-user').value.trim(), p = $('acc-pass').value;
+  if (!u || !p) { updateSyncStatus('error', '请填写账号和密码'); return; }
+  updateSyncStatus('info', '正在登录…');
+  var r = await MMApi.login(u, p);
+  if (!r.ok) { updateSyncStatus('error', r.message || ('登录失败（' + r.status + '）')); return; }
+  authUser = r.data.user;
+  $('acc-pass').value = '';
+  listCache = { at: 0, map: null };
+  renderAuth();
+  updateSyncStatus('success', '✓ 已登录：' + (authUser.displayName || authUser.username));
+  await pullAll(true);
+}
+
+async function doRegister() {
+  var u = $('acc-user').value.trim(), p = $('acc-pass').value;
+  if (!u || !p) { updateSyncStatus('error', '先填账号和密码（至少 8 位）再注册'); return; }
+  updateSyncStatus('info', '正在注册…');
+  var r = await MMApi.register(u, p);
+  if (!r.ok) { updateSyncStatus('error', r.message || ('注册失败（' + r.status + '）')); return; }
+  authUser = r.data.user;
+  $('acc-pass').value = '';
+  listCache = { at: 0, map: null };
+  renderAuth();
+  updateSyncStatus('success', '✓ 注册成功并已登录');
+}
+
+async function doLogout() {
+  await MMApi.logout();
+  authUser = null;
+  listCache = { at: 0, map: null };
+  renderAuth();
+  updateSyncStatus('info', '已退出登录，编辑只保存在本机');
+}
+
+// 推送单章：baseRev 对不上就返回冲突，不擅自覆盖
+async function pushDoc(file) {
+  if (!authUser) return { skipped: true };
+  var raw = localStorage.getItem(LS_PFX + file);
+  if (!raw) return { skipped: true };
+  var sentRev = revOf(file);
+  var r = await MMApi.put(file, { content: raw, kind: 'mindmap', title: docTitle(file), baseRev: sentRev });
+  if (r.ok) {
+    setRev(file, r.data.rev);
+    setDirty(file, false);
+    if (listCache.map) listCache.map[file] = { key: file, rev: Number(r.data.rev) };
+    return { ok: true, rev: r.data.rev };
+  }
+  if (r.status === 401) { authUser = null; renderAuth(); return { ok: false, error: 'unauthorized' }; }
+  if (r.status === 409) return { conflict: true, serverRev: r.data.serverRev || 0 };
+  return { ok: false, error: r.error, message: r.message };
+}
+
+async function forcePush(file) {
+  var raw = localStorage.getItem(LS_PFX + file);
+  if (!raw) return { skipped: true };
+  var r = await MMApi.put(file, { content: raw, kind: 'mindmap', title: docTitle(file), baseRev: revOf(file), force: true });
+  if (r.ok) {
+    setRev(file, r.data.rev);
+    setDirty(file, false);
+    if (listCache.map) listCache.map[file] = { key: file, rev: Number(r.data.rev) };
+    return { ok: true, rev: r.data.rev };
+  }
+  return { ok: false, error: r.error, message: r.message };
+}
+
+// 拉取单章
+async function pullDoc(file) {
+  var r = await MMApi.get(file);
+  if (!r.ok) {
+    if (r.status === 404) return { ok: true, empty: true };
+    if (r.status === 401) { authUser = null; renderAuth(); }
+    return { ok: false, error: r.error };
+  }
+  var doc = r.data.doc;
+  localStorage.setItem(LS_PFX + file, doc.content);
+  setRev(file, doc.rev);
+  setDirty(file, false);
+  if (listCache.map) listCache.map[file] = { key: file, rev: Number(doc.rev) };
+  return { ok: true, changed: true, rev: Number(doc.rev) };
+}
+
+async function pushAll() {
+  if (!authUser) { updateSyncStatus('error', '请先登录'); return; }
+  var files = editedFiles();
+  if (!files.length) { updateSyncStatus('error', '本机还没有编辑过任何章节'); return; }
+  updateSyncStatus('info', '正在推送 ' + files.length + ' 个章节…');
+  var ok = 0, conflicts = [], errs = [];
+  for (var i = 0; i < files.length; i++) {
+    var res = await pushDoc(files[i]);
+    if (res.ok || res.skipped) ok++;
+    else if (res.conflict) conflicts.push(files[i]);
+    else if (res.error === 'unauthorized') { updateSyncStatus('error', '登录已失效，请重新登录'); return; }
+    else errs.push(docTitle(files[i]) + '：' + (res.message || res.error));
+  }
+  if (conflicts.length) {
+    var names = conflicts.map(function (f) { return '「' + docTitle(f) + '」'; }).join('、');
+    if (confirm('以下章节云端已有更新：\n' + names + '\n\n确定用本机版本覆盖云端？取消则保留云端，下次打开该章会拉取。')) {
+      var forced = 0;
+      for (var j = 0; j < conflicts.length; j++) {
+        var f2 = await forcePush(conflicts[j]);
+        if (f2.ok) forced++;
+      }
+      ok += forced;
+      conflicts = [];
+    }
+  }
+  markSyncTime();
+  listCache = { at: 0, map: null };
+  var msg = '✓ 推送完成：成功 ' + ok + ' 章';
+  if (conflicts.length) msg += '，待处理冲突 ' + conflicts.length + ' 章';
+  if (errs.length) msg += '，失败 ' + errs.length + ' 章（' + errs[0] + '）';
+  updateSyncStatus(errs.length || conflicts.length ? 'info' : 'success', msg);
+  renderList();
+}
+
+async function pullAll(silent) {
+  if (!authUser) { if (!silent) updateSyncStatus('error', '请先登录'); return; }
+  if (!silent) updateSyncStatus('info', '正在从云端拉取…');
+  var map = await ensureList(true);
+  if (!map) { if (!silent) updateSyncStatus('error', '拉取云端列表失败'); return; }
+  var keys = Object.keys(map), pulled = 0, kept = 0, failed = 0;
+  for (var i = 0; i < keys.length; i++) {
+    var key = keys[i];
+    if (isDirty(key)) { kept++; continue; } // 本机有未同步改动，一律不覆盖
+    var r = await pullDoc(key);
+    if (r.ok && r.changed) pulled++;
+    else if (!r.ok) failed++;
+  }
+  markSyncTime();
+  renderList();
+  if (curFile) loadChapter({ sheet: curSheet, chapter: curChapter, file: curFile, nodes: '-' }, '', { nocheck: true });
+  if (!silent) {
+    updateSyncStatus(failed ? 'error' : 'success',
+      (failed ? '部分失败：' : '✓ ') + '云端 ' + keys.length + ' 章，更新 ' + pulled + ' 章，保留本机改动 ' + kept + ' 章');
+  }
+}
+
+// 打开章节时的对账：远端更新且本地无改动 → 静默替换；两边都改过 → 提示，不自动覆盖
+async function remoteCheck(file) {
+  if (!authUser || !file) return;
+  var map = await ensureList(false);
+  if (!map) return;
+  var remote = map[file];
+  var hasLocal = !!localStorage.getItem(LS_PFX + file);
+  var lv = revOf(file);
+
+  if (!remote) {
+    if (hasLocal) await pushDoc(file);
+    return;
+  }
+  if (hasLocal && isDirty(file) && lv < Number(remote.rev)) {
+    setStatus('⚠「' + docTitle(file) + '」云端已更新（rev ' + remote.rev + '），本机也有改动，点「云同步」处理', true);
+    return;
+  }
+  if (Number(remote.rev) > lv) {
+    var r = await pullDoc(file);
+    if (r.ok && r.changed) {
+      loadChapter({ sheet: curSheet, chapter: curChapter, file: file, nodes: '-' }, '', { nocheck: true });
+      setStatus('已载入云端最新版 rev ' + remote.rev, true);
+      return;
+    }
+  }
+  if (hasLocal && isDirty(file)) await pushDoc(file);
+}
+
+// 编辑后 1.5 秒自动推这一章
+function schedulePush(file) {
+  if (!authUser) return;
+  clearTimeout(pushTimers[file]);
+  pushTimers[file] = setTimeout(async function () {
+    var r = await pushDoc(file);
+    if (r.ok) setStatus('已同步到云端 rev ' + r.rev, true);
+    else if (r.conflict) setStatus('⚠ 云端已更新，点「云同步」处理冲突', true);
+    else if (r.error === 'unauthorized') setStatus('登录已失效，点「云同步」重新登录', true);
+  }, 1500);
+}
+
+async function openSyncModal() {
+  $('modal').classList.add('show');
+  updateSyncStatus('', '');
+  var last = localStorage.getItem(LS_SYNC_TIME);
+  $('sync-last-time').textContent = last ? ('上次同步: ' + last) : '';
+  await refreshMe();
+  var meta = await ensureMeta();
+  if ($('btnRegister')) $('btnRegister').style.display = meta.allowRegister ? '' : 'none';
+  if (authUser) {
+    var m = await ensureList(true);
+    if (m) updateSyncStatus('info', '云端已有 ' + Object.keys(m).length + ' 章，本机编辑 ' + editedFiles().length + ' 章');
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function(){
+  $('btnSide').onclick=function(){ $('sidebar').classList.toggle('hide'); $('mask').classList.toggle('hide'); };
+  $('mask').onclick=function(){ $('sidebar').classList.add('hide'); $('mask').classList.add('hide'); };
+  $('btnFit').onclick=function(){ if(mind&&mind.toCenter) mind.toCenter(); };
+  $('btnReset').onclick=function(){
+    if(!curFile) return;
+    if(!confirm('确定放弃本机对这个章节的修改，恢复原版吗？')) return;
+    localStorage.removeItem(LS_PFX+curFile);
+    setDirty(curFile,false);
+    var it=null;
+    for(var i=0;i<index.length;i++) if(index[i].file===curFile) it=index[i];
+    if(it) loadChapter(it, '');
+    renderList();
+  };
+  $('btnSync').onclick=function(){ openSyncModal(); };
+  $('btnClose').onclick=function(){ $('modal').classList.remove('show'); };
+  $('btnLogin').onclick=function(){ doLogin(); };
+  $('btnRegister').onclick=function(){ doRegister(); };
+  $('btnLogout').onclick=function(){ doLogout(); };
+  $('btnPushAll').onclick=function(){ pushAll(); };
+  $('btnPullAll').onclick=function(){ pullAll(false); };
+  $('acc-pass').addEventListener('keydown',function(e){ if(e.key==='Enter') doLogin(); });
+
+
+  /* 节点搜索 */
+  $('find').addEventListener('keydown', function(e){
+    if(e.key!=='Enter') return;
+    var kw=this.value.trim();
+    if(!kw) return;
+    if(!mind||!curFile){ setStatus('请先选择一个章节'); return; }
+    var hit=locateInData(mind.getData().nodeData, kw);
+    if(!hit){ setStatus('未找到「'+kw+'」'); return; }
+    /* 展开路径 + 高亮 + 滚动 */
+    var d=mind.getData();
+    applyFocus(d.nodeData, hit);
+    initMind(d);
+    focusNodeElement(hit.node.id);
+    setStatus('已定位「'+String(hit.node.topic).slice(0,20)+'」', true);
+  });
+
+  loadScript('./index.js').then(function(){
+    index=window.MM_INDEX||[];
+    renderList();
+    setStatus('共 '+index.length+' 章 · 选择左侧章节开始');
+    refreshMe();
+    if(window.innerWidth>768) $('sidebar').classList.remove('hide');
+    var want=decodeURIComponent((location.hash||'').replace('#','')) || (new URLSearchParams(location.search)).get('ch') || '';
+    if(want){
+      var parts=want.split('|');
+      var chId=parts[0], kw=parts[1]||'';
+      for(var i=0;i<index.length;i++){ if(index[i].file===chId){ loadChapter(index[i], kw); break; } }
+    }
+  }).catch(function(e){ setStatus('索引加载失败：'+e.message); });
+});
+})();
+</script>
+</body>
+</html>
